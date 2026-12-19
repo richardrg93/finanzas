@@ -220,24 +220,68 @@
   // Auth UI bindings
   const initAuthUI = () => {
     const screen = document.getElementById("auth-screen");
+    const landing = document.getElementById("auth-landing");
+    const formWrap = document.getElementById("auth-form-wrap");
+    const subtitleEl = document.getElementById("auth-subtitle");
     const form = document.getElementById("form-auth");
     const emailEl = document.getElementById("auth-email");
     const passEl = document.getElementById("auth-pass");
+    const rememberEl = document.getElementById("auth-remember");
+    const rememberRow = document.getElementById("auth-remember-row");
     const errEl = document.getElementById("auth-error");
     const submitBtn = document.getElementById("auth-submit");
     const toggleBtn = document.getElementById("auth-toggle-mode");
+    const backBtn = document.getElementById("auth-back-landing");
+    const landingLogin = document.getElementById("landing-btn-login");
+    const landingSignup = document.getElementById("landing-btn-signup");
+    const landingSkip = document.getElementById("landing-skip-local");
     const userBox = document.getElementById("sb-user-email");
     const btnLogout = document.getElementById("btn-sb-logout");
     const sbChip = document.getElementById("sb-status-chip");
     const btnMigrate = document.getElementById("btn-sb-migrate");
+    const REMEMBER_KEY = "synaux_remember_email";
+
+    const isMobile = () => window.matchMedia("(max-width: 780px)").matches;
+
+    // Restore remembered email if present
+    try {
+      const savedEmail = localStorage.getItem(REMEMBER_KEY);
+      if (savedEmail && emailEl) emailEl.value = savedEmail;
+      if (rememberEl) rememberEl.checked = savedEmail !== null ? Boolean(savedEmail) : true;
+    } catch (_) {}
 
     const setMode = (m) => {
       authMode = m;
       submitBtn.textContent = m === "login" ? "Iniciar sesión" : "Crear cuenta";
       toggleBtn.textContent = m === "login" ? "¿No tenés cuenta? Crear cuenta" : "¿Ya tenés cuenta? Iniciar sesión";
+      if (subtitleEl) subtitleEl.textContent = m === "login" ? "Iniciá sesión en tu cuenta" : "Creá tu cuenta gratuita";
+      if (passEl) passEl.setAttribute("autocomplete", m === "login" ? "current-password" : "new-password");
+      if (rememberRow) rememberRow.hidden = m !== "login";
       errEl.hidden = true;
     };
+
+    const showLanding = () => {
+      if (landing) landing.hidden = false;
+      if (formWrap) formWrap.hidden = true;
+    };
+    const showForm = (mode = "login") => {
+      setMode(mode);
+      if (landing) landing.hidden = true;
+      if (formWrap) formWrap.hidden = false;
+    };
+    const openAuthView = () => {
+      if (screen) screen.hidden = false;
+      if (isMobile()) {
+        showForm("login");
+      } else {
+        showLanding();
+      }
+    };
+
     if (toggleBtn) toggleBtn.addEventListener("click", () => setMode(authMode === "login" ? "signup" : "login"));
+    if (landingLogin) landingLogin.addEventListener("click", () => showForm("login"));
+    if (landingSignup) landingSignup.addEventListener("click", () => showForm("signup"));
+    if (backBtn) backBtn.addEventListener("click", () => showLanding());
 
     const refreshUserUI = (user) => {
       currentUser = user || null;
@@ -247,7 +291,7 @@
         if (btnLogout) btnLogout.hidden = false;
         if (sbChip) { sbChip.textContent = `Conectado · ${user.email}`; sbChip.className = "chip"; }
       } else {
-        if (screen) screen.hidden = false;
+        openAuthView();
         if (userBox) userBox.hidden = true;
         if (btnLogout) btnLogout.hidden = true;
         if (sbChip) { sbChip.textContent = "Sin sesión"; sbChip.className = "chip neutral"; }
@@ -265,6 +309,10 @@
           if (authMode === "login") {
             const { data, error } = await client.auth.signInWithPassword({ email, password });
             if (error) throw error;
+            try {
+              if (rememberEl && rememberEl.checked) localStorage.setItem(REMEMBER_KEY, email);
+              else localStorage.removeItem(REMEMBER_KEY);
+            } catch (_) {}
             refreshUserUI(data.user);
             if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
           } else {
@@ -302,6 +350,11 @@
     const skipBtn = document.getElementById("auth-skip-local");
     if (skipBtn) {
       skipBtn.addEventListener("click", () => {
+        if (screen) screen.hidden = true;
+      });
+    }
+    if (landingSkip) {
+      landingSkip.addEventListener("click", () => {
         if (screen) screen.hidden = true;
       });
     }

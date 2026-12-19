@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="styles.css?v=34" />
 </head>
 <body>
   <div class="app-shell">
@@ -80,7 +80,10 @@
           <span>Guía rápida</span>
         </button>
         <div class="sb-user-box" id="sb-user-email" hidden></div>
-        <button class="btn-ghost-dark" id="btn-sb-logout" style="width:100%" hidden>Cerrar sesión</button>
+        <button class="btn-ghost-dark" id="btn-sb-logout" style="width:100%" hidden>
+          <svg class="ico-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Cerrar sesión</span>
+        </button>
       </div>
     </aside>
 
@@ -139,7 +142,7 @@
 
           <div class="card alert-banner-card">
             <div class="card-head">
-              <h2>Pendientes y alertas de control</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Pendientes y alertas de control</span></h2>
               <span class="chip warn" id="chip-alertas"></span>
             </div>
             <ul class="alerts-list" id="alertas-list"></ul>
@@ -149,7 +152,7 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Tus cuentas</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Tus cuentas</span></h2>
                 <span class="card-desc" id="cuentas-conciliacion-desc"></span>
               </div>
               <div style="display:flex;align-items:center;gap:8px">
@@ -166,7 +169,7 @@
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
-                <h2>Evolución de saldo — dic 2026</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg><span>Evolución de saldo — dic 2026</span></h2>
                 <span class="chip neutral">Flujo acumulado diario</span>
               </div>
               <div id="chart-evolucion" class="chart-box"></div>
@@ -174,7 +177,7 @@
 
             <div class="card">
               <div class="card-head">
-                <h2>Flujo diciembre 2026</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Flujo diciembre 2026</span></h2>
                 <span class="chip neutral">Deuda separada</span>
               </div>
               <div id="flujo-dic"></div>
@@ -184,7 +187,7 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2>Proyección de cobertura y simulador Q1 2027</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Proyección de cobertura y simulador Q1 2027</span></h2>
                 <span class="card-desc">Antes de gastos diarios y otros servicios</span>
               </div>
               <span class="chip info-chip">Interactivo</span>
@@ -214,7 +217,7 @@
           <div class="grid-3">
             <div class="card">
               <div class="card-head">
-                <h2>Próximos vencimientos</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Próximos vencimientos</span></h2>
                 <span class="chip warn">Desde 19/12</span>
               </div>
               <div id="timeline-vtos"></div>
@@ -222,7 +225,7 @@
 
             <div class="card">
               <div class="card-head">
-                <h2>Guido — consolidado</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Guido — consolidado</span></h2>
                 <span class="chip warn">No duplicar</span>
               </div>
               <div id="guido-card"></div>
@@ -230,7 +233,7 @@
 
             <div class="card">
               <div class="card-head">
-                <h2>Endeudamiento</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg><span>Endeudamiento</span></h2>
                 <span class="chip danger money" id="chip-total-deuda"></span>
               </div>
               <div class="donut-layout">
@@ -243,11 +246,11 @@
           <div class="card btc-card">
             <div class="card-head">
               <div>
-                <h2>Bitcoin (BTC) — seguimiento mensual</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg><span>Bitcoin (BTC) — seguimiento mensual</span></h2>
                 <span class="card-desc">Separado del disponible en ARS y del balance histórico</span>
               </div>
               <div style="display:flex;align-items:center;gap:8px">
-                <button class="btn btn-sm" id="btn-add-btc">+ Cargar saldo BTC</button>
+                <button class="btn btn-sm" id="btn-add-btc"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Cargar saldo BTC</span></button>
                 <span class="chip btc-chip">Cripto</span>
               </div>
             </div>
@@ -292,7 +295,7 @@
         <section class="view" id="view-compromisos">
           <div class="card">
             <div class="card-head">
-              <h2>Resumen pendiente por mes</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Resumen pendiente por mes</span></h2>
               <span class="chip neutral">Clic en un mes para filtrar</span>
             </div>
             <div class="month-strip" id="comp-months"></div>
@@ -331,16 +334,16 @@
         <section class="view" id="view-deudas">
           <div class="card">
             <div class="card-head">
-              <h2>Distribución del endeudamiento</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg><span>Distribución del endeudamiento</span></h2>
               <span class="chip danger money" id="deudas-total-chip"></span>
             </div>
             <div id="deudas-resumen-bars"></div>
           </div>
           <div class="card">
             <div class="card-head">
-              <h2>Detalle de deudas y pasivos</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Detalle de deudas y pasivos</span></h2>
               <div style="display:flex;align-items:center;gap:8px">
-                <button class="btn btn-primary btn-sm" id="btn-new-deuda">+ Nueva deuda</button>
+                <button class="btn btn-primary btn-sm" id="btn-new-deuda"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Nueva deuda</span></button>
                 <span class="chip neutral hide-sm">Clic en ✎ para editar</span>
               </div>
             </div>
@@ -371,7 +374,7 @@
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
-                <h2>Gastos de vida (sin deuda)</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg><span>Gastos de vida (sin deuda)</span></h2>
                 <span class="chip neutral money" id="an-vida-total"></span>
               </div>
               <div id="donut-vida" class="donut-box large"></div>
@@ -379,7 +382,7 @@
             </div>
             <div class="card">
               <div class="card-head">
-                <h2>Composición de ingresos y egresos</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Composición de ingresos y egresos</span></h2>
                 <span class="chip">Diciembre 2026</span>
               </div>
               <div id="an-composicion"></div>
@@ -392,24 +395,25 @@
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
-                <h2>Respaldo y control local</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><span>Respaldo y control local</span></h2>
                 <span class="chip neutral">localStorage</span>
               </div>
               <p class="muted-p">Los cambios se guardan en este navegador. Podés exportar un respaldo JSON, importar uno anterior o bajar tus movimientos en CSV.</p>
               <div class="btn-group">
-                <button class="btn btn-primary" id="btn-export-json">Exportar JSON</button>
+                <button class="btn btn-primary" id="btn-export-json"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Exportar JSON</span></button>
                 <label class="btn" style="cursor:pointer">
-                  Importar JSON
+                  <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span>Importar JSON</span>
                   <input type="file" id="input-import-json" accept="application/json" hidden />
                 </label>
-                <button class="btn" id="btn-export-csv">Movimientos CSV</button>
-                <button class="btn btn-danger" id="btn-reset">Restaurar 19/12</button>
+                <button class="btn" id="btn-export-csv"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Movimientos CSV</span></button>
+                <button class="btn btn-danger" id="btn-reset"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>Restaurar 19/12</span></button>
               </div>
             </div>
 
             <div class="card">
               <div class="card-head">
-                <h2>Parámetros de referencia</h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Parámetros de referencia</span></h2>
               </div>
               <div id="params-list"></div>
             </div>
@@ -417,18 +421,18 @@
 
           <div class="card">
             <div class="card-head">
-              <h2>Cuenta en la nube (Supabase)</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg><span>Cuenta en la nube (Supabase)</span></h2>
               <span class="chip neutral" id="sb-status-chip">Sin sesión</span>
             </div>
             <p class="muted-p">Base de datos Postgres multi-usuario con seguridad RLS: cada persona que se registra ve únicamente sus propios datos.</p>
             <div class="btn-group">
-              <button type="button" class="btn btn-primary" id="btn-sb-migrate">Subir mis datos actuales a Supabase</button>
+              <button type="button" class="btn btn-primary" id="btn-sb-migrate"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg><span>Subir mis datos actuales a Supabase</span></button>
             </div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <h2>Sincronización PC ↔ Celular (Google Sheets)</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span>Sincronización PC ↔ Celular (Google Sheets)</span></h2>
               <span class="chip neutral" id="sync-status-chip">Solo local</span>
             </div>
             <p class="muted-p">Conectá tu <strong>Google Apps Script</strong> (archivo <code>Code.gs</code>) para que PC y celular compartan en tiempo real tu <strong>Google Sheets v2</strong>. <span id="sync-last-datos"></span></p>
@@ -456,7 +460,7 @@
 
           <div class="card">
             <div class="card-head">
-              <h2>Lector de capturas con IA</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Lector de capturas con IA</span></h2>
               <span class="chip neutral" id="ai-status-chip">Sin configurar</span>
             </div>
             <p class="muted-p">Conectá tu clave de <strong>Anthropic (Claude)</strong> o <strong>Google Gemini</strong> para leer comprobantes desde <em>+ Nuevo movimiento</em>. Se guarda solo en este navegador y no se incluye en respaldos JSON.</p>
@@ -486,7 +490,7 @@
 
           <div class="card">
             <div class="card-head">
-              <h2>Bitácora de conciliación</h2>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Bitácora de conciliación</span></h2>
             </div>
             <div class="table-wrap">
               <table class="table">
@@ -503,6 +507,17 @@
           </div>
         </section>
       </main>
+      <footer class="app-footer">
+        <div class="footer-left">
+          <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <strong>Synaux Finanzas</strong>
+          <span class="footer-sep">·</span>
+          <span>v34 · Pesos argentinos (ARS)</span>
+        </div>
+        <div class="footer-right">
+          <span>Datos protegidos en la nube (RLS)</span>
+        </div>
+      </footer>
     </div>
   </div>
 
@@ -534,7 +549,7 @@
   <div class="modal-backdrop" id="modal-mov" hidden>
     <div class="modal">
       <div class="modal-head">
-        <h3>Registrar movimiento</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span>Registrar movimiento</span></h3>
         <button class="btn-icon" id="modal-close" aria-label="Cerrar">✕</button>
       </div>
       <div class="ai-dropzone" id="ai-dropzone">
@@ -596,7 +611,7 @@
   <div class="modal-backdrop" id="modal-edit" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3 id="edit-title">Editar saldo</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span><span id="edit-title">Editar saldo</span></h3>
         <button class="btn-icon" id="edit-close" aria-label="Cerrar">✕</button>
       </div>
       <form id="form-edit" class="form-grid">
@@ -616,7 +631,7 @@
   <div class="modal-backdrop" id="modal-batch" hidden>
     <div class="modal modal-lg">
       <div class="modal-head">
-        <h3>Movimientos del día (capturas múltiples)</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M8 8h8"/><path d="M8 16h5"/></svg></span><span>Movimientos del día (capturas múltiples)</span></h3>
         <button class="btn-icon" id="batch-close" aria-label="Cerrar">✕</button>
       </div>
       <div class="ai-dropzone" id="batch-dropzone">
@@ -662,7 +677,7 @@
   <div class="modal-backdrop" id="modal-transfer" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3>Transferir entre cuentas</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg></span><span>Transferir entre cuentas</span></h3>
         <button class="btn-icon" id="transfer-close" aria-label="Cerrar">✕</button>
       </div>
       <form id="form-transfer" class="form-grid">
@@ -703,7 +718,7 @@
   <div class="modal-backdrop" id="modal-btc" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3>Saldo Bitcoin (BTC)</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg></span><span>Saldo Bitcoin (BTC)</span></h3>
         <button class="btn-icon" id="btc-close" aria-label="Cerrar">✕</button>
       </div>
       <form id="form-btc" class="form-grid">
@@ -736,7 +751,7 @@
   <div class="modal-backdrop" id="modal-deuda" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3>Nueva deuda / préstamo</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span>Nueva deuda / préstamo</span></h3>
         <button class="btn-icon" id="deuda-close" aria-label="Cerrar">✕</button>
       </div>
       <form id="form-deuda" class="form-grid">
@@ -802,7 +817,7 @@
   <div class="modal-backdrop" id="modal-pay" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3 id="pay-title">Registrar pago</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span id="pay-title">Registrar pago</span></h3>
         <button class="btn-icon" id="pay-close" aria-label="Cerrar">✕</button>
       </div>
       <p class="muted-p" id="pay-sub" style="margin-bottom:12px"></p>
@@ -845,7 +860,7 @@
   <div class="modal-backdrop" id="modal-ai-cmd" hidden>
     <div class="modal">
       <div class="modal-head">
-        <h3>Asistente rápido (IA)</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg></span><span>Asistente rápido (IA)</span></h3>
         <button class="btn-icon" id="aicmd-close" aria-label="Cerrar">✕</button>
       </div>
       <p class="muted-p" style="margin-bottom:10px">Escribí en español normal lo que querés registrar o ajustar. <strong>Siempre vas a confirmar</strong> antes de guardar.</p>
@@ -875,7 +890,7 @@
   <div class="modal-backdrop" id="modal-help" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3>Guía rápida · Synaux Finanzas</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span>Guía rápida · Synaux Finanzas</span></h3>
         <button class="btn-icon" id="help-close" aria-label="Cerrar">✕</button>
       </div>
       <div class="kv-row"><div class="kv-name"><strong>+ Nuevo movimiento</strong><span class="kv-note">Para un gasto, ingreso o comprobante individual (podés pegar captura con Ctrl+V).</span></div></div>
@@ -892,7 +907,7 @@
   <div class="modal-backdrop" id="modal-detail" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3 id="detail-title">Detalle</h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span><span id="detail-title">Detalle</span></h3>
         <button class="btn-icon" id="detail-close" aria-label="Cerrar">✕</button>
       </div>
       <div id="detail-body"></div>
@@ -904,7 +919,7 @@
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3 id="confirm-title">Confirmar acción</h3>
+        <h3 class="modal-title-row"><span class="modal-ico danger"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span id="confirm-title">Confirmar acción</span></h3>
         <button class="btn-icon" id="confirm-close" aria-label="Cerrar">✕</button>
       </div>
       <p class="muted-p" id="confirm-msg"></p>
@@ -923,32 +938,64 @@
     </div>
   </div>
 
-  <!-- Pantalla de acceso Supabase (multi-usuario) -->
+  <!-- Pantalla de inicio / acceso Supabase (multi-usuario) -->
   <div class="auth-screen" id="auth-screen" hidden>
-    <div class="auth-card">
-      <div class="auth-brand">
+    <!-- Landing básica (solo desktop por defecto) -->
+    <div class="auth-card auth-landing" id="auth-landing">
+      <div class="auth-brand auth-brand-center">
+        <div class="brand-mark brand-mark-lg">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="auth-title auth-title-lg">Synaux Finanzas</div>
+        <p class="auth-lead">Tus cuentas, gastos, deudas y proyecciones en un solo lugar, sincronizados entre PC y celular.</p>
+      </div>
+      <div class="auth-features">
+        <div class="auth-feat"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Saldos reales, deudas y cuotas</span></div>
+        <div class="auth-feat"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Lectura de capturas y asistente IA</span></div>
+        <div class="auth-feat"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Datos privados protegidos por usuario</span></div>
+      </div>
+      <div class="auth-landing-actions">
+        <button type="button" class="btn btn-primary auth-btn-full" id="landing-btn-login">Iniciar sesión</button>
+        <button type="button" class="btn auth-btn-full" id="landing-btn-signup">Crear cuenta</button>
+      </div>
+      <div class="auth-links-center">
+        <button type="button" class="btn-link" id="landing-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
+      </div>
+    </div>
+
+    <!-- Formulario de Iniciar sesión / Crear cuenta -->
+    <div class="auth-card" id="auth-form-wrap" hidden>
+      <div class="auth-brand auth-brand-center">
         <div class="brand-mark">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         </div>
-        <div>
-          <div class="auth-title">Synaux Finanzas</div>
-          <div class="kv-note">Control financiero personal seguro</div>
-        </div>
+        <div class="auth-title">Synaux Finanzas</div>
+        <div class="kv-note" id="auth-subtitle">Iniciá sesión en tu cuenta</div>
       </div>
       <form id="form-auth" class="form-grid" style="margin-top:16px">
         <label class="full">
           <span>Email</span>
-          <input type="email" id="auth-email" class="input" placeholder="tu@email.com" required autocomplete="email" />
+          <input type="email" id="auth-email" class="input" placeholder="tu@email.com" required autocomplete="username" />
         </label>
         <label class="full">
           <span>Contraseña</span>
-          <input type="password" id="auth-pass" class="input" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="current-password" />
+          <div class="pw-wrap">
+            <input type="password" id="auth-pass" class="input" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="current-password" />
+            <button type="button" class="btn-pw-toggle" id="auth-pass-toggle" data-toggle-pw="auth-pass" title="Mostrar / ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
+              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
         </label>
-        <div id="auth-error" class="full" style="font-size:12.5px;color:#B91C1C" hidden></div>
-        <button type="submit" class="btn btn-primary full" id="auth-submit" style="justify-content:center;padding:10px">Iniciar sesión</button>
+        <label class="check-row full auth-remember-row" id="auth-remember-row">
+          <input type="checkbox" id="auth-remember" checked />
+          <span>Recordar usuario (el navegador guarda la clave de forma segura)</span>
+        </label>
+        <div id="auth-error" class="full" style="font-size:12.5px;color:#B91C1C;text-align:center" hidden></div>
+        <button type="submit" class="btn btn-primary full auth-btn-full" id="auth-submit">Iniciar sesión</button>
       </form>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;align-items:center">
+      <div class="auth-links-center">
         <button type="button" class="btn-link" id="auth-toggle-mode">¿No tenés cuenta? Crear cuenta</button>
+        <button type="button" class="btn-link auth-back-landing" id="auth-back-landing" style="color:var(--muted)">← Volver al inicio</button>
         <button type="button" class="btn-link" id="auth-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
       </div>
     </div>
@@ -959,9 +1006,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=33"></script>
-  <script src="auth-sync.js?v=33"></script>
-  <script src="data.js?v=33"></script>
-  <script src="app.js?v=33"></script>
+  <script src="supabase-config.js?v=34"></script>
+  <script src="auth-sync.js?v=34"></script>
+  <script src="data.js?v=34"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>
