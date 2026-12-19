@@ -786,8 +786,12 @@
     const btn = e.target.closest("button[data-view]");
     if (btn) switchView(btn.dataset.view);
   });
-  document.getElementById("btn-menu").addEventListener("click", () => {
+  document.getElementById("btn-menu").addEventListener("click", (e) => {
+    e.stopPropagation();
     document.getElementById("sidebar").classList.toggle("open");
+  });
+  document.querySelector(".content").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.remove("open");
   });
 
   // Theme & Privacy
