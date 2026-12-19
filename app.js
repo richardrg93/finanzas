@@ -34,6 +34,17 @@
     "dic 2027", "Sin mes",
   ];
 
+  const PRETTY_LABELS = {
+    "Reintegros dni": "Reintegro Cuenta DNI",
+    "Provincia — Refinanciación": "BP Refinanciación",
+    "Provincia — TNA 75 %": "BP Personal (75%)",
+    "Provincia — TNA 41,67 %": "BP Personal (41,67%)",
+    "Provincia — TNA 106 %": "BP Personal (106%)",
+    "SAC": "Aguinaldo (SAC)",
+  };
+  const prettyLabel = (s) => PRETTY_LABELS[s] || s || "";
+  let lastEditedId = null;
+
   const fmtARS = (n) => {
     const num = Number(n || 0);
     const abs = Math.abs(num).toLocaleString("es-AR", {
@@ -597,11 +608,11 @@
 
     document.getElementById("mov-tbody").innerHTML = list
       .map(
-        (m) => `<tr>
+        (m) => `<tr class="${m.id === lastEditedId ? "flash-row" : ""}">
           <td>${escapeHtml(m.fechaDisplay)}</td>
           <td><span class="pill ${m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "ok" : m.tipo === "Egreso" ? "info" : "warn"}">${escapeHtml(m.tipo)}</span></td>
           <td>${escapeHtml(m.categoria)}</td>
-          <td><strong>${escapeHtml(m.subcategoria)}</strong></td>
+          <td><strong>${escapeHtml(prettyLabel(m.subcategoria))}</strong></td>
           <td class="muted-cell">${escapeHtml(m.detalle)}</td>
           <td>${escapeHtml(m.cuenta)}</td>
           <td><span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span></td>
@@ -615,9 +626,9 @@
     if (movCards) {
       movCards.innerHTML = list
         .map(
-          (m) => `<div class="m-card" data-more-mov="${escapeHtml(m.id)}">
+          (m) => `<div class="m-card ${m.id === lastEditedId ? "flash-row" : ""}" data-more-mov="${escapeHtml(m.id)}">
             <div class="m-card-top">
-              <span class="m-card-title">${escapeHtml(m.subcategoria)}</span>
+              <span class="m-card-title">${escapeHtml(prettyLabel(m.subcategoria))}</span>
               <span class="m-card-amt money ${m.tipo === "Egreso" ? "" : "pos"}">${fmtARS(m.importe)}</span>
             </div>
             <div class="m-card-bot">
@@ -1969,6 +1980,7 @@
       custom: true,
     };
     state.movimientos.push(newEntry);
+    lastEditedId = newEntry.id;
     saveState();
     closeModal();
     renderAll();
@@ -2253,6 +2265,17 @@
     pendingAiAction = null;
   });
 
+  // Quick Help modal (?)
+  const modalHelp = document.getElementById("modal-help");
+  const openHelp = () => (modalHelp.hidden = false);
+  const closeHelp = () => (modalHelp.hidden = true);
+  document.getElementById("btn-help").addEventListener("click", openHelp);
+  document.getElementById("help-close").addEventListener("click", closeHelp);
+  document.getElementById("help-ok").addEventListener("click", closeHelp);
+  modalHelp.addEventListener("click", (e) => {
+    if (e.target === modalHelp) closeHelp();
+  });
+
   // Google Sheets Sync (via Apps Script Web App) + Offline Queue + Auto-sync + Magic Link
   const getSyncCfg = () => {
     try {
@@ -2308,12 +2331,19 @@
         lastEl.hidden = false;
         const datosLast = document.getElementById("sync-last-datos");
         if (datosLast) datosLast.textContent = `(${txt})`;
+        const mobLast = document.getElementById("sync-last-mobile");
+        if (mobLast) {
+          mobLast.textContent = txt;
+          mobLast.hidden = false;
+        }
       }
     } else {
       chip.textContent = "Solo local";
       chip.className = "chip neutral";
       btnTop.hidden = true;
       if (lastEl) lastEl.hidden = true;
+      const mobLast = document.getElementById("sync-last-mobile");
+      if (mobLast) mobLast.hidden = true;
       urlEl.value = "";
       tokEl.value = "";
     }
