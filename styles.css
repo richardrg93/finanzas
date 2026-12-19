@@ -1281,38 +1281,11 @@ body.dark .btc-chip { color: #fbbf24; }
   right: 0;
   width: 100%;
   max-width: 460px;
-  background: #153B64;
-  border-top: 2px solid #2496A7;
-  padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  padding: 13px 24px calc(13px + env(safe-area-inset-bottom));
   margin: 0;
   z-index: 105;
-}
-.modal-actions .btn:not(.btn-primary):not(.btn-danger) {
-  background: transparent;
-  color: #FFFFFF;
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
-}
-.modal-actions .btn:not(.btn-primary):not(.btn-danger):hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: #FFFFFF;
-}
-.modal-actions .btn-primary {
-  background: #2DB3A3;
-  color: #FFFFFF;
-  border-color: #2DB3A3;
-}
-.modal-actions .btn-primary:hover {
-  background: #249487;
-  border-color: #249487;
-}
-.modal-actions .btn-danger {
-  background: #B91C1C;
-  color: #FFFFFF;
-  border-color: #B91C1C;
-}
-.modal-actions .btn-danger:hover {
-  background: #991B1B;
-  border-color: #991B1B;
 }
 .modal-sm { max-width: 420px; }
 .modal-sm .modal-actions { max-width: 420px; }
