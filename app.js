@@ -28,11 +28,97 @@
     "#2B6CB0", "#38B2AC", "#5A7D95", "#0F766E", "#64748B",
   ];
 
-  const MONTH_ORDER = [
-    "dic 2026", "ene 2027", "feb 2027", "mar 2027", "abr 2027", "may 2027",
-    "jun 2027", "jul 2027", "ago 2027", "sep 2027", "oct 2027", "nov 2027",
-    "dic 2027", "Sin mes",
+  const MONTH_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const MONTH_LONG = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
   ];
+
+  // Fecha local de hoy en formato ISO (YYYY-MM-DD), sin desfase UTC
+  const localTodayIso = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
+  // Helpers de meses con clave "dic 2026"
+  const parseMesKey = (key) => {
+    const match = /^([a-z]{3})\s+(\d{4})$/i.exec(String(key || "").trim());
+    if (!match) return null;
+    const idx = MONTH_SHORT.indexOf(match[1].toLowerCase());
+    return idx < 0 ? null : { y: Number(match[2]), m: idx };
+  };
+  const mesKeyFrom = (y, m) => {
+    const d = new Date(y, m, 1);
+    return `${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+  };
+  const mesSortVal = (key) => {
+    const p = parseMesKey(key);
+    return p ? p.y * 12 + p.m : Number.MAX_SAFE_INTEGER;
+  };
+  const addMeses = (key, n) => {
+    const p = parseMesKey(key);
+    return p ? mesKeyFrom(p.y, p.m + n) : key;
+  };
+  const mesLong = (key) => {
+    const p = parseMesKey(key);
+    return p ? `${MONTH_LONG[p.m]} ${p.y}` : String(key || "");
+  };
+  const mesLongCap = (key) => {
+    const s = mesLong(key);
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+  const mesNombre = (key) => {
+    const p = parseMesKey(key);
+    return p ? MONTH_LONG[p.m] : String(key || "");
+  };
+  const mesAbbr = (key) => {
+    const p = parseMesKey(key);
+    return p ? MONTH_SHORT[p.m] : String(key || "");
+  };
+  const mesShort2 = (key) => {
+    const p = parseMesKey(key);
+    return p ? `${MONTH_SHORT[p.m]} ${String(p.y).slice(2)}` : String(key || "");
+  };
+  const currentMesKey = () => {
+    const d = new Date();
+    return mesKeyFrom(d.getFullYear(), d.getMonth());
+  };
+
+  // Mes activo del Dashboard / Análisis (por sesión; por defecto el mes actual)
+  const ACTIVE_MES_KEY = "synaux_active_mes";
+  let activeMes = (() => {
+    try {
+      const saved = sessionStorage.getItem(ACTIVE_MES_KEY);
+      if (saved && parseMesKey(saved)) return saved;
+    } catch (_) {}
+    return currentMesKey();
+  })();
+
+  // Meses para la tira de Compromisos: los que tienen compromisos + mes actual y 3 siguientes
+  const compMonthOrder = () => {
+    const set = new Set();
+    const cur = currentMesKey();
+    for (let i = 0; i <= 3; i++) set.add(addMeses(cur, i));
+    let hasSinMes = false;
+    (state.compromisos || []).forEach((c) => {
+      if (parseMesKey(c.mes)) set.add(c.mes);
+      else hasSinMes = true;
+    });
+    const list = [...set].sort((a, b) => mesSortVal(a) - mesSortVal(b));
+    if (hasSinMes) list.push("Sin mes");
+    return list;
+  };
+
+  // Meses disponibles para el selector del Dashboard: con movimientos o compromisos + mes actual
+  const dashMonthOptions = () => {
+    const set = new Set([currentMesKey(), activeMes]);
+    (state.movimientos || []).forEach((m) => parseMesKey(m.mes) && set.add(m.mes));
+    (state.compromisos || []).forEach((c) => parseMesKey(c.mes) && set.add(c.mes));
+    return [...set].filter(parseMesKey).sort((a, b) => mesSortVal(a) - mesSortVal(b));
+  };
 
   const PRETTY_LABELS = {
     "Reintegros dni": "Reintegro Cuenta DNI",
@@ -110,10 +196,9 @@
   };
 
   const isoToMes = (iso) => {
-    const names = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-    if (!iso || !iso.includes("-")) return "dic 2026";
+    if (!iso || !iso.includes("-")) return currentMesKey();
     const [y, m] = iso.split("-");
-    return `${names[Number(m) - 1]} ${y}`;
+    return `${MONTH_SHORT[Number(m) - 1]} ${y}`;
   };
 
   const parseDisplayDate = (dmy) => {
@@ -168,17 +253,17 @@
   const calc = () => {
     const totalDisponible = state.cuentas.reduce((s, c) => s + Number(c.saldo || 0), 0);
 
-    const movDic = state.movimientos.filter((m) => m.mes === "dic 2026");
-    const sueldoTrabajos = movDic
+    const movMes = state.movimientos.filter((m) => m.mes === activeMes);
+    const sueldoTrabajos = movMes
       .filter((m) => m.tipo === "Ingreso" && (m.subcategoria === "Nómina" || m.subcategoria === "Trabajos"))
       .reduce((s, m) => s + Number(m.importe || 0), 0);
-    const sac = movDic
+    const sac = movMes
       .filter((m) => m.tipo === "Ingreso" && m.subcategoria === "SAC")
       .reduce((s, m) => s + Number(m.importe || 0), 0);
-    const rendimientos = movDic
+    const rendimientos = movMes
       .filter((m) => m.tipo === "Ingreso" && m.categoria === "Rendimientos")
       .reduce((s, m) => s + Number(m.importe || 0), 0);
-    const otrosIng = movDic
+    const otrosIng = movMes
       .filter(
         (m) =>
           m.tipo === "Ingreso" &&
@@ -188,14 +273,14 @@
       .reduce((s, m) => s + Number(m.importe || 0), 0);
     const totalIng = sueldoTrabajos + sac + rendimientos + otrosIng;
 
-    const reintegros = movDic
+    const reintegros = movMes
       .filter((m) => m.tipo === "Reintegro")
       .reduce((s, m) => s + Number(m.importe || 0), 0);
 
-    const deudaPagada = movDic
+    const deudaPagada = movMes
       .filter((m) => m.tipo === "Egreso" && m.categoria === "Deuda")
       .reduce((s, m) => s + Number(m.importe || 0), 0);
-    const vida = movDic
+    const vida = movMes
       .filter((m) => m.tipo === "Egreso" && m.categoria !== "Deuda")
       .reduce((s, m) => s + Number(m.importe || 0), 0);
     const totalEgrBrutos = deudaPagada + vida;
@@ -207,10 +292,9 @@
       state.movimientos.filter((m) => m.tipo === "Egreso").reduce((s, m) => s + m.importe, 0);
 
     const compByMes = {};
-    MONTH_ORDER.forEach((m) => (compByMes[m] = 0));
     state.compromisos.forEach((c) => {
       if (c.estado !== "Pagado") {
-        const key = MONTH_ORDER.includes(c.mes) ? c.mes : "Sin mes";
+        const key = parseMesKey(c.mes) ? c.mes : "Sin mes";
         compByMes[key] = (compByMes[key] || 0) + Number(c.importe || 0);
       }
     });
@@ -222,15 +306,15 @@
     });
 
     const vidaCats = {};
-    movDic
+    movMes
       .filter((m) => m.tipo === "Egreso" && m.categoria !== "Deuda")
       .forEach((m) => {
         vidaCats[m.categoria] = (vidaCats[m.categoria] || 0) + Number(m.importe || 0);
       });
 
-    // Daily cumulative flow series for December
+    // Daily cumulative flow series for the active month
     const dailyMap = {};
-    movDic.forEach((m) => {
+    movMes.forEach((m) => {
       const delta = m.tipo === "Egreso" ? -m.importe : m.tipo === "Ingreso" || m.tipo === "Reintegro" ? m.importe : 0;
       dailyMap[m.fecha] = (dailyMap[m.fecha] || 0) + delta;
     });
@@ -292,30 +376,31 @@
 
   // Render Dashboard
   const renderDashboard = (c) => {
-    const compDic = c.compByMes["dic 2026"] || 0;
-    const remanenteDic = c.totalDisponible - compDic;
+    const compMes = c.compByMes[activeMes] || 0;
+    const remanenteMes = c.totalDisponible - compMes;
     const sueldoRef = state.meta.sueldoReferencia;
+    const abbr = mesAbbr(activeMes);
 
     document.getElementById("badge-mov").textContent = state.movimientos.length;
     document.getElementById("badge-comp-dic").textContent = state.compromisos.filter(
-      (x) => x.mes === "dic 2026" && x.estado !== "Pagado"
+      (x) => x.mes === activeMes && x.estado !== "Pagado"
     ).length;
 
     document.getElementById("kpi-grid").innerHTML = `
       <div class="kpi green">
         <div class="kpi-label">Disponible confirmado</div>
         <div class="kpi-value money">${fmtARS(c.totalDisponible)}</div>
-        <div class="kpi-sub">6 cuentas · corte ${escapeHtml(state.meta.corte)}</div>
+        <div class="kpi-sub">${state.cuentas.length} cuentas${state.meta.corte ? ` · corte ${escapeHtml(state.meta.corte)}` : ""}</div>
       </div>
       <div class="kpi amber">
-        <div class="kpi-label">Compromisos pendientes dic</div>
-        <div class="kpi-value money">${fmtARS(compDic)}</div>
+        <div class="kpi-label">Compromisos pendientes ${abbr}</div>
+        <div class="kpi-value money">${fmtARS(compMes)}</div>
         <div class="kpi-sub">Excluye pagos marcados como Pagado</div>
       </div>
       <div class="kpi indigo">
-        <div class="kpi-label">Remanente libre dic</div>
-        <div class="kpi-value money ${remanenteDic < 0 ? "neg" : ""}">${fmtARS(remanenteDic)}</div>
-        <div class="kpi-sub">Después de obligaciones de dic</div>
+        <div class="kpi-label">Remanente libre ${abbr}</div>
+        <div class="kpi-value money ${remanenteMes < 0 ? "neg" : ""}">${fmtARS(remanenteMes)}</div>
+        <div class="kpi-sub">Después de obligaciones de ${mesNombre(activeMes)}</div>
       </div>
       <div class="kpi red">
         <div class="kpi-label">Endeudamiento referencia</div>
@@ -341,11 +426,13 @@
     const corteChip = document.getElementById("chip-cuentas-corte");
     if (corteChip) corteChip.textContent = corteStr ? `Confirmado ${shortCorte}` : "Actualizado";
     const evoTitle = document.getElementById("title-evolucion");
-    if (evoTitle) evoTitle.textContent = "Evolución de saldo — dic 2026";
+    if (evoTitle) evoTitle.textContent = `Evolución de saldo — ${activeMes}`;
     const flujoTitle = document.getElementById("title-flujo");
-    if (flujoTitle) flujoTitle.textContent = "Flujo diciembre 2026";
+    if (flujoTitle) flujoTitle.textContent = `Flujo ${mesLong(activeMes)}`;
     const vtoChip = document.getElementById("chip-vtos-desde");
-    if (vtoChip) vtoChip.textContent = corteStr ? `Desde ${shortCorte}` : "Próximos";
+    if (vtoChip) vtoChip.textContent = `Desde hoy ${isoToDisplay(localTodayIso()).slice(0, 5)}`;
+    const proyTitle = document.getElementById("title-proyeccion");
+    if (proyTitle) proyTitle.textContent = `Proyección de cobertura y simulador · ${mesShort2(addMeses(activeMes, 1))} a ${mesShort2(addMeses(activeMes, 3))}`;
 
     // Wallets strip
     document.getElementById("cuentas-conciliacion-desc").innerHTML =
@@ -401,7 +488,7 @@
       const areaPts = `${xOf(0).toFixed(1)},${yOf(0).toFixed(1)} ${pts} ${xOf(ds.length - 1).toFixed(1)},${yOf(0).toFixed(1)}`;
       const dots = ds
         .map((p, i) => {
-          const tip = `<strong>${p.label}/2026</strong><br>Acum.: ${fmtARS(p.total)}<br>Día: ${p.delta >= 0 ? "+" : ""}${fmtARS(p.delta)}`;
+          const tip = `<strong>${isoToDisplay(p.iso)}</strong><br>Acum.: ${fmtARS(p.total)}<br>Día: ${p.delta >= 0 ? "+" : ""}${fmtARS(p.delta)}`;
           return `<circle class="chart-dot" cx="${xOf(i).toFixed(1)}" cy="${yOf(p.total).toFixed(1)}" r="4" fill="#2496A7" stroke="#fff" stroke-width="1.5" data-tip="${tip.replace(/"/g, "&quot;")}" />`;
         })
         .join("");
@@ -417,9 +504,11 @@
         ${dots}${xLabels}
       </svg>`;
       bindTooltips(evoBox);
+    } else {
+      evoBox.innerHTML = `<div class="empty-state">${ds.length === 1 ? "Hay un solo día con movimientos en " : "Todavía no hay movimientos en "}${escapeHtml(mesLong(activeMes))}.</div>`;
     }
 
-    // Flujo dic
+    // Flujo del mes activo
     document.getElementById("flujo-dic").innerHTML = `
       <div class="kv-row"><div class="kv-name"><span>Sueldo + Trabajos</span><span class="kv-note">Ingreso laboral</span></div><span class="kv-val money">${fmtARS(c.sueldoTrabajos)}</span></div>
       <div class="kv-row"><div class="kv-name"><span>Aguinaldo (SAC)</span><span class="kv-note">Extraordinario</span></div><span class="kv-val money">${fmtARS(c.sac)}</span></div>
@@ -431,15 +520,16 @@
       <div class="kv-row"><div class="kv-name"><span>Pagos de deuda realizados</span><span class="kv-note">BP + MP + mora</span></div><span class="kv-val money">${fmtARS(c.deudaPagada)}</span></div>
       <div class="kv-row subtotal"><span>Total Egresos Brutos</span><span class="kv-val money">${fmtARS(c.totalEgrBrutos)}</span></div>
       <div class="kv-row"><span class="kv-note">Gastos Netos (Egr − Reint)</span><span class="kv-val money">${fmtARS(c.gastosNetos)}</span></div>
-      <div class="kv-row result"><span>Resultado Neto Dic 2026</span><span class="kv-val money">${fmtARS(c.resultadoNeto)}</span></div>
+      <div class="kv-row result"><span>Resultado Neto ${escapeHtml(mesLongCap(activeMes))}</span><span class="kv-val money">${fmtARS(c.resultadoNeto)}</span></div>
     `;
 
-    // Proyección + Simulator
+    // Proyección + Simulator (mes activo + 3 siguientes)
     const proy = [
-      { mes: "dic 26", ing: c.totalDisponible, comp: compDic },
-      { mes: "ene 27", ing: sueldoRef + simExtraIng, comp: Math.max(0, (c.compByMes["ene 2027"] || 0) - simAhorro) },
-      { mes: "feb 27", ing: sueldoRef + simExtraIng, comp: Math.max(0, (c.compByMes["feb 2027"] || 0) - simAhorro) },
-      { mes: "mar 27", ing: sueldoRef + simExtraIng, comp: Math.max(0, (c.compByMes["mar 2027"] || 0) - simAhorro) },
+      { mes: mesShort2(activeMes), ing: c.totalDisponible, comp: compMes },
+      ...[1, 2, 3].map((n) => {
+        const k = addMeses(activeMes, n);
+        return { mes: mesShort2(k), ing: sueldoRef + simExtraIng, comp: Math.max(0, (c.compByMes[k] || 0) - simAhorro) };
+      }),
     ];
     const maxVal = Math.max(...proy.flatMap((p) => [p.ing, p.comp]), 1);
     const W = 460, H = 230, padL = 16, padB = 34, padT = 26, chartH = H - padB - padT;
@@ -486,8 +576,9 @@
     document.getElementById("sim-ing-val").textContent = (simExtraIng >= 0 ? "+" : "") + fmtARS(simExtraIng);
     document.getElementById("sim-aho-val").textContent = fmtARS(simAhorro);
 
-    // Upcoming vencimientos timeline (relative to 19/12/2026)
-    const refDate = new Date(2026, 11, 19);
+    // Upcoming vencimientos timeline (relativo a la fecha de hoy)
+    const nowD = new Date();
+    const refDate = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
     const upcoming = state.compromisos
       .filter((x) => x.estado !== "Pagado" && x.vencimiento)
       .map((x) => {
@@ -521,7 +612,7 @@
 
     // Guido consolidado (con botones Pagar individuales y Pagar todo)
     const guidoComp = state.compromisos.filter(
-      (x) => x.mes === "dic 2026" && (x.acreedor === "Guido" || x.acreedor === "Alquiler" || x.acreedor === "ABSA")
+      (x) => x.mes === activeMes && (x.acreedor === "Guido" || x.acreedor === "Alquiler" || x.acreedor === "ABSA")
     );
     const alqDic = guidoComp.find((x) => x.acreedor === "Alquiler" && x.estado !== "Pagado");
     const absas = guidoComp.filter((x) => x.acreedor === "ABSA" && x.estado !== "Pagado");
@@ -532,7 +623,7 @@
 
     document.getElementById("guido-card").innerHTML = guidoUnpaid.length
       ? `
-      ${alqDic ? `<div class="kv-row"><span>Alquiler diciembre</span><span class="kv-val"><span class="money">${fmtARS(alqDic.importe)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(alqDic.id)}">Pagar</button></span></div>` : ""}
+      ${alqDic ? `<div class="kv-row"><span>Alquiler ${escapeHtml(mesNombre(activeMes))}</span><span class="kv-val"><span class="money">${fmtARS(alqDic.importe)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(alqDic.id)}">Pagar</button></span></div>` : ""}
       ${absas.map((a) => `<div class="kv-row"><span>ABSA ${escapeHtml(a.concepto)}</span><span class="kv-val"><span class="money">${fmtARS(a.importe)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(a.id)}">Pagar</button></span></div>`).join("")}
       <div class="kv-row subtotal"><span>Subtotal vivienda</span><span class="kv-val money">${fmtARS(subViv)}</span></div>
       ${guidoPers ? `<div class="kv-row"><span>Deuda personal (cine)</span><span class="kv-val"><span class="money">${fmtARS(subPers)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(guidoPers.id)}">Pagar</button></span></div>` : ""}
@@ -540,9 +631,11 @@
         <span>Total a transferir</span>
         <span class="kv-val"><span class="money">${fmtARS(subViv + subPers)}</span> <button type="button" class="btn-pay-mini" id="btn-pay-guido-all">Pagar todo</button></span>
       </div>
-      <div class="kv-note" style="margin-top:8px">Ya incluido en Compromisos de diciembre.</div>
+      <div class="kv-note" style="margin-top:8px">Ya incluido en Compromisos de ${escapeHtml(mesNombre(activeMes))}.</div>
     `
-      : `<div class="kv-row result"><span>Todo lo de Guido está pagado</span><span>✓</span></div>`;
+      : guidoComp.length
+        ? `<div class="kv-row result"><span>Todo lo de Guido de ${escapeHtml(mesNombre(activeMes))} está pagado</span><span>✓</span></div>`
+        : `<p class="muted-p">Sin conceptos de Guido (alquiler, ABSA o deuda personal) en ${escapeHtml(mesLong(activeMes))}.</p>`;
 
     // Donut deudas
     document.getElementById("chip-total-deuda").textContent = fmtARS(c.totalDeudas);
@@ -613,7 +706,7 @@
     if (!state.bitcoin) state.bitcoin = { historial: [] };
     const hist = [...state.bitcoin.historial].sort((a, b) => (b.mes || "").localeCompare(a.mes || ""));
     if (!hist.length) {
-      panel.innerHTML = `<p class="muted-p">Todavía no cargaste tu saldo actual de Bitcoin. Tocá <strong>+ Cargar saldo BTC</strong> para registrar el de diciembre 2026.</p>`;
+      panel.innerHTML = `<p class="muted-p">Todavía no cargaste tu saldo actual de Bitcoin. Tocá <strong>+ Cargar saldo BTC</strong> para registrar el de ${escapeHtml(mesLong(currentMesKey()))}.</p>`;
       return;
     }
     const latest = hist[0];
@@ -658,7 +751,7 @@
     fill("mov-filter-cat", state.catalogos.categorias, "Todas las categorías");
     fill("mov-filter-cuenta", state.catalogos.cuentas, "Todas las cuentas");
     fill("mov-filter-estado", state.catalogos.estadosMov, "Todos los estados");
-    fill("comp-filter-mes", MONTH_ORDER, "Todos los meses");
+    fill("comp-filter-mes", compMonthOrder(), "Todos los meses");
     fill("comp-filter-estado", state.catalogos.estadosComp, "Todos los estados");
     fill("comp-filter-bloque", [...new Set(state.compromisos.map((x) => x.bloque))], "Todos los bloques");
 
@@ -750,9 +843,9 @@
   };
 
   const renderCompromisos = (c) => {
-    const activeMes = document.getElementById("comp-filter-mes").value;
-    document.getElementById("comp-months").innerHTML = MONTH_ORDER.map(
-      (m) => `<button class="month-pill ${activeMes === m ? "active" : ""}" data-pick-mes="${escapeHtml(m)}">
+    const activeCompMes = document.getElementById("comp-filter-mes").value;
+    document.getElementById("comp-months").innerHTML = compMonthOrder().map(
+      (m) => `<button class="month-pill ${activeCompMes === m ? "active" : ""}" data-pick-mes="${escapeHtml(m)}">
         <div class="mp-label">${escapeHtml(m)}</div>
         <div class="mp-val money">${fmtARS(c.compByMes[m] || 0)}</div>
       </button>`
@@ -763,7 +856,7 @@
     const fBlk = document.getElementById("comp-filter-bloque").value;
 
     const list = state.compromisos.filter((x) => {
-      if (activeMes && x.mes !== activeMes) return false;
+      if (activeCompMes && x.mes !== activeCompMes) return false;
       if (fEst && x.estado !== fEst) return false;
       if (fBlk && x.bloque !== fBlk) return false;
       if (q && !`${x.acreedor} ${x.concepto} ${x.observaciones}`.toLowerCase().includes(q)) return false;
@@ -897,8 +990,10 @@
         <div class="bar-meta"><span>Reintegros (separados)</span><strong class="money">${fmtARS(c.reintegros)}</strong></div>
         <div class="bar-track"><div class="bar-fill green" style="width:${Math.max((c.reintegros / maxComp) * 100, 1.5)}%"></div></div>
       </div>
-      <div class="kv-row result" style="margin-top:16px"><span>Resultado Neto Diciembre 2026</span><span class="money">${fmtARS(c.resultadoNeto)}</span></div>
+      <div class="kv-row result" style="margin-top:16px"><span>Resultado Neto ${escapeHtml(mesLongCap(activeMes))}</span><span class="money">${fmtARS(c.resultadoNeto)}</span></div>
     `;
+    const anChip = document.getElementById("an-mes-chip");
+    if (anChip) anChip.textContent = mesLongCap(activeMes);
   };
 
   const renderDatos = () => {
@@ -920,8 +1015,45 @@
     }
   };
 
+  // Selector de mes activo (Dashboard + Análisis)
+  const fillMesPickers = () => {
+    const opts = dashMonthOptions();
+    document.querySelectorAll(".mes-picker").forEach((sel) => {
+      sel.innerHTML = opts
+        .map((k) => `<option value="${escapeHtml(k)}">${escapeHtml(mesLongCap(k))}${k === currentMesKey() ? " (actual)" : ""}</option>`)
+        .join("");
+      sel.value = activeMes;
+    });
+    const idx = opts.indexOf(activeMes);
+    document.querySelectorAll('[data-mes-step="-1"]').forEach((b) => (b.disabled = idx <= 0));
+    document.querySelectorAll('[data-mes-step="1"]').forEach((b) => (b.disabled = idx < 0 || idx >= opts.length - 1));
+    document.querySelectorAll(".btn-mes-hoy").forEach((b) => (b.hidden = activeMes === currentMesKey()));
+  };
+  const setActiveMes = (key) => {
+    if (!parseMesKey(key) || key === activeMes) return;
+    activeMes = key;
+    try {
+      sessionStorage.setItem(ACTIVE_MES_KEY, key);
+    } catch (_) {}
+    renderAll();
+  };
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains("mes-picker")) setActiveMes(e.target.value);
+  });
+  document.addEventListener("click", (e) => {
+    const stepBtn = e.target.closest("[data-mes-step]");
+    if (stepBtn) {
+      const opts = dashMonthOptions();
+      const next = opts[opts.indexOf(activeMes) + Number(stepBtn.dataset.mesStep)];
+      if (next) setActiveMes(next);
+      return;
+    }
+    if (e.target.closest(".btn-mes-hoy")) setActiveMes(currentMesKey());
+  });
+
   const renderAll = () => {
     const c = calc();
+    fillMesPickers();
     const corteEl = document.getElementById("corte-date");
     if (corteEl) corteEl.textContent = state.meta.corte;
     const sheetEl = document.getElementById("sheet-link");
@@ -1089,14 +1221,6 @@
       if (next && next.classList.contains("field-err")) next.remove();
     }
   });
-  const localTodayIso = () => {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  };
-
   document.getElementById("form-edit").addEventListener("submit", (e) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -1502,7 +1626,7 @@
     if (e.target.closest("#btn-pay-guido-all")) {
       const guidoUnpaid = state.compromisos.filter(
         (x) =>
-          x.mes === "dic 2026" &&
+          x.mes === activeMes &&
           x.estado !== "Pagado" &&
           (x.acreedor === "Guido" || x.acreedor === "Alquiler" || x.acreedor === "ABSA")
       );
@@ -1969,7 +2093,7 @@
         if (!raw || raw.importe == null || Number(raw.importe) <= 0) continue;
         if (String(raw.tipo || "").toLowerCase().includes("transfer")) continue;
         const item = {
-          fecha: raw.fecha || "2026-12-19",
+          fecha: raw.fecha || localTodayIso(),
           tipo: ["Ingreso", "Egreso", "Reintegro"].includes(raw.tipo) ? raw.tipo : "Egreso",
           categoria: state.catalogos.categorias.includes(raw.categoria) ? raw.categoria : "Otros Gastos",
           subcategoria: String(raw.subcategoria || "Movimiento").trim(),
@@ -2170,7 +2294,7 @@
   };
 
   const openModal = () => {
-    document.getElementById("f-fecha").value = "2026-12-19";
+    document.getElementById("f-fecha").value = localTodayIso();
     document.getElementById("f-tipo").value = "Egreso";
     document.getElementById("f-categoria").value = "Gastos diarios";
     document.getElementById("f-subcat").value = "";
@@ -2571,7 +2695,7 @@
       `Cuentas disponibles: ${state.cuentas.map((c) => `${c.nombre} (${c.saldo})`).join(", ")}\n` +
       `Compromisos (index):\n${compBrief}\n` +
       `Deudas (index):\n${deudaBrief}\n\n` +
-      `Fecha de referencia: 2026-12-19.\n` +
+      `Fecha de referencia (hoy): ${localTodayIso()}.\n` +
       `Pedido: "${text}"`;
 
     try {
@@ -2627,9 +2751,9 @@
     if (a.action === "addMovimiento") {
       const entry = {
         id: `ai${Date.now()}`,
-        fecha: a.fecha || "2026-12-19",
-        fechaDisplay: isoToDisplay(a.fecha || "2026-12-19"),
-        mes: isoToMes(a.fecha || "2026-12-19"),
+        fecha: a.fecha || localTodayIso(),
+        fechaDisplay: isoToDisplay(a.fecha || localTodayIso()),
+        mes: isoToMes(a.fecha || localTodayIso()),
         tipo: a.tipo || "Egreso",
         categoria: state.catalogos.categorias.includes(a.categoria) ? a.categoria : "Otros Gastos",
         subcategoria: String(a.subcategoria || "Movimiento"),
@@ -2659,9 +2783,9 @@
       dst.saldo = Math.round((dst.saldo + amt) * 100) / 100;
       const mov = {
         id: `ait${Date.now()}`,
-        fecha: "2026-12-19",
-        fechaDisplay: "19/12/2026",
-        mes: "dic 2026",
+        fecha: localTodayIso(),
+        fechaDisplay: isoToDisplay(localTodayIso()),
+        mes: isoToMes(localTodayIso()),
         tipo: "Transferencia",
         categoria: "Transferencia propia",
         subcategoria: "Entre cuentas",

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=43" />
 </head>
 <body>
   <div class="app-shell">
@@ -126,6 +126,15 @@
       <main class="content">
         <!-- DASHBOARD -->
         <section class="view active" id="view-dashboard">
+          <div class="mes-toolbar">
+            <span class="mes-toolbar-label">Mes activo</span>
+            <div class="mes-toolbar-controls">
+              <button type="button" class="btn btn-sm mes-step-btn" data-mes-step="-1" title="Mes anterior" aria-label="Mes anterior">‹</button>
+              <select class="input mes-picker" aria-label="Seleccionar mes"></select>
+              <button type="button" class="btn btn-sm mes-step-btn" data-mes-step="1" title="Mes siguiente" aria-label="Mes siguiente">›</button>
+              <button type="button" class="btn btn-sm btn-mes-hoy" hidden>Hoy</button>
+            </div>
+          </div>
           <div class="kpi-grid" id="kpi-grid"></div>
 
           <div class="card alert-banner-card">
@@ -175,7 +184,7 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Proyección de cobertura y simulador Q1 2027</span></h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span id="title-proyeccion">Proyección de cobertura y simulador</span></h2>
                 <span class="card-desc">Antes de gastos diarios y otros servicios</span>
               </div>
               <span class="chip info-chip">Interactivo</span>
@@ -359,6 +368,15 @@
 
         <!-- ANÁLISIS -->
         <section class="view" id="view-analisis">
+          <div class="mes-toolbar">
+            <span class="mes-toolbar-label">Mes analizado</span>
+            <div class="mes-toolbar-controls">
+              <button type="button" class="btn btn-sm mes-step-btn" data-mes-step="-1" title="Mes anterior" aria-label="Mes anterior">‹</button>
+              <select class="input mes-picker" aria-label="Seleccionar mes"></select>
+              <button type="button" class="btn btn-sm mes-step-btn" data-mes-step="1" title="Mes siguiente" aria-label="Mes siguiente">›</button>
+              <button type="button" class="btn btn-sm btn-mes-hoy" hidden>Hoy</button>
+            </div>
+          </div>
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
@@ -371,7 +389,7 @@
             <div class="card">
               <div class="card-head">
                 <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Composición de ingresos y egresos</span></h2>
-                <span class="chip">Diciembre 2026</span>
+                <span class="chip" id="an-mes-chip">Mes actual</span>
               </div>
               <div id="an-composicion"></div>
             </div>
@@ -1031,9 +1049,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=42"></script>
-  <script src="auth-sync.js?v=42"></script>
-  <script src="data.js?v=42"></script>
-  <script src="app.js?v=42"></script>
+  <script src="supabase-config.js?v=43"></script>
+  <script src="auth-sync.js?v=43"></script>
+  <script src="data.js?v=43"></script>
+  <script src="app.js?v=43"></script>
 </body>
 </html>
