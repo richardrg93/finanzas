@@ -31,7 +31,7 @@
 
   async function pullAll() {
     if (!currentUser) return null;
-    const [rC, rM, rK, rD, rB, rS, rI] = await Promise.all([
+    const [rC, rM, rK, rD, rB, rS, rI, rT] = await Promise.all([
       client.from("cuentas").select("*").order("orden", { ascending: true }),
       client.from("movimientos").select("*").order("fecha", { ascending: false }).order("created_at", { ascending: false }),
       client.from("compromisos").select("*").order("mes", { ascending: true }),
@@ -39,6 +39,7 @@
       client.from("bitcoin_saldos").select("*").order("mes", { ascending: false }),
       client.from("user_settings").select("*").maybeSingle(),
       client.from("inversiones").select("*").order("fecha", { ascending: false }),
+      client.from("tarjetas_consumos").select("*").order("fecha", { ascending: false }).order("created_at", { ascending: false }),
     ]);
     if (rC.error) throw rC.error;
 
@@ -85,6 +86,13 @@
         id: it.id, sbId: it.id, fecha: it.fecha, fechaDisplay: isoToDmy(it.fecha),
         tipo: it.tipo, activo: it.activo, cantidad: Number(it.cantidad || 0),
         montoArs: Number(it.monto_ars || 0), plataforma: it.plataforma || "Lemon", nota: it.nota || "",
+      })),
+      tarjetasConsumos: (rT?.data || []).map((t) => ({
+        id: t.id, sbId: t.id, fecha: t.fecha, fechaDisplay: isoToDmy(t.fecha),
+        tarjeta: t.tarjeta || "Visa", categoria: t.categoria || "Gastos diarios",
+        comercio: t.comercio || "", detalle: t.detalle || "",
+        importe: Number(t.importe || 0), estado: t.estado || "En curso",
+        resumenRef: t.resumen_ref || "", createdAt: t.created_at || "",
       })),
       settings: rS.data || null,
     };
@@ -229,6 +237,39 @@
       }
       if (action === "deleteInversion" && payload.sbId) {
         const { error } = await client.from("inversiones").delete().eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "addCompromiso") {
+        const k = payload.data;
+        const { data, error } = await client.from("compromisos").insert({
+          user_id: uid, mes: k.mes || "Sin mes", vencimiento: dmyToIso(k.vencimiento),
+          acreedor: k.acreedor, concepto: k.concepto, importe: Number(k.importe || 0),
+          estado: k.estado || "Pendiente", tipo_monto: k.tipoMonto || "Confirmado",
+          bloque: k.bloque || "Otros", observaciones: k.observaciones || "",
+        }).select().single();
+        if (error) throw error;
+        return data;
+      }
+      if (action === "addTarjetaConsumo") {
+        const t = payload.data;
+        const { data, error } = await client.from("tarjetas_consumos").insert({
+          user_id: uid, fecha: dmyToIso(t.fecha) || new Date().toISOString().slice(0, 10),
+          tarjeta: t.tarjeta || "Visa", categoria: t.categoria || "Gastos diarios",
+          comercio: t.comercio, detalle: t.detalle || "",
+          importe: Number(t.importe || 0), estado: t.estado || "En curso",
+          resumen_ref: t.resumenRef || "",
+        }).select().single();
+        if (error) throw error;
+        return data;
+      }
+      if (action === "deleteTarjetaConsumo" && payload.sbId) {
+        const { error } = await client.from("tarjetas_consumos").delete().eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "cerrarResumenTarjeta" && Array.isArray(payload.sbIds) && payload.sbIds.length) {
+        const { error } = await client.from("tarjetas_consumos")
+          .update({ estado: "Facturado", resumen_ref: payload.resumenRef || "" })
+          .in("id", payload.sbIds);
         if (error) throw error;
       }
       return true;

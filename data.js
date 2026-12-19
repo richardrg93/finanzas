@@ -11,6 +11,7 @@ window.FINANZAS_BASELINE = {
   },
   bitcoin: { historial: [] },
   inversiones: [],
+  tarjetasConsumos: [],
   cuentas: [
     { nombre: "Banco Provincia", saldo: 0, estado: "Confirmado", nota: "" },
     { nombre: "Lemon", saldo: 0, estado: "Confirmado", nota: "" },

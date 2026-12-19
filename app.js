@@ -772,6 +772,7 @@
     fillPlain("f-categoria", state.catalogos.categorias);
     fillPlain("f-cuenta", state.catalogos.cuentas);
     fillPlain("f-estado", state.catalogos.estadosMov);
+    if (document.getElementById("tc-categoria")) fillPlain("tc-categoria", state.catalogos.categorias);
   };
 
   const renderMovimientos = () => {
@@ -967,6 +968,131 @@
             </div>
           </div>`;
         })
+        .join("");
+    }
+  };
+
+  const renderTarjetas = () => {
+    const kpiEl = document.getElementById("tc-kpi-grid");
+    const gridEl = document.getElementById("tc-cards-grid");
+    const tbody = document.getElementById("tc-tbody");
+    const cardsEl = document.getElementById("tc-cards");
+    const sumEl = document.getElementById("tc-summary");
+    const filterTarj = document.getElementById("tc-filter-tarjeta");
+    if (!kpiEl || !gridEl || !tbody) return;
+    if (!state.tarjetasConsumos) state.tarjetasConsumos = [];
+
+    const all = state.tarjetasConsumos;
+    const enCurso = all.filter((x) => x.estado === "En curso");
+    const facturados = all.filter((x) => x.estado === "Facturado");
+    const totalEnCurso = enCurso.reduce((s, x) => s + Number(x.importe || 0), 0);
+    const totalFact = facturados.reduce((s, x) => s + Number(x.importe || 0), 0);
+
+    // Populate filter options dynamically
+    if (filterTarj) {
+      const prev = filterTarj.value;
+      const names = [...new Set(["Visa", "Mastercard", "Naranja", "Mercado Pago", ...all.map((x) => x.tarjeta)])];
+      filterTarj.innerHTML = `<option value="">Todas las tarjetas</option>` + names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+      filterTarj.value = prev;
+    }
+
+    kpiEl.innerHTML = `
+      <div class="kpi amber">
+        <div class="kpi-label">Total en curso (próximo resumen)</div>
+        <div class="kpi-value money">${fmtARS(totalEnCurso)}</div>
+        <div class="kpi-sub">${enCurso.length} consumo(s) sin facturar · no resta del banco</div>
+      </div>
+      <div class="kpi indigo">
+        <div class="kpi-label">Tarjetas activas con consumos</div>
+        <div class="kpi-value">${new Set(enCurso.map((x) => x.tarjeta)).size}</div>
+        <div class="kpi-sub">Estimado separado por tarjeta</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-label">Ya pasados a Compromisos</div>
+        <div class="kpi-value money">${fmtARS(totalFact)}</div>
+        <div class="kpi-sub">${facturados.length} consumo(s) facturado(s)</div>
+      </div>
+    `;
+
+    // Cards grouped by tarjeta (only En curso totals + quick Cerrar resumen button)
+    const byTarj = {};
+    enCurso.forEach((it) => {
+      const k = it.tarjeta || "Otra";
+      if (!byTarj[k]) byTarj[k] = { total: 0, count: 0 };
+      byTarj[k].total += Number(it.importe || 0);
+      byTarj[k].count += 1;
+    });
+    const tarjKeys = Object.keys(byTarj).sort();
+    gridEl.innerHTML = tarjKeys.length
+      ? tarjKeys
+          .map(
+            (k) => `<div class="wallet-card">
+              <div class="wallet-top">
+                <span class="wallet-name"><span class="wallet-dot" style="background:#153B64"></span>${escapeHtml(k)}</span>
+                <span class="kv-note">${byTarj[k].count} cons.</span>
+              </div>
+              <div class="wallet-bal money">${fmtARS(byTarj[k].total)}</div>
+              <div style="margin-top:10px">
+                <button type="button" class="btn btn-sm" style="width:100%;justify-content:center" data-close-tc="${escapeHtml(k)}">Cerrar resumen</button>
+              </div>
+            </div>`
+          )
+          .join("")
+      : `<div class="empty-state" style="grid-column:1/-1">No tenés consumos en curso. Tocá <strong>Gasto con tarjeta</strong> para ir llevando tu aproximado del mes sin descontarlo del banco todavía.</div>`;
+
+    // Filtered list
+    const q = (document.getElementById("tc-search")?.value || "").trim().toLowerCase();
+    const fTarj = filterTarj?.value || "";
+    const fEst = document.getElementById("tc-filter-estado")?.value ?? "En curso";
+    const list = all
+      .filter((it) => {
+        if (fTarj && it.tarjeta !== fTarj) return false;
+        if (fEst && it.estado !== fEst) return false;
+        if (q && !`${it.comercio} ${it.tarjeta} ${it.detalle} ${it.categoria} ${it.fechaDisplay}`.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const byF = (b.fecha || "").localeCompare(a.fecha || "");
+        if (byF !== 0) return byF;
+        return (b.createdAt || "").localeCompare(a.createdAt || "");
+      });
+
+    if (sumEl) {
+      const sumList = list.reduce((s, x) => s + Number(x.importe || 0), 0);
+      sumEl.innerHTML = `<span>Mostrando <strong>${list.length}</strong> consumo(s)</span><span>Subtotal: <strong class="money">${fmtARS(sumList)}</strong></span>`;
+    }
+
+    tbody.innerHTML = list.length
+      ? list
+          .map(
+            (it) => `<tr>
+              <td>${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))}</td>
+              <td><strong>${escapeHtml(it.tarjeta)}</strong></td>
+              <td>${escapeHtml(it.categoria)}</td>
+              <td>${escapeHtml(it.comercio)}</td>
+              <td class="muted-cell">${escapeHtml(it.detalle || "")}</td>
+              <td><span class="pill ${it.estado === "En curso" ? "warn" : "ok"}">${escapeHtml(it.estado)}</span></td>
+              <td class="num money">${fmtARS(it.importe)}</td>
+              <td><button class="btn-icon" data-del-tc="${escapeHtml(it.id)}" title="Eliminar">✕</button></td>
+            </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin consumos para este filtro.</td></tr>`;
+
+    if (cardsEl) {
+      cardsEl.innerHTML = list
+        .map(
+          (it) => `<div class="m-card" data-del-tc="${escapeHtml(it.id)}">
+            <div class="m-card-top">
+              <span class="m-card-title">${escapeHtml(it.comercio)} · ${escapeHtml(it.tarjeta)}</span>
+              <span class="m-card-amt money">${fmtARS(it.importe)}</span>
+            </div>
+            <div class="m-card-bot">
+              <span class="m-card-meta">${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))} · ${escapeHtml(it.categoria)}</span>
+              <span class="pill ${it.estado === "En curso" ? "warn" : "ok"}">${escapeHtml(it.estado)}</span>
+            </div>
+          </div>`
+        )
         .join("");
     }
   };
@@ -1201,6 +1327,7 @@
     renderMovimientos();
     renderCompromisos(c);
     renderDeudas(c);
+    renderTarjetas();
     renderInversiones();
     renderAnalisis(c);
     renderDatos();
@@ -1212,6 +1339,7 @@
     movimientos: ["Movimientos", "Historial de ingresos, egresos y reintegros con filtros"],
     compromisos: ["Compromisos", "Calendario mensual de pagos (clic en estado para cambiar)"],
     deudas: ["Deudas", "Endeudamiento consolidado por bloque"],
+    tarjetas: ["Tarjetas", "Gastos con tarjeta en curso y cierre de resúmenes"],
     inversiones: ["Inversiones", "Compras, ventas y reintegros cripto (cashback BTC)"],
     analisis: ["Análisis", "Distribución real de gastos de vida vs. deuda"],
     datos: ["Datos y Control", "Respaldos JSON/CSV, parámetros y bitácora"],
@@ -1680,6 +1808,7 @@
       { label: "Ir a Movimientos", tag: "Vista", run: () => switchView("movimientos") },
       { label: "Ir a Compromisos", tag: "Vista", run: () => switchView("compromisos") },
       { label: "Ir a Deudas", tag: "Vista", run: () => switchView("deudas") },
+      { label: "Ir a Tarjetas (consumos en curso)", tag: "Vista", run: () => switchView("tarjetas") },
       { label: "Ir a Inversiones (BTC / Lemon)", tag: "Vista", run: () => switchView("inversiones") },
       { label: "Ir a Análisis", tag: "Vista", run: () => switchView("analisis") },
       { label: "Ir a Datos y Respaldos", tag: "Vista", run: () => switchView("datos") },
@@ -1750,6 +1879,223 @@
     document.getElementById(id).addEventListener("input", () => renderCompromisos(calc()));
     document.getElementById(id).addEventListener("change", () => renderCompromisos(calc()));
   });
+
+  // Panel lateral: Nuevo compromiso / resumen de tarjeta
+  const modalCompNew = document.getElementById("modal-comp");
+  const openCompNewModal = () => {
+    if (!modalCompNew) return;
+    clearFormErrors(document.getElementById("form-comp-new"));
+    const today = localTodayIso();
+    document.getElementById("cn-mes").value = today.slice(0, 7);
+    document.getElementById("cn-vto").value = today;
+    document.getElementById("cn-acreedor").value = "";
+    document.getElementById("cn-bloque").value = "Tarjeta";
+    document.getElementById("cn-concepto").value = "";
+    document.getElementById("cn-importe").value = "";
+    document.getElementById("cn-estado").value = "Pendiente";
+    document.getElementById("cn-obs").value = "";
+    modalCompNew.hidden = false;
+    setTimeout(() => document.getElementById("cn-acreedor").focus(), 40);
+  };
+  const closeCompNew = () => { if (modalCompNew) modalCompNew.hidden = true; };
+  const btnNewComp = document.getElementById("btn-new-comp");
+  if (btnNewComp) btnNewComp.addEventListener("click", openCompNewModal);
+  const compNewClose = document.getElementById("comp-new-close");
+  if (compNewClose) compNewClose.addEventListener("click", closeCompNew);
+  const compNewCancel = document.getElementById("comp-new-cancel");
+  if (compNewCancel) compNewCancel.addEventListener("click", closeCompNew);
+  if (modalCompNew) modalCompNew.addEventListener("click", (e) => { if (e.target === modalCompNew) closeCompNew(); });
+
+  const formCompNew = document.getElementById("form-comp-new");
+  if (formCompNew) {
+    formCompNew.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFormErrors(formCompNew);
+      const mesEl = document.getElementById("cn-mes");
+      const acrEl = document.getElementById("cn-acreedor");
+      const conEl = document.getElementById("cn-concepto");
+      const impEl = document.getElementById("cn-importe");
+      const mesIso = mesEl.value;
+      const acreedor = acrEl.value.trim();
+      const concepto = conEl.value.trim();
+      const importe = parseFloat(impEl.value);
+      let bad = false;
+      if (!mesIso) { setFieldError(mesEl, "Seleccioná el mes de pago."); bad = true; }
+      if (!acreedor) { setFieldError(acrEl, "Ingresá el acreedor o tarjeta."); bad = true; }
+      if (!concepto) { setFieldError(conEl, "Ingresá un concepto."); bad = true; }
+      if (!impEl.value.trim() || Number.isNaN(importe) || importe <= 0) {
+        setFieldError(impEl, "Ingresá un importe mayor a 0.");
+        bad = true;
+      }
+      if (bad) return focusFirstError(formCompNew);
+
+      const vtoIso = document.getElementById("cn-vto").value;
+      const snap = clone(state);
+      const newComp = {
+        id: `c${Date.now()}`,
+        mes: isoToMes(`${mesIso}-01`),
+        vencimiento: vtoIso ? isoToDisplay(vtoIso) : "",
+        acreedor,
+        concepto,
+        importe,
+        estado: document.getElementById("cn-estado").value,
+        tipoMonto: "Confirmado",
+        bloque: document.getElementById("cn-bloque").value,
+        observaciones: document.getElementById("cn-obs").value.trim(),
+      };
+      state.compromisos.push(newComp);
+      saveState();
+      closeCompNew();
+      populateFilters();
+      renderAll();
+      showToast(`Compromiso agregado: ${acreedor} (${fmtARS(importe)})`, snap);
+      await pushToSheets("addCompromiso", { data: newComp });
+    });
+  }
+
+  // Tarjetas: filtros, nuevo consumo y cierre de resumen → Compromisos
+  ["tc-search", "tc-filter-tarjeta", "tc-filter-estado"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", renderTarjetas);
+    if (el) el.addEventListener("change", renderTarjetas);
+  });
+
+  const modalTc = document.getElementById("modal-tc");
+  const openTcModal = () => {
+    if (!modalTc) return;
+    clearFormErrors(document.getElementById("form-tc"));
+    document.getElementById("tc-fecha").value = localTodayIso();
+    document.getElementById("tc-comercio").value = "";
+    document.getElementById("tc-detalle").value = "";
+    document.getElementById("tc-importe").value = "";
+    modalTc.hidden = false;
+    setTimeout(() => document.getElementById("tc-comercio").focus(), 40);
+  };
+  const closeTc = () => { if (modalTc) modalTc.hidden = true; };
+  const btnNewTc = document.getElementById("btn-new-tc");
+  if (btnNewTc) btnNewTc.addEventListener("click", openTcModal);
+  const tcCloseBtn = document.getElementById("tc-close");
+  if (tcCloseBtn) tcCloseBtn.addEventListener("click", closeTc);
+  const tcCancelBtn = document.getElementById("tc-cancel");
+  if (tcCancelBtn) tcCancelBtn.addEventListener("click", closeTc);
+  if (modalTc) modalTc.addEventListener("click", (e) => { if (e.target === modalTc) closeTc(); });
+
+  const formTc = document.getElementById("form-tc");
+  if (formTc) {
+    formTc.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFormErrors(formTc);
+      const fechaEl = document.getElementById("tc-fecha");
+      const comEl = document.getElementById("tc-comercio");
+      const impEl = document.getElementById("tc-importe");
+      const fecha = fechaEl.value;
+      const comercio = comEl.value.trim();
+      const importe = parseFloat(impEl.value);
+      let bad = false;
+      if (!fecha) { setFieldError(fechaEl, "Seleccioná la fecha."); bad = true; }
+      if (!comercio) { setFieldError(comEl, "Ingresá el comercio."); bad = true; }
+      if (!impEl.value.trim() || Number.isNaN(importe) || importe <= 0) {
+        setFieldError(impEl, "Ingresá un importe mayor a 0.");
+        bad = true;
+      }
+      if (bad) return focusFirstError(formTc);
+
+      if (!state.tarjetasConsumos) state.tarjetasConsumos = [];
+      const snap = clone(state);
+      const entry = {
+        id: `tc${Date.now()}`,
+        fecha,
+        fechaDisplay: isoToDisplay(fecha),
+        tarjeta: document.getElementById("tc-tarjeta").value,
+        categoria: document.getElementById("tc-categoria").value,
+        comercio,
+        detalle: document.getElementById("tc-detalle").value.trim(),
+        importe,
+        estado: "En curso",
+        resumenRef: "",
+        createdAt: new Date().toISOString(),
+      };
+      state.tarjetasConsumos.push(entry);
+      saveState();
+      closeTc();
+      renderAll();
+      showToast(`Consumo en ${entry.tarjeta}: ${fmtARS(importe)}`, snap);
+      await pushToSheets("addTarjetaConsumo", { data: entry });
+    });
+  }
+
+  let activeCloseTarj = "";
+  const modalTcClose = document.getElementById("modal-tc-close");
+  const openCloseTcModal = (tarjetaName) => {
+    if (!modalTcClose) return;
+    activeCloseTarj = tarjetaName;
+    const pending = (state.tarjetasConsumos || []).filter((x) => x.tarjeta === tarjetaName && x.estado === "En curso");
+    const est = Math.round(pending.reduce((s, x) => s + Number(x.importe || 0), 0) * 100) / 100;
+    document.getElementById("tcc-title").textContent = `Cerrar resumen · ${tarjetaName}`;
+    document.getElementById("tcc-sub").textContent = `Se pasarán ${pending.length} consumo(s) (estimado ${fmtARS(est)}) a Facturado y se creará 1 compromiso en Compromisos.`;
+    const today = localTodayIso();
+    document.getElementById("tcc-mes").value = today.slice(0, 7);
+    document.getElementById("tcc-vto").value = today;
+    document.getElementById("tcc-total").value = est.toFixed(2);
+    clearFormErrors(document.getElementById("form-tc-close"));
+    modalTcClose.hidden = false;
+  };
+  const closeTcClose = () => { if (modalTcClose) modalTcClose.hidden = true; };
+  const tccCloseBtn = document.getElementById("tcc-close");
+  if (tccCloseBtn) tccCloseBtn.addEventListener("click", closeTcClose);
+  const tccCancelBtn = document.getElementById("tcc-cancel");
+  if (tccCancelBtn) tccCancelBtn.addEventListener("click", closeTcClose);
+  if (modalTcClose) modalTcClose.addEventListener("click", (e) => { if (e.target === modalTcClose) closeTcClose(); });
+
+  const formTcClose = document.getElementById("form-tc-close");
+  if (formTcClose) {
+    formTcClose.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFormErrors(formTcClose);
+      const mesIso = document.getElementById("tcc-mes").value;
+      const vtoIso = document.getElementById("tcc-vto").value;
+      const totalEl = document.getElementById("tcc-total");
+      const total = parseFloat(totalEl.value);
+      if (!mesIso || !vtoIso || Number.isNaN(total) || total <= 0) {
+        setFieldError(totalEl, "Completá mes, vencimiento y un monto mayor a 0.");
+        return focusFirstError(formTcClose);
+      }
+
+      const pending = (state.tarjetasConsumos || []).filter((x) => x.tarjeta === activeCloseTarj && x.estado === "En curso");
+      const resumenMes = isoToMes(`${mesIso}-01`);
+      const snap = clone(state);
+
+      pending.forEach((p) => {
+        p.estado = "Facturado";
+        p.resumenRef = resumenMes;
+      });
+
+      const newComp = {
+        id: `c${Date.now()}`,
+        mes: resumenMes,
+        vencimiento: isoToDisplay(vtoIso),
+        acreedor: activeCloseTarj,
+        concepto: `Resumen ${resumenMes} (${pending.length} consumos)`,
+        importe: total,
+        estado: "Pendiente",
+        tipoMonto: "Confirmado",
+        bloque: "Tarjeta",
+        observaciones: `Cerrado desde Tarjetas`,
+      };
+      state.compromisos.push(newComp);
+      saveState();
+      closeTcClose();
+      populateFilters();
+      renderAll();
+      showToast(`Resumen ${activeCloseTarj} cerrado → agregado a Compromisos`, snap);
+
+      const sbIds = pending.map((p) => p.sbId).filter(Boolean);
+      if (sbIds.length) {
+        await pushToSheets("cerrarResumenTarjeta", { sbIds, resumenRef: resumenMes });
+      }
+      await pushToSheets("addCompromiso", { data: newComp });
+    });
+  }
 
   ["inv-search", "inv-filter-tipo", "inv-filter-activo"].forEach((id) => {
     const el = document.getElementById(id);
@@ -2063,6 +2409,28 @@
           });
         });
       }
+      return;
+    }
+
+    const delTc = e.target.closest("[data-del-tc]");
+    if (delTc) {
+      const target = (state.tarjetasConsumos || []).find((x) => x.id === delTc.dataset.delTc);
+      if (target) {
+        openConfirmModal("Eliminar consumo", `¿Querés eliminar ${target.comercio} (${fmtARS(target.importe)}) de ${target.tarjeta}?`, () => {
+          const snap = clone(state);
+          state.tarjetasConsumos = (state.tarjetasConsumos || []).filter((x) => x.id !== target.id);
+          saveState();
+          renderAll();
+          showToast("Consumo eliminado", snap);
+          pushToSheets("deleteTarjetaConsumo", { sbId: target.sbId });
+        });
+      }
+      return;
+    }
+
+    const closeTcBtn = e.target.closest("[data-close-tc]");
+    if (closeTcBtn) {
+      openCloseTcModal(closeTcBtn.dataset.closeTc);
       return;
     }
 
@@ -3571,6 +3939,7 @@
         state.deudas = sbData.deudas;
         state.bitcoin = sbData.bitcoin;
         state.inversiones = sbData.inversiones || [];
+        state.tarjetasConsumos = sbData.tarjetasConsumos || [];
         if (sbData.settings) {
           state.meta.sueldoReferencia = Number(sbData.settings.sueldo_referencia || state.meta.sueldoReferencia);
           state.meta.diferenciaHistorica = Number(sbData.settings.diferencia_historica || 0);
@@ -3588,6 +3957,7 @@
         state.deudas = [];
         state.bitcoin = { historial: [] };
         state.inversiones = [];
+        state.tarjetasConsumos = [];
         state.alertas = [];
         saveState();
         populateFilters();

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=45" />
+  <link rel="stylesheet" href="styles.css?v=51" />
 </head>
 <body>
   <div class="app-shell">
@@ -48,6 +48,10 @@
         <button class="nav-item" data-view="deudas">
           <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           <span>Deudas</span>
+        </button>
+        <button class="nav-item" data-view="tarjetas">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="5" y1="15" x2="9" y2="15"/></svg>
+          <span>Tarjetas</span>
         </button>
         <button class="nav-item" data-view="inversiones">
           <svg class="ico" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
@@ -297,7 +301,10 @@
           <div class="card">
             <div class="card-head">
               <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Resumen pendiente por mes</span></h2>
-              <span class="chip neutral">Clic en un mes para filtrar</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-new-comp"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Nuevo compromiso</span></button>
+                <span class="chip neutral hide-sm">Clic en un mes para filtrar</span>
+              </div>
             </div>
             <div class="month-strip" id="comp-months"></div>
           </div>
@@ -367,6 +374,56 @@
               </table>
             </div>
             <div class="mobile-cards" id="deudas-cards"></div>
+          </div>
+        </section>
+
+        <!-- TARJETAS (consumos en curso + cierre de resumen) -->
+        <section class="view" id="view-tarjetas">
+          <div class="kpi-grid kpi-grid-3" id="tc-kpi-grid"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="5" y1="15" x2="9" y2="15"/></svg><span>Tarjetas en curso (estimado del próximo resumen)</span></h2>
+                <span class="card-desc">No descuenta saldo de tus cuentas hoy. Cuando llega el resumen, tocá <strong>Cerrar resumen</strong> para pasarlo a Compromisos.</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-tc"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Gasto con tarjeta</span></button>
+            </div>
+            <div id="tc-cards-grid" class="wallets-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Detalle de consumos con tarjeta</span></h2>
+            </div>
+            <div class="filters-bar">
+              <input type="search" id="tc-search" class="input" placeholder="Buscar comercio, tarjeta o detalle..." />
+              <select id="tc-filter-tarjeta" class="input"><option value="">Todas las tarjetas</option></select>
+              <select id="tc-filter-estado" class="input">
+                <option value="En curso">En curso</option>
+                <option value="Facturado">Facturado</option>
+                <option value="">Todos los estados</option>
+              </select>
+            </div>
+            <div class="summary-strip" id="tc-summary"></div>
+            <div class="table-wrap desktop-table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tarjeta</th>
+                    <th>Categoría</th>
+                    <th>Comercio</th>
+                    <th>Detalle</th>
+                    <th>Estado</th>
+                    <th class="num">Importe</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="tc-tbody"></tbody>
+              </table>
+            </div>
+            <div class="mobile-cards" id="tc-cards"></div>
           </div>
         </section>
 
@@ -540,7 +597,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v50 · Pesos argentinos (ARS)</span>
+          <span>v51 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -756,6 +813,144 @@
         <div class="modal-actions full">
           <button type="button" class="btn" id="transfer-cancel">Cancelar</button>
           <button type="submit" class="btn btn-primary">Confirmar transferencia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL LATERAL: Nuevo compromiso / resumen de tarjeta -->
+  <div class="modal-backdrop" id="modal-comp" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span>Nuevo compromiso / resumen</span></h3>
+        <button class="btn-icon" id="comp-new-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-comp-new" class="form-grid" novalidate>
+        <label>
+          <span>Mes de pago</span>
+          <input type="month" id="cn-mes" class="input" required />
+        </label>
+        <label>
+          <span>Vencimiento</span>
+          <input type="date" id="cn-vto" class="input" />
+        </label>
+        <label>
+          <span>Acreedor / Tarjeta</span>
+          <input type="text" id="cn-acreedor" class="input" placeholder="Ej: Visa, Mastercard, EDELAP" required />
+        </label>
+        <label>
+          <span>Bloque</span>
+          <select id="cn-bloque" class="input" required>
+            <option value="Tarjeta">Tarjeta</option>
+            <option value="Servicio">Servicio</option>
+            <option value="Alquiler">Alquiler</option>
+            <option value="Préstamo bancario">Préstamo bancario</option>
+            <option value="Financiación">Financiación</option>
+            <option value="Educación">Educación</option>
+            <option value="Personal">Personal</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </label>
+        <label class="full">
+          <span>Concepto</span>
+          <input type="text" id="cn-concepto" class="input" placeholder="Ej: Resumen diciembre, factura luz..." required />
+        </label>
+        <label>
+          <span>Importe (ARS)</span>
+          <input type="number" id="cn-importe" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <label>
+          <span>Estado</span>
+          <select id="cn-estado" class="input" required>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Programado">Programado</option>
+            <option value="Por confirmar">Por confirmar</option>
+          </select>
+        </label>
+        <label class="full">
+          <span>Observaciones (opcional)</span>
+          <input type="text" id="cn-obs" class="input" placeholder="Nota o referencia" />
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="comp-new-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar compromiso</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL LATERAL: Nuevo gasto con tarjeta de crédito (en curso) -->
+  <div class="modal-backdrop" id="modal-tc" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="5" y1="15" x2="9" y2="15"/></svg></span><span>Gasto con tarjeta (en curso)</span></h3>
+        <button class="btn-icon" id="tc-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-tc" class="form-grid" novalidate>
+        <label>
+          <span>Fecha</span>
+          <input type="date" id="tc-fecha" class="input" required />
+        </label>
+        <label>
+          <span>Tarjeta</span>
+          <select id="tc-tarjeta" class="input" required>
+            <option value="Visa">Visa</option>
+            <option value="Mastercard">Mastercard</option>
+            <option value="Naranja">Naranja</option>
+            <option value="Mercado Pago">Mercado Pago</option>
+            <option value="Otra">Otra</option>
+          </select>
+        </label>
+        <label>
+          <span>Categoría</span>
+          <select id="tc-categoria" class="input" required></select>
+        </label>
+        <label>
+          <span>Comercio</span>
+          <input type="text" id="tc-comercio" class="input" placeholder="Ej: Uber, PedidoYa..." required />
+        </label>
+        <label class="full">
+          <span>Detalle (opcional)</span>
+          <input type="text" id="tc-detalle" class="input" placeholder="Ej: Cuota 1/3, cena..." />
+        </label>
+        <label class="full">
+          <span>Importe (ARS)</span>
+          <input type="number" id="tc-importe" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <div class="kv-note full">No se descuenta de tu banco ni de tus billeteras hoy. Queda apartado para calcular tu próximo resumen.</div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="tc-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar consumo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Cerrar resumen de tarjeta → pasa a Compromisos -->
+  <div class="modal-backdrop" id="modal-tc-close" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span id="tcc-title">Cerrar resumen de tarjeta</span></h3>
+        <button class="btn-icon" id="tcc-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="muted-p" id="tcc-sub" style="margin-bottom:12px"></p>
+      <form id="form-tc-close" class="form-grid" novalidate>
+        <label>
+          <span>Mes de pago</span>
+          <input type="month" id="tcc-mes" class="input" required />
+        </label>
+        <label>
+          <span>Vencimiento del resumen</span>
+          <input type="date" id="tcc-vto" class="input" required />
+        </label>
+        <label class="full">
+          <span>Monto final del resumen (ARS)</span>
+          <input type="number" id="tcc-total" class="input" step="0.01" min="0.01" required />
+          <span class="kv-note">Podés ajustarlo si el resumen vino con intereses, impuestos o cuotas anteriores.</span>
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="tcc-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Crear compromiso y cerrar</button>
         </div>
       </form>
     </div>
@@ -1181,9 +1376,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=50"></script>
-  <script src="auth-sync.js?v=50"></script>
-  <script src="data.js?v=50"></script>
-  <script src="app.js?v=50"></script>
+  <script src="supabase-config.js?v=51"></script>
+  <script src="auth-sync.js?v=51"></script>
+  <script src="data.js?v=51"></script>
+  <script src="app.js?v=51"></script>
 </body>
 </html>
