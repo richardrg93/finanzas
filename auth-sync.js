@@ -155,14 +155,53 @@
     });
   }
 
-  async function pushAction(action, payload = {}) {
+  const SB_QUEUE_KEY = "synaux_sb_queue";
+  const getSbQueue = () => {
+    try { return JSON.parse(localStorage.getItem(SB_QUEUE_KEY) || "[]"); } catch (_) { return []; }
+  };
+  const setSbQueue = (q) => {
+    try { localStorage.setItem(SB_QUEUE_KEY, JSON.stringify(q)); } catch (_) {}
+    const badge = document.getElementById("sb-queue-chip");
+    if (badge) {
+      badge.hidden = q.length === 0;
+      badge.textContent = `${q.length} pend. offline`;
+    }
+  };
+  const enqueueSb = (action, payload) => {
+    const q = getSbQueue();
+    q.push({ action, payload, ts: Date.now() });
+    setSbQueue(q);
+  };
+  let flushingSb = false;
+  async function flushQueue() {
+    if (!currentUser || flushingSb || !navigator.onLine) return 0;
+    const q = getSbQueue();
+    if (!q.length) return 0;
+    flushingSb = true;
+    const rest = [];
+    let sent = 0;
+    for (const item of q) {
+      const ok = await pushAction(item.action, item.payload, true);
+      if (ok) sent++;
+      else rest.push(item);
+    }
+    setSbQueue(rest);
+    flushingSb = false;
+    return sent;
+  }
+
+  async function pushAction(action, payload = {}, fromQueue = false) {
     if (!currentUser) return false;
+    if (!navigator.onLine && !fromQueue) {
+      enqueueSb(action, payload);
+      return false;
+    }
     const uid = currentUser.id;
     try {
       if (action === "addMovimiento") {
         const m = payload.data;
         const { data, error } = await client.from("movimientos").insert({
-          user_id: uid, fecha: dmyToIso(m.fecha) || "2026-12-19", mes: m.mes || "dic 2026",
+          user_id: uid, fecha: dmyToIso(m.fecha) || new Date().toISOString().slice(0, 10), mes: m.mes || "dic 2026",
           tipo: m.tipo, categoria: m.categoria, subcategoria: m.subcategoria,
           detalle: m.detalle || "", cuenta: m.cuenta, importe: Number(m.importe),
           estado: m.estado || "Confirmado",
@@ -188,6 +227,15 @@
       if (action === "deleteMovimiento" && payload.sbId) {
         const { error } = await client.from("movimientos").delete().eq("id", payload.sbId);
         if (error) throw error;
+      }
+      if (action === "addCuenta") {
+        const c = payload.data;
+        const { data, error } = await client.from("cuentas").insert({
+          user_id: uid, nombre: c.nombre, saldo: Number(c.saldo || 0),
+          estado: c.estado || "Confirmado", nota: c.nota || "", orden: Number(payload.orden || 99),
+        }).select().single();
+        if (error) throw error;
+        return data;
       }
       if (action === "updateCuenta" && payload.sbId) {
         const { error } = await client.from("cuentas").update({ saldo: Number(payload.saldo), updated_at: new Date().toISOString() }).eq("id", payload.sbId);
@@ -290,6 +338,7 @@
       return true;
     } catch (err) {
       console.error("Supabase sync error:", err);
+      if (!fromQueue) enqueueSb(action, payload);
       return false;
     }
   }
@@ -538,6 +587,8 @@
     getUser: () => currentUser,
     pullAll,
     pushAction,
+    flushQueue,
+    getQueueCount: () => getSbQueue().length,
     migrateLocalState,
     openAuth: () => {
       const s = document.getElementById("auth-screen");

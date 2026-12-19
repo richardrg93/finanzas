@@ -584,9 +584,32 @@
           <div class="card">
             <div class="card-head">
               <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg><span>Cuenta en la nube (Supabase)</span></h2>
-              <span class="chip neutral" id="sb-status-chip">Sin sesión</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span class="chip warn" id="sb-queue-chip" hidden>0 pend. offline</span>
+                <span class="chip neutral" id="sb-status-chip">Sin sesión</span>
+              </div>
             </div>
-            <p class="muted-p">Tus datos se sincronizan en tiempo real entre computadora y celular con seguridad por usuario (RLS).</p>
+            <p class="muted-p">Tus datos se sincronizan en tiempo real entre computadora y celular con seguridad por usuario (RLS). Si te quedás sin señal, los cambios quedan en cola y se suben solos al volver internet.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Mis cuentas y billeteras</span></h2>
+            </div>
+            <p class="muted-p">Agregá cualquier banco, billetera virtual o efectivo que uses.</p>
+            <form id="form-add-cuenta" class="form-grid" style="margin-top:12px" novalidate>
+              <label>
+                <span>Nombre de la cuenta</span>
+                <input type="text" id="ac-nombre" class="input" placeholder="Ej: Naranja X, Brubank, Efectivo..." required />
+              </label>
+              <label>
+                <span>Saldo inicial (ARS)</span>
+                <input type="number" id="ac-saldo" class="input" step="0.01" value="0" placeholder="0.00" />
+              </label>
+              <div class="full" style="display:flex;justify-content:flex-end">
+                <button type="submit" class="btn btn-primary btn-sm">+ Agregar cuenta</button>
+              </div>
+            </form>
           </div>
 
           <div class="card">
@@ -626,7 +649,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v54 · Pesos argentinos (ARS)</span>
+          <span>v55 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -1434,9 +1457,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=54"></script>
-  <script src="auth-sync.js?v=54"></script>
-  <script src="data.js?v=54"></script>
-  <script src="app.js?v=54"></script>
+  <script src="supabase-config.js?v=55"></script>
+  <script src="auth-sync.js?v=55"></script>
+  <script src="data.js?v=55"></script>
+  <script src="app.js?v=55"></script>
 </body>
 </html>

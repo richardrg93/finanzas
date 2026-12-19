@@ -1985,6 +1985,37 @@
     document.getElementById(id).addEventListener("change", () => renderCompromisos(calc()));
   });
 
+  // Agregar nueva cuenta / billetera personalizada desde Datos
+  const formAddCuenta = document.getElementById("form-add-cuenta");
+  if (formAddCuenta) {
+    formAddCuenta.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFormErrors(formAddCuenta);
+      const nomEl = document.getElementById("ac-nombre");
+      const salEl = document.getElementById("ac-saldo");
+      const nombre = nomEl.value.trim();
+      const saldo = parseFloat(salEl.value || "0");
+      if (!nombre) { setFieldError(nomEl, "Ingresá el nombre de la cuenta."); return focusFirstError(formAddCuenta); }
+      if (state.cuentas.some((c) => c.nombre.toLowerCase() === nombre.toLowerCase())) {
+        setFieldError(nomEl, "Ya tenés una cuenta con ese nombre.");
+        return focusFirstError(formAddCuenta);
+      }
+      if (Number.isNaN(saldo)) { setFieldError(salEl, "Ingresá un saldo válido."); return focusFirstError(formAddCuenta); }
+
+      const snap = clone(state);
+      const newCt = { nombre, saldo: Math.round(saldo * 100) / 100, estado: "Confirmado", nota: "" };
+      state.cuentas.push(newCt);
+      if (!state.catalogos.cuentas.includes(nombre)) state.catalogos.cuentas.splice(Math.max(0, state.catalogos.cuentas.length - 1), 0, nombre);
+      nomEl.value = "";
+      salEl.value = "0";
+      saveState();
+      populateFilters();
+      renderAll();
+      showToast(`Cuenta agregada: ${nombre}`, snap);
+      await pushToSheets("addCuenta", { data: newCt, orden: state.cuentas.length - 1 });
+    });
+  }
+
   // Topes mensuales por categoría (localStorage)
   const BUDGET_KEY = "synaux_budgets_ars";
   const modalBudgets = document.getElementById("modal-budgets");
@@ -4290,8 +4321,12 @@
       }
     }
   });
-  window.addEventListener("online", () => {
+  window.addEventListener("online", async () => {
     if (window.SYNAUX_SB && window.SYNAUX_SB.isSignedIn()) {
+      if (window.SYNAUX_SB.flushQueue) {
+        const sent = await window.SYNAUX_SB.flushQueue();
+        if (sent > 0) showToast(`Sincronizados ${sent} cambio(s) pendiente(s)`);
+      }
       window.SYNAUX_ON_SB_LOGIN(true);
     }
   });
@@ -4378,6 +4413,11 @@
       if (!sbData) return;
       if (!sbData.isEmpty) {
         state.cuentas = sbData.cuentas;
+        sbData.cuentas.forEach((ct) => {
+          if (ct.nombre && !state.catalogos.cuentas.includes(ct.nombre)) {
+            state.catalogos.cuentas.splice(Math.max(0, state.catalogos.cuentas.length - 1), 0, ct.nombre);
+          }
+        });
         state.movimientos = sbData.movimientos;
         state.compromisos = sbData.compromisos;
         state.deudas = sbData.deudas;
@@ -4396,6 +4436,11 @@
       } else {
         // Brand-new user gets clean empty workspace (Richard can click "Subir mis datos actuales" in Datos)
         state.cuentas = sbData.cuentas;
+        sbData.cuentas.forEach((ct) => {
+          if (ct.nombre && !state.catalogos.cuentas.includes(ct.nombre)) {
+            state.catalogos.cuentas.splice(Math.max(0, state.catalogos.cuentas.length - 1), 0, ct.nombre);
+          }
+        });
         state.movimientos = [];
         state.compromisos = [];
         state.deudas = [];
