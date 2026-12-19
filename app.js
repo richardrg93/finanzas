@@ -1459,20 +1459,24 @@
     renderAll();
     showToast(`Deuda agregada: ${acreedor} (${fmtARS(saldo)})`, snap);
 
-    await pushToSheets("addDeuda", {
-      data: {
-        bloque: newDeuda.bloque,
-        acreedor: newDeuda.acreedor,
-        concepto: newDeuda.concepto,
-        importeOriginal: newDeuda.importeOriginal,
-        saldo: newDeuda.saldo,
-        tna: newDeuda.tna,
-        cuota: newDeuda.cuota,
-        vencimiento: vtoIso || "",
-        estado: newDeuda.estado,
-        observaciones: newDeuda.observaciones,
-      },
-    });
+    const deudaPayload = {
+      bloque: newDeuda.bloque,
+      acreedor: newDeuda.acreedor,
+      concepto: newDeuda.concepto,
+      importeOriginal: newDeuda.importeOriginal,
+      saldo: newDeuda.saldo,
+      tna: newDeuda.tna,
+      cuota: newDeuda.cuota,
+      vencimiento: vtoIso || "",
+      estado: newDeuda.estado,
+      observaciones: newDeuda.observaciones,
+    };
+    await pushToSheets("addDeuda", { data: deudaPayload });
+    if (deudaPayload.sbId) {
+      newDeuda.sbId = deudaPayload.sbId;
+      newDeuda.id = deudaPayload.sbId;
+      saveState();
+    }
   });
 
   // Safe "Registrar pago / Cambiar estado" Modal (prevents accidental 1-click flips)
@@ -1604,7 +1608,7 @@
       renderAll();
       showToast(`Pago registrado: ${item.acreedor} (${fmtARS(importe)})`, snap);
 
-      await pushToSheets("toggleCompromiso", { row: rowNum, estado: "Pagado" });
+      await pushToSheets("toggleCompromiso", { row: rowNum, estado: "Pagado", sbId: item.sbId });
       if (newEntry) await pushToSheets("addMovimiento", { data: newEntry });
       if (updatedCtIdx >= 0) await pushToSheets("updateCuenta", { index: updatedCtIdx, saldo: updatedCtSaldo });
     } else {
@@ -1613,7 +1617,7 @@
       closePay();
       renderAll();
       showToast(`${item.acreedor}: ahora ${newEstado}`, snap);
-      await pushToSheets("toggleCompromiso", { row: rowNum, estado: newEstado });
+      await pushToSheets("toggleCompromiso", { row: rowNum, estado: newEstado, sbId: item.sbId });
     }
   });
 
