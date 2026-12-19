@@ -113,25 +113,31 @@ function readAllState() {
     });
   }
 
-  // 4. Deudas (filas 2..13)
+  // 4. Deudas (dinámico: lee hasta antes de la fila TOTAL)
   const shDeu = SS.getSheetByName("Deudas");
-  const dVals = shDeu.getRange(2, 1, 12, 11).getValues();
-  const deudas = dVals
-    .map((r, i) => ({
-      id: "d" + (i + 1),
-      row: i + 2,
-      bloque: String(r[0] || ""),
-      acreedor: String(r[1] || ""),
-      concepto: String(r[2] || ""),
-      importeOriginal: r[3] !== "" ? Number(r[3]) : null,
-      saldo: Number(r[4] || 0),
-      tna: r[6] !== "" ? Number(r[6]) * 100 : null,
-      cuota: r[7] !== "" ? Number(r[7]) : null,
-      vencimiento: r[8] ? fmtDate(r[8]) : "",
-      estado: String(r[9] || ""),
-      observaciones: String(r[10] || ""),
-    }))
-    .filter((d) => d.acreedor);
+  const deuLast = shDeu.getLastRow();
+  const deudas = [];
+  if (deuLast >= 2) {
+    const dVals = shDeu.getRange(2, 1, deuLast - 1, 11).getValues();
+    for (let i = 0; i < dVals.length; i++) {
+      const r = dVals[i];
+      if (!r[1] || String(r[1]).toUpperCase() === "TOTAL") break;
+      deudas.push({
+        id: "d" + (i + 1),
+        row: i + 2,
+        bloque: String(r[0] || ""),
+        acreedor: String(r[1] || ""),
+        concepto: String(r[2] || ""),
+        importeOriginal: r[3] !== "" ? Number(r[3]) : null,
+        saldo: Number(r[4] || 0),
+        tna: r[6] !== "" ? Number(r[6]) * 100 : null,
+        cuota: r[7] !== "" ? Number(r[7]) : null,
+        vencimiento: r[8] ? fmtDate(r[8]) : "",
+        estado: String(r[9] || ""),
+        observaciones: String(r[10] || ""),
+      });
+    }
+  }
 
   // 5. Bitcoin (crea la pestaña si no existe)
   let shBtc = SS.getSheetByName("Bitcoin");
@@ -224,8 +230,38 @@ function doPost(e) {
     if (action === "updateDeuda") {
       const shDeu = SS.getSheetByName("Deudas");
       const row = Number(body.row);
-      if (row >= 2 && row <= 13) shDeu.getRange(row, 5).setValue(Number(body.saldo));
+      if (row >= 2 && row < shDeu.getLastRow()) shDeu.getRange(row, 5).setValue(Number(body.saldo));
       return jsonOut({ ok: true });
+    }
+
+    if (action === "addDeuda") {
+      const d = body.data || {};
+      const shDeu = SS.getSheetByName("Deudas");
+      // Inserta una fila antes de la fila TOTAL
+      let totalRow = shDeu.getLastRow();
+      const colB = shDeu.getRange(1, 2, totalRow, 1).getValues();
+      for (let i = 1; i < colB.length; i++) {
+        if (String(colB[i][0] || "").toUpperCase() === "TOTAL") {
+          totalRow = i + 1;
+          break;
+        }
+      }
+      shDeu.insertRowBefore(totalRow);
+      const vtoVal = d.vencimiento ? parseIsoDate(d.vencimiento) : "";
+      shDeu.getRange(totalRow, 1, 1, 11).setValues([[
+        d.bloque || "Personal",
+        d.acreedor || "",
+        d.concepto || "",
+        d.importeOriginal != null && d.importeOriginal !== "" ? Number(d.importeOriginal) : Number(d.saldo || 0),
+        Number(d.saldo || 0),
+        `=IF($E$${totalRow + 1}=0;0;E${totalRow}/$E$${totalRow + 1})`,
+        d.tna != null && d.tna !== "" ? Number(d.tna) / 100 : "",
+        d.cuota != null && d.cuota !== "" ? Number(d.cuota) : "",
+        vtoVal,
+        d.estado || "Pendiente",
+        d.observaciones || "",
+      ]]);
+      return jsonOut({ ok: true, row: totalRow });
     }
 
     if (action === "transferir") {

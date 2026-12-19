@@ -924,6 +924,78 @@
     closeEdit();
   });
 
+  // Slide-in drawer: Nueva deuda / préstamo de amigo
+  const modalDeuda = document.getElementById("modal-deuda");
+  const openDeudaModal = () => {
+    document.getElementById("d-bloque").value = "Personal";
+    document.getElementById("d-acreedor").value = "";
+    document.getElementById("d-concepto").value = "";
+    document.getElementById("d-saldo").value = "";
+    document.getElementById("d-estado").value = "Pendiente";
+    document.getElementById("d-cuota").value = "";
+    document.getElementById("d-tna").value = "";
+    document.getElementById("d-vto").value = "";
+    document.getElementById("d-obs").value = "";
+    modalDeuda.hidden = false;
+    setTimeout(() => document.getElementById("d-acreedor").focus(), 40);
+  };
+  const closeDeuda = () => (modalDeuda.hidden = true);
+  document.getElementById("btn-new-deuda").addEventListener("click", openDeudaModal);
+  document.getElementById("deuda-close").addEventListener("click", closeDeuda);
+  document.getElementById("deuda-cancel").addEventListener("click", closeDeuda);
+  modalDeuda.addEventListener("click", (e) => {
+    if (e.target === modalDeuda) closeDeuda();
+  });
+
+  document.getElementById("form-deuda").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const saldo = parseFloat(document.getElementById("d-saldo").value);
+    const acreedor = document.getElementById("d-acreedor").value.trim();
+    const concepto = document.getElementById("d-concepto").value.trim();
+    if (!acreedor || !concepto || Number.isNaN(saldo) || saldo <= 0) return;
+
+    const cuotaRaw = document.getElementById("d-cuota").value;
+    const tnaRaw = document.getElementById("d-tna").value;
+    const vtoIso = document.getElementById("d-vto").value;
+    const obs = document.getElementById("d-obs").value.trim();
+
+    const snap = clone(state);
+    const newDeuda = {
+      id: `d${Date.now()}`,
+      bloque: document.getElementById("d-bloque").value,
+      acreedor,
+      concepto,
+      importeOriginal: saldo,
+      saldo,
+      tna: tnaRaw ? parseFloat(tnaRaw) : null,
+      cuota: cuotaRaw ? parseFloat(cuotaRaw) : null,
+      vencimiento: vtoIso ? isoToDisplay(vtoIso) : "",
+      estado: document.getElementById("d-estado").value,
+      observaciones: obs,
+    };
+
+    state.deudas.push(newDeuda);
+    saveState();
+    closeDeuda();
+    renderAll();
+    showToast(`Deuda agregada: ${acreedor} (${fmtARS(saldo)})`, snap);
+
+    await pushToSheets("addDeuda", {
+      data: {
+        bloque: newDeuda.bloque,
+        acreedor: newDeuda.acreedor,
+        concepto: newDeuda.concepto,
+        importeOriginal: newDeuda.importeOriginal,
+        saldo: newDeuda.saldo,
+        tna: newDeuda.tna,
+        cuota: newDeuda.cuota,
+        vencimiento: vtoIso || "",
+        estado: newDeuda.estado,
+        observaciones: newDeuda.observaciones,
+      },
+    });
+  });
+
   // Safe "Registrar pago / Cambiar estado" Modal (prevents accidental 1-click flips)
   const modalPay = document.getElementById("modal-pay");
   let activePayComp = null;
@@ -1115,6 +1187,7 @@
       { label: "Ir a Análisis", tag: "Vista", run: () => switchView("analisis") },
       { label: "Ir a Datos y Respaldos", tag: "Vista", run: () => switchView("datos") },
       { label: "+ Nuevo movimiento", tag: "Acción", run: () => openModal() },
+      { label: "+ Nueva deuda / préstamo", tag: "Acción", run: () => openDeudaModal() },
       { label: "Asistente rápido (IA por texto)", tag: "IA", run: () => openAiCmdModal() },
       { label: "Movimientos del día (capturas múltiples)", tag: "IA", run: () => openBatchModal() },
       { label: "⇄ Transferir entre cuentas", tag: "Acción", run: () => openTransferModal() },
@@ -1160,6 +1233,14 @@
       closeEdit();
       closeConfirm();
       closeModal();
+      closeDetail();
+      closePay();
+      closeDeuda();
+      closeAiCmd();
+      closeTransfer();
+      closeBatch();
+      closeBtc();
+      closeHelp();
     }
   });
 
