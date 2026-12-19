@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <div class="app-shell">
@@ -245,7 +245,7 @@
               <select id="mov-filter-estado" class="input"><option value="">Todos los estados</option></select>
             </div>
             <div class="summary-strip" id="mov-summary"></div>
-            <div class="table-wrap">
+            <div class="table-wrap desktop-table-wrap">
               <table class="table">
                 <thead>
                   <tr>
@@ -263,6 +263,7 @@
                 <tbody id="mov-tbody"></tbody>
               </table>
             </div>
+            <div class="mobile-cards" id="mov-cards"></div>
           </div>
         </section>
 
@@ -284,7 +285,7 @@
               <select id="comp-filter-bloque" class="input"><option value="">Todos los bloques</option></select>
             </div>
             <div class="summary-strip" id="comp-summary"></div>
-            <div class="table-wrap">
+            <div class="table-wrap desktop-table-wrap">
               <table class="table">
                 <thead>
                   <tr>
@@ -301,6 +302,7 @@
                 <tbody id="comp-tbody"></tbody>
               </table>
             </div>
+            <div class="mobile-cards" id="comp-cards"></div>
           </div>
         </section>
 
@@ -318,7 +320,7 @@
               <h2>Detalle de deudas y pasivos</h2>
               <span class="chip neutral">Clic en ✎ para actualizar saldo</span>
             </div>
-            <div class="table-wrap">
+            <div class="table-wrap desktop-table-wrap">
               <table class="table">
                 <thead>
                   <tr>
@@ -336,6 +338,7 @@
                 <tbody id="deudas-tbody"></tbody>
               </table>
             </div>
+            <div class="mobile-cards" id="deudas-cards"></div>
           </div>
         </section>
 
@@ -694,6 +697,18 @@
     </div>
   </div>
 
+  <!-- MODAL: Ver más (detalles compactos) -->
+  <div class="modal-backdrop" id="modal-detail" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="detail-title">Detalle</h3>
+        <button class="btn-icon" id="detail-close" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="detail-body"></div>
+      <div class="modal-actions" id="detail-actions" style="margin-top:14px"></div>
+    </div>
+  </div>
+
   <!-- MODAL: Confirmación moderna -->
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal modal-sm">
@@ -721,7 +736,7 @@
   <div class="chart-tooltip" id="chart-tooltip" hidden></div>
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="data.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="data.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

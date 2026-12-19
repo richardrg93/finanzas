@@ -610,6 +610,27 @@
         </tr>`
       )
       .join("");
+
+    const movCards = document.getElementById("mov-cards");
+    if (movCards) {
+      movCards.innerHTML = list
+        .map(
+          (m) => `<div class="m-card">
+            <div class="m-card-top">
+              <span class="m-card-title">${escapeHtml(m.subcategoria)}</span>
+              <span class="m-card-amt money ${m.tipo === "Egreso" ? "" : "pos"}">${fmtARS(m.importe)}</span>
+            </div>
+            <div class="m-card-bot">
+              <span class="m-card-meta">${escapeHtml(m.fechaDisplay)} · ${escapeHtml(m.cuenta)}</span>
+              <div class="m-card-actions">
+                <span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>
+                <button class="btn-more" data-more-mov="${escapeHtml(m.id)}">Ver más</button>
+              </div>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
   };
 
   const renderCompromisos = (c) => {
@@ -655,6 +676,27 @@
         </tr>`
       )
       .join("");
+
+    const compCards = document.getElementById("comp-cards");
+    if (compCards) {
+      compCards.innerHTML = list
+        .map(
+          (x) => `<div class="m-card">
+            <div class="m-card-top">
+              <span class="m-card-title">${escapeHtml(x.acreedor)}</span>
+              <span class="m-card-amt money">${fmtARS(x.importe)}</span>
+            </div>
+            <div class="m-card-bot">
+              <span class="m-card-meta">${escapeHtml(x.mes)} · ${escapeHtml(x.concepto)}</span>
+              <div class="m-card-actions">
+                <button class="pill clickable ${statusPillClass(x.estado)}" data-toggle-comp="${escapeHtml(x.id)}">${escapeHtml(x.estado)}</button>
+                <button class="btn-more" data-more-comp="${escapeHtml(x.id)}">Ver más</button>
+              </div>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
   };
 
   const renderDeudas = (c) => {
@@ -686,6 +728,28 @@
         </tr>`;
       })
       .join("");
+
+    const deuCards = document.getElementById("deudas-cards");
+    if (deuCards) {
+      deuCards.innerHTML = state.deudas
+        .map((d, idx) => {
+          const pct = c.totalDeudas ? (d.saldo / c.totalDeudas) * 100 : 0;
+          return `<div class="m-card">
+            <div class="m-card-top">
+              <span class="m-card-title">${escapeHtml(d.acreedor)}</span>
+              <span class="m-card-amt money">${fmtARS(d.saldo)}</span>
+            </div>
+            <div class="m-card-bot">
+              <span class="m-card-meta">${escapeHtml(d.concepto)} · ${fmtPct(pct)}</span>
+              <div class="m-card-actions">
+                <span class="pill ${statusPillClass(d.estado)}">${escapeHtml(d.estado)}</span>
+                <button class="btn-more" data-more-deuda="${idx}">Ver más</button>
+              </div>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
   };
 
   const renderAnalisis = (c) => {
@@ -848,6 +912,27 @@
     const val = parseFloat(document.getElementById("edit-input").value);
     if (!Number.isNaN(val) && val >= 0 && editCallback) editCallback(val);
     closeEdit();
+  });
+
+  // Modern Detail ("Ver más") Modal
+  const modalDetail = document.getElementById("modal-detail");
+  const openDetailModal = (title, rows, actionsHtml = "") => {
+    document.getElementById("detail-title").textContent = title;
+    document.getElementById("detail-body").innerHTML = rows
+      .filter(([, v]) => v !== "" && v != null)
+      .map(
+        ([k, v]) => `<div class="kv-row"><span class="kv-note">${escapeHtml(k)}</span><span class="kv-val" style="text-align:right;white-space:normal">${v}</span></div>`
+      )
+      .join("");
+    document.getElementById("detail-actions").innerHTML =
+      actionsHtml + `<button type="button" class="btn" id="detail-ok">Cerrar</button>`;
+    document.getElementById("detail-ok").addEventListener("click", closeDetail);
+    modalDetail.hidden = false;
+  };
+  const closeDetail = () => (modalDetail.hidden = true);
+  document.getElementById("detail-close").addEventListener("click", closeDetail);
+  modalDetail.addEventListener("click", (e) => {
+    if (e.target === modalDetail) closeDetail();
   });
 
   // Modern Confirm Modal
@@ -1017,6 +1102,110 @@
         const rowNum = d.row || idx + 2;
         pushToSheets("updateDeuda", { row: rowNum, saldo: val });
       });
+      return;
+    }
+
+    const moreMov = e.target.closest("[data-more-mov]");
+    if (moreMov) {
+      const m = state.movimientos.find((x) => x.id === moreMov.dataset.moreMov);
+      if (m) {
+        const delBtn = m.custom || m.row ? `<button type="button" class="btn btn-danger" id="dm-del">Eliminar</button>` : "";
+        openDetailModal(
+          m.subcategoria,
+          [
+            ["Fecha", escapeHtml(m.fechaDisplay)],
+            ["Tipo", escapeHtml(m.tipo)],
+            ["Categoría", escapeHtml(m.categoria)],
+            ["Detalle", escapeHtml(m.detalle || "—")],
+            ["Cuenta", escapeHtml(m.cuenta)],
+            ["Estado", `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>`],
+            ["Importe", `<strong class="money">${fmtARS(m.importe)}</strong>`],
+          ],
+          delBtn
+        );
+        const btn = document.getElementById("dm-del");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            closeDetail();
+            openConfirmModal("Eliminar movimiento", "¿Querés eliminar este movimiento de la web y de Google Sheets?", () => {
+              const snap = clone(state);
+              state.movimientos = state.movimientos.filter((x) => x.id !== m.id);
+              saveState();
+              renderAll();
+              showToast("Movimiento eliminado", snap);
+              if (m.row) pushToSheets("deleteMovimiento", { row: m.row });
+            });
+          });
+        }
+      }
+      return;
+    }
+
+    const moreComp = e.target.closest("[data-more-comp]");
+    if (moreComp) {
+      const x = state.compromisos.find((it) => it.id === moreComp.dataset.moreComp);
+      if (x) {
+        openDetailModal(
+          x.acreedor,
+          [
+            ["Concepto", escapeHtml(x.concepto)],
+            ["Mes de pago", escapeHtml(x.mes)],
+            ["Vencimiento", escapeHtml(x.vencimiento || "—")],
+            ["Bloque", escapeHtml(x.bloque)],
+            ["Tipo monto", escapeHtml(x.tipoMonto || "—")],
+            ["Estado", `<span class="pill ${statusPillClass(x.estado)}">${escapeHtml(x.estado)}</span>`],
+            ["Importe", `<strong class="money">${fmtARS(x.importe)}</strong>`],
+            ["Observaciones", escapeHtml(x.observaciones || "—")],
+          ],
+          `<button type="button" class="btn btn-primary" id="dc-toggle">Cambiar estado</button>`
+        );
+        document.getElementById("dc-toggle").addEventListener("click", () => {
+          const snap = clone(state);
+          x.estado = nextCompStatus(x.estado);
+          saveState();
+          renderAll();
+          closeDetail();
+          showToast(`${x.acreedor}: ahora ${x.estado}`, snap);
+          const rowNum = x.row || Number(String(x.id).replace("c", "")) + 6;
+          pushToSheets("toggleCompromiso", { row: rowNum, estado: x.estado });
+        });
+      }
+      return;
+    }
+
+    const moreDeu = e.target.closest("[data-more-deuda]");
+    if (moreDeu) {
+      const idx = Number(moreDeu.dataset.moreDeuda);
+      const d = state.deudas[idx];
+      if (d) {
+        const tot = state.deudas.reduce((s, item) => s + Number(item.saldo || 0), 0);
+        openDetailModal(
+          `${d.acreedor}`,
+          [
+            ["Concepto", escapeHtml(d.concepto)],
+            ["Bloque", escapeHtml(d.bloque)],
+            ["Saldo pendiente", `<strong class="money">${fmtARS(d.saldo)}</strong>`],
+            ["% del total", fmtPct(tot ? (d.saldo / tot) * 100 : 0)],
+            ["TNA", d.tna != null ? fmtPct(d.tna) : "—"],
+            ["Cuota ref.", d.cuota != null ? fmtARS(d.cuota) : "—"],
+            ["Vto. final", escapeHtml(d.vencimiento || "—")],
+            ["Estado", `<span class="pill ${statusPillClass(d.estado)}">${escapeHtml(d.estado)}</span>`],
+            ["Observaciones", escapeHtml(d.observaciones || "—")],
+          ],
+          `<button type="button" class="btn btn-primary" id="dd-edit">Editar saldo</button>`
+        );
+        document.getElementById("dd-edit").addEventListener("click", () => {
+          closeDetail();
+          openEditModal(`${d.acreedor} — ${d.concepto}`, "Nuevo saldo pendiente (ARS)", d.saldo, (val) => {
+            const snap = clone(state);
+            d.saldo = val;
+            saveState();
+            renderAll();
+            showToast("Deuda actualizada", snap);
+            pushToSheets("updateDeuda", { row: d.row || idx + 2, saldo: val });
+          });
+        });
+      }
       return;
     }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "finanzas-richard-v13";
+const CACHE_NAME = "finanzas-richard-v14";
 const ASSETS = ["./index.html", "./styles.css", "./data.js", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
