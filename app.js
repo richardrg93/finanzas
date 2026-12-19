@@ -1292,6 +1292,64 @@
     `;
     const anChip = document.getElementById("an-mes-chip");
     if (anChip) anChip.textContent = mesLongCap(activeMes);
+
+    // Topes / presupuestos por categoría
+    const budEl = document.getElementById("an-budgets");
+    if (budEl) {
+      let budgets = {};
+      try { budgets = JSON.parse(localStorage.getItem("synaux_budgets_ars") || "{}"); } catch (_) {}
+      const activeBuds = Object.entries(budgets).filter(([, lim]) => Number(lim) > 0);
+      budEl.innerHTML = activeBuds.length
+        ? activeBuds
+            .map(([cat, lim]) => {
+              const spent = Number(c.vidaCats[cat] || 0);
+              const pct = (spent / Number(lim)) * 100;
+              const cls = pct > 100 ? "danger" : pct >= 80 ? "amber" : "green";
+              return `<div class="bar-row">
+                <div class="bar-meta"><span>${escapeHtml(cat)}</span><strong class="money">${fmtARS(spent)} / ${fmtARS(lim)} (${fmtPct(pct)})</strong></div>
+                <div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.min(Math.max(pct, 1), 100)}%"></div></div>
+              </div>`;
+            })
+            .join("")
+        : `<p class="muted-p">Todavía no configuraste topes mensuales. Tocá <strong>Editar topes</strong> para controlar tus gastos por categoría.</p>`;
+    }
+
+    // Comparativa mes a mes (activeMes vs mes anterior)
+    const momEl = document.getElementById("an-mom");
+    const momChip = document.getElementById("an-mom-chip");
+    if (momEl) {
+      const prevKey = addMeses(activeMes, -1);
+      if (momChip) momChip.textContent = `vs. ${mesAbbr(prevKey)}`;
+      const prevCats = {};
+      state.movimientos
+        .filter((m) => m.mes === prevKey && m.tipo === "Egreso" && m.categoria !== "Deuda")
+        .forEach((m) => {
+          prevCats[m.categoria] = (prevCats[m.categoria] || 0) + Number(m.importe || 0);
+        });
+      const allKeys = [...new Set([...Object.keys(c.vidaCats), ...Object.keys(prevCats)])]
+        .sort((a, b) => (c.vidaCats[b] || 0) - (c.vidaCats[a] || 0));
+      momEl.innerHTML = allKeys.length
+        ? `<div class="table-wrap"><table class="table">
+            <thead><tr><th>Categoría</th><th class="num">${escapeHtml(mesAbbr(prevKey))}</th><th class="num">${escapeHtml(mesAbbr(activeMes))}</th><th class="num">Var.</th></tr></thead>
+            <tbody>${allKeys
+              .map((cat) => {
+                const pv = prevCats[cat] || 0;
+                const cv = c.vidaCats[cat] || 0;
+                let badge = "—";
+                let cls = "";
+                if (pv > 0) {
+                  const diff = ((cv - pv) / pv) * 100;
+                  badge = `${diff > 0 ? "+" : ""}${fmtPct(diff)}`;
+                  cls = diff > 2 ? "neg" : diff < -2 ? "pos" : "";
+                } else if (cv > 0) {
+                  badge = "Nuevo";
+                }
+                return `<tr><td><strong>${escapeHtml(cat)}</strong></td><td class="num money">${fmtARS(pv)}</td><td class="num money">${fmtARS(cv)}</td><td class="num ${cls}"><strong>${badge}</strong></td></tr>`;
+              })
+              .join("")}</tbody>
+          </table></div>`
+        : `<p class="muted-p">Todavía no hay gastos de vida para comparar entre ${escapeHtml(mesLong(prevKey))} y ${escapeHtml(mesLong(activeMes))}.</p>`;
+    }
   };
 
   const renderDatos = () => {
@@ -1926,6 +1984,96 @@
     document.getElementById(id).addEventListener("input", () => renderCompromisos(calc()));
     document.getElementById(id).addEventListener("change", () => renderCompromisos(calc()));
   });
+
+  // Topes mensuales por categoría (localStorage)
+  const BUDGET_KEY = "synaux_budgets_ars";
+  const modalBudgets = document.getElementById("modal-budgets");
+  const openBudgetsModal = () => {
+    if (!modalBudgets) return;
+    let budgets = {};
+    try { budgets = JSON.parse(localStorage.getItem(BUDGET_KEY) || "{}"); } catch (_) {}
+    const vidaCats = (state.catalogos.categorias || []).filter((c) => !["Sueldo", "Rendimientos", "Reintegros", "Deuda"].includes(c));
+    document.getElementById("budgets-inputs").innerHTML = vidaCats
+      .map(
+        (cat) => `<label><span>${escapeHtml(cat)}</span><input type="number" class="input bud-input" data-bud-cat="${escapeHtml(cat)}" min="0" step="100" value="${budgets[cat] ? Number(budgets[cat]) : ""}" placeholder="Sin tope" /></label>`
+      )
+      .join("");
+    modalBudgets.hidden = false;
+  };
+  const closeBudgets = () => { if (modalBudgets) modalBudgets.hidden = true; };
+  const btnEditBudgets = document.getElementById("btn-edit-budgets");
+  if (btnEditBudgets) btnEditBudgets.addEventListener("click", openBudgetsModal);
+  const budClose = document.getElementById("bud-close");
+  if (budClose) budClose.addEventListener("click", closeBudgets);
+  const budCancel = document.getElementById("bud-cancel");
+  if (budCancel) budCancel.addEventListener("click", closeBudgets);
+  if (modalBudgets) modalBudgets.addEventListener("click", (e) => { if (e.target === modalBudgets) closeBudgets(); });
+  const formBudgets = document.getElementById("form-budgets");
+  if (formBudgets) {
+    formBudgets.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const next = {};
+      formBudgets.querySelectorAll(".bud-input").forEach((inp) => {
+        const v = parseFloat(inp.value);
+        if (!Number.isNaN(v) && v > 0) next[inp.dataset.budCat] = v;
+      });
+      try { localStorage.setItem(BUDGET_KEY, JSON.stringify(next)); } catch (_) {}
+      closeBudgets();
+      renderAnalisis(calc());
+      showToast("Topes mensuales guardados");
+    });
+  }
+
+  // Copiar compromisos fijos al mes siguiente (evita duplicados)
+  const FIXED_BLOQUES = new Set(["Alquiler", "Servicio", "Préstamo bancario", "Financiación", "Educación"]);
+  const btnCopyFixed = document.getElementById("btn-copy-fixed");
+  if (btnCopyFixed) {
+    btnCopyFixed.addEventListener("click", () => {
+      const srcMes = document.getElementById("comp-filter-mes")?.value || activeMes;
+      const dstMes = addMeses(srcMes, 1);
+      const srcItems = (state.compromisos || []).filter((x) => x.mes === srcMes && FIXED_BLOQUES.has(x.bloque));
+      if (!srcItems.length) {
+        showToast(`No hay fijos para copiar desde ${srcMes}`);
+        return;
+      }
+      const existsInDst = (it) =>
+        (state.compromisos || []).some(
+          (x) => x.mes === dstMes && x.acreedor.toLowerCase() === it.acreedor.toLowerCase() && x.concepto.toLowerCase() === it.concepto.toLowerCase()
+        );
+      const toCopy = srcItems.filter((it) => !existsInDst(it));
+      if (!toCopy.length) {
+        showToast(`Los fijos de ${srcMes} ya están en ${dstMes}`);
+        return;
+      }
+      openConfirmModal(
+        `Copiar fijos a ${dstMes}`,
+        `Se copiarán ${toCopy.length} compromiso(s) fijo(s) desde ${srcMes} hacia ${dstMes} como Pendiente (sin duplicar los ya existentes).`,
+        async () => {
+          const snap = clone(state);
+          const created = toCopy.map((it, i) => ({
+            id: `c${Date.now()}_${i}`,
+            mes: dstMes,
+            vencimiento: "",
+            acreedor: it.acreedor,
+            concepto: it.concepto,
+            importe: Number(it.importe || 0),
+            estado: "Pendiente",
+            tipoMonto: "Estimado",
+            bloque: it.bloque,
+            observaciones: `Copiado desde ${srcMes}`,
+          }));
+          state.compromisos.push(...created);
+          saveState();
+          populateFilters();
+          renderAll();
+          showToast(`Copiados ${created.length} fijo(s) a ${dstMes}`, snap);
+          for (const entry of created) {
+            await pushToSheets("addCompromiso", { data: entry });
+          }
+        }
+      );
+    });
+  }
 
   // Panel lateral: Nuevo compromiso / resumen de tarjeta
   const modalCompNew = document.getElementById("modal-comp");

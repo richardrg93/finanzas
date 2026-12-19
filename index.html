@@ -309,7 +309,8 @@
           <div class="card">
             <div class="card-head">
               <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Resumen pendiente por mes</span></h2>
-              <div style="display:flex;align-items:center;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-sm" id="btn-copy-fixed" title="Copia alquiler, servicios y cuotas fijas al mes siguiente sin duplicar">Copiar fijos al próximo mes</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-new-comp"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Nuevo compromiso</span></button>
                 <span class="chip neutral hide-sm">Clic en un mes para filtrar</span>
               </div>
@@ -530,6 +531,26 @@
               <div id="an-composicion"></div>
             </div>
           </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Topes mensuales por categoría</span></h2>
+                  <span class="card-desc">Definí un límite mensual por categoría para ver tu avance</span>
+                </div>
+                <button type="button" class="btn btn-sm" id="btn-edit-budgets">Editar topes</button>
+              </div>
+              <div id="an-budgets"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg><span>Comparativa mes a mes</span></h2>
+                <span class="chip neutral" id="an-mom-chip">vs. mes anterior</span>
+              </div>
+              <div id="an-mom"></div>
+            </div>
+          </div>
         </section>
 
         <!-- DATOS -->
@@ -605,7 +626,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v53 · Pesos argentinos (ARS)</span>
+          <span>v54 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -828,6 +849,24 @@
         <div class="modal-actions full">
           <button type="button" class="btn" id="transfer-cancel">Cancelar</button>
           <button type="submit" class="btn btn-primary">Confirmar transferencia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Topes mensuales por categoría -->
+  <div class="modal-backdrop" id="modal-budgets" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></span><span>Topes mensuales (ARS)</span></h3>
+        <button class="btn-icon" id="bud-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="muted-p" style="margin-bottom:12px">Dejá en blanco o en 0 las categorías sin límite.</p>
+      <form id="form-budgets" class="form-grid" novalidate>
+        <div id="budgets-inputs" class="full form-grid" style="gap:10px"></div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="bud-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar topes</button>
         </div>
       </form>
     </div>
@@ -1395,9 +1434,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=53"></script>
-  <script src="auth-sync.js?v=53"></script>
-  <script src="data.js?v=53"></script>
-  <script src="app.js?v=53"></script>
+  <script src="supabase-config.js?v=54"></script>
+  <script src="auth-sync.js?v=54"></script>
+  <script src="data.js?v=54"></script>
+  <script src="app.js?v=54"></script>
 </body>
 </html>
