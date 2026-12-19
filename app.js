@@ -318,13 +318,13 @@
         <div class="kpi-sub">Después de obligaciones de dic</div>
       </div>
       <div class="kpi red">
-        <div class="kpi-head-row">
-          <div class="kpi-label">Endeudamiento referencia</div>
+        <div class="kpi-label">Endeudamiento referencia</div>
+        <div class="kpi-val-row">
+          <div class="kpi-value money ${showDeudaTotal ? "" : "kpi-masked"}">${fmtARS(c.totalDeudas)}</div>
           <button type="button" class="btn-kpi-eye" id="btn-toggle-deuda-kpi" title="Mostrar / ocultar endeudamiento total" aria-label="Mostrar u ocultar endeudamiento">
             <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
-        <div class="kpi-value money ${showDeudaTotal ? "" : "kpi-masked"}">${fmtARS(c.totalDeudas)}</div>
         <div class="kpi-sub">${state.deudas.length} ítems · tocá el ojo para ${showDeudaTotal ? "ocultar" : "ver"}</div>
       </div>
     `;
@@ -879,6 +879,24 @@
   });
   document.querySelector(".content").addEventListener("click", () => {
     document.getElementById("sidebar").classList.remove("open");
+  });
+
+  // Navbar "+ Agregar" dropdown menu
+  const btnActionMenu = document.getElementById("btn-action-menu");
+  const actionDropdown = document.getElementById("action-dropdown");
+  const closeActionDropdown = () => {
+    actionDropdown.hidden = true;
+    btnActionMenu.setAttribute("aria-expanded", "false");
+  };
+  btnActionMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const willOpen = actionDropdown.hidden;
+    actionDropdown.hidden = !willOpen;
+    btnActionMenu.setAttribute("aria-expanded", String(willOpen));
+  });
+  actionDropdown.addEventListener("click", () => closeActionDropdown());
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".action-menu-wrap")) closeActionDropdown();
   });
 
   // Theme & Privacy

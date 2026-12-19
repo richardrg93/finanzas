@@ -288,6 +288,52 @@ body.privacy .money:hover {
   justify-content: space-between;
   gap: 6px;
 }
+.kpi-val-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.kpi-val-row .kpi-value { margin-top: 0; }
+.action-menu-wrap { position: relative; }
+.action-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: var(--shadow-lg);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.action-dropdown[hidden] { display: none; }
+.action-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.action-dropdown button:hover {
+  background: rgba(36, 150, 167, 0.12);
+  color: #153B64;
+}
+body.dark .action-dropdown button:hover {
+  color: #FFFFFF;
+}
 .btn-kpi-eye {
   border: 0;
   background: transparent;
@@ -1086,8 +1132,8 @@ tr.dup-row { opacity: 0.58; background: var(--surface-2); }
   .sync-mobile-sub { display: block; }
   .topbar-actions { gap: 6px; flex-shrink: 0; }
   .topbar-actions .btn { padding: 7px 9px; font-size: 12.5px; }
-  #btn-new-mov span { display: none; }
-  #btn-new-mov { padding: 8px 10px; }
+  #btn-action-menu span { display: none; }
+  #btn-action-menu { padding: 8px 9px; }
   .content { padding: 12px 12px calc(88px + env(safe-area-inset-bottom)); gap: 12px; }
   .view { gap: 12px; }
   .card { padding: 14px 14px; border-radius: 12px; }
