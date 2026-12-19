@@ -940,6 +940,7 @@ body.dark .kv-row.subtotal {
   font-weight: 500 !important;
   cursor: pointer;
 }
+.auth-remember-row[hidden] { display: none !important; }
 .auth-remember-row input { width: 15px; height: 15px; accent-color: #2496A7; margin: 0; }
 
 /* Section & modal heading icons */

@@ -260,6 +260,7 @@
       if (subtitleEl) subtitleEl.textContent = m === "login" ? "Iniciá sesión en tu cuenta" : "Creá tu cuenta gratuita";
       if (passEl) passEl.setAttribute("autocomplete", m === "login" ? "current-password" : "new-password");
       if (rememberRow) rememberRow.hidden = m !== "login";
+      if (forgotBtn) forgotBtn.hidden = m !== "login";
       errEl.hidden = true;
     };
 
