@@ -667,6 +667,7 @@ body.dark .kv-row.subtotal {
 .pill.warn { background: var(--amber-bg); color: var(--amber); }
 .pill.danger { background: var(--red-bg); color: var(--red); }
 .pill.info { background: var(--accent-soft); color: var(--accent); }
+.pill.muted-pill { background: var(--surface-2); color: var(--text-2); }
 
 /* Filters & Buttons */
 .filters-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }

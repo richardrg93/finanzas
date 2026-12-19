@@ -627,17 +627,28 @@
       <span>Egresos: <strong class="neg money">${fmtARS(sumEgr)}</strong></span>
     `;
 
+    const movAmtFmt = (m) => {
+      if (m.tipo === "Ingreso" || m.tipo === "Reintegro") return `+${fmtARS(m.importe)}`;
+      if (m.tipo === "Egreso") return `-${fmtARS(m.importe)}`;
+      return fmtARS(m.importe);
+    };
+    const movTipoPill = (tipo) => {
+      if (tipo === "Ingreso" || tipo === "Reintegro") return "ok";
+      if (tipo === "Transferencia") return "info";
+      return "muted-pill";
+    };
+
     document.getElementById("mov-tbody").innerHTML = list
       .map(
         (m) => `<tr class="${m.id === lastEditedId ? "flash-row" : ""}">
           <td>${escapeHtml(m.fechaDisplay)}</td>
-          <td><span class="pill ${m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "ok" : m.tipo === "Egreso" ? "info" : "warn"}">${escapeHtml(m.tipo)}</span></td>
+          <td><span class="pill ${movTipoPill(m.tipo)}">${escapeHtml(m.tipo)}</span></td>
           <td>${escapeHtml(m.categoria)}</td>
           <td><strong>${escapeHtml(prettyLabel(m.subcategoria))}</strong></td>
           <td class="muted-cell">${escapeHtml(m.detalle)}</td>
           <td>${escapeHtml(m.cuenta)}</td>
-          <td><span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span></td>
-          <td class="num money ${m.tipo === "Egreso" ? "" : "pos"}">${fmtARS(m.importe)}</td>
+          <td>${m.estado === "Confirmado" ? `<span class="kv-note">Confirmado</span>` : `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>`}</td>
+          <td class="num money ${m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "pos" : ""}">${movAmtFmt(m)}</td>
           <td>${m.custom || m.row ? `<button class="btn-icon" data-del-mov="${escapeHtml(m.id)}" title="Eliminar">✕</button>` : ""}</td>
         </tr>`
       )
@@ -650,11 +661,14 @@
           (m) => `<div class="m-card ${m.id === lastEditedId ? "flash-row" : ""}" data-more-mov="${escapeHtml(m.id)}">
             <div class="m-card-top">
               <span class="m-card-title">${escapeHtml(prettyLabel(m.subcategoria))}</span>
-              <span class="m-card-amt money ${m.tipo === "Egreso" ? "" : "pos"}">${fmtARS(m.importe)}</span>
+              <span class="m-card-amt money ${m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "pos" : ""}">${movAmtFmt(m)}</span>
             </div>
             <div class="m-card-bot">
               <span class="m-card-meta">${escapeHtml(m.fechaDisplay)} · ${escapeHtml(m.cuenta)}</span>
-              <span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>
+              <div class="m-card-actions">
+                ${m.estado !== "Confirmado" ? `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>` : ""}
+                <span class="pill ${movTipoPill(m.tipo)}">${escapeHtml(m.tipo)}</span>
+              </div>
             </div>
           </div>`
         )
@@ -2523,7 +2537,7 @@
       tokEl.value = cfg.token;
       if (lastEl && lastSyncTs > 0) {
         const dt = new Date(lastSyncTs);
-        const txt = `Últ. sync ${dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`;
+        const txt = `Últ. sync ${dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
         lastEl.textContent = txt;
         lastEl.hidden = false;
         const datosLast = document.getElementById("sync-last-datos");
