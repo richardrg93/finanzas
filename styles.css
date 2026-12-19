@@ -28,8 +28,7 @@
 
 body.dark {
   --bg: #0A1B2E;
-  --bg-accent: radial-gradient(circle at 85% 0%, rgba(36, 150, 167, 0.16), transparent 44%),
-               radial-gradient(circle at 10% 100%, rgba(45, 179, 163, 0.1), transparent 42%);
+  --bg-accent: none;
   --surface: #0F253E;
   --surface-glass: rgba(15, 37, 62, 0.86);
   --surface-2: #14304F;
@@ -131,11 +130,11 @@ body.privacy .money:hover {
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #2496A7, #2DB3A3);
+  background: #2496A7;
   color: #fff;
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 16px rgba(45, 179, 163, 0.35);
+  box-shadow: none;
 }
 
 .brand-title { color: #fff; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
@@ -291,10 +290,10 @@ body.privacy .money:hover {
   top: 0; left: 0; right: 0;
   height: 3px;
 }
-.kpi.green::before { background: linear-gradient(90deg, #2DB3A3, #2496A7); }
-.kpi.amber::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-.kpi.indigo::before { background: linear-gradient(90deg, #153B64, #2496A7); }
-.kpi.red::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+.kpi.green::before { background: #2DB3A3; }
+.kpi.amber::before { background: #f59e0b; }
+.kpi.indigo::before { background: #153B64; }
+.kpi.red::before { background: #ef4444; }
 .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--muted); }
 .kpi-value { font-size: 24px; font-weight: 800; margin-top: 8px; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -609,7 +608,7 @@ body.dark .kv-row.subtotal {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1.5px solid #B5CBD5;
+  border: 1.5px solid #2496A7;
   background: var(--surface);
   color: var(--text);
   padding: 8px 13px;
@@ -620,15 +619,15 @@ body.dark .kv-row.subtotal {
   font-family: inherit;
   transition: all 0.15s;
 }
-body.dark .btn { border-color: #3A5A78; }
-.btn:hover { background: var(--surface-2); border-color: var(--accent-2); }
+body.dark .btn { border-color: #2496A7; }
+.btn:hover { background: rgba(36, 150, 167, 0.08); border-color: #2496A7; }
 .btn-primary {
-  background: linear-gradient(135deg, #153B64, #2496A7);
-  border-color: transparent;
+  background: #2496A7;
+  border: 1.5px solid #2496A7;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(21, 59, 100, 0.25);
+  box-shadow: none;
 }
-.btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, #153B64, #2496A7); }
+.btn-primary:hover { background: #1D7E8D; border-color: #1D7E8D; }
 .btn-danger { color: var(--red); border-color: var(--red-bg); background: var(--red-bg); }
 .btn-icon {
   border: 0;

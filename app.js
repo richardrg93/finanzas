@@ -367,8 +367,7 @@
         })
         .join("");
       evoBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
-        <defs><linearGradient id="evoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2DB3A3" stop-opacity="0.30"/><stop offset="100%" stop-color="#2DB3A3" stop-opacity="0.02"/></linearGradient></defs>
-        <polygon points="${areaPts}" fill="url(#evoGrad)" />
+        <polygon points="${areaPts}" fill="rgba(45, 179, 163, 0.14)" />
         <polyline points="${pts}" fill="none" stroke="#2496A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
         ${dots}${xLabels}
       </svg>`;
