@@ -90,9 +90,11 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <span class="sync-meta hide-sm" id="sync-last-label" hidden></span>
+          <span class="chip warn" id="sync-queue-badge" hidden>0 pend.</span>
           <button class="btn btn-icon-pill" id="btn-sync-now" title="Sincronizar con Google Sheets" hidden>
-            <svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            <span class="hide-sm">Sincronizar</span>
+            <svg class="ico-sm" id="ico-sync" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="hide-sm" id="sync-btn-label">Sincronizar</span>
           </button>
           <button class="btn btn-icon-pill" id="btn-privacy" title="Ocultar / mostrar montos">
             <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -405,6 +407,7 @@
             </div>
             <div class="btn-group">
               <button type="button" class="btn btn-primary" id="btn-save-sync">Conectar y traer datos</button>
+              <button type="button" class="btn" id="btn-copy-setup-link" title="Genera un link con tu config en el #hash para abrir en el celular">Copiar link de config</button>
               <button type="button" class="btn" id="btn-clear-sync">Desconectar</button>
             </div>
           </div>
@@ -668,7 +671,7 @@
   <div class="chart-tooltip" id="chart-tooltip" hidden></div>
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="data.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="data.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

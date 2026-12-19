@@ -133,7 +133,37 @@ function readAllState() {
     }))
     .filter((d) => d.acreedor);
 
-  return { ok: true, cuentas, movimientos, compromisos, deudas };
+  // 5. Bitcoin (crea la pestaña si no existe)
+  let shBtc = SS.getSheetByName("Bitcoin");
+  const bitcoinHist = [];
+  if (shBtc && shBtc.getLastRow() >= 2) {
+    const bVals = shBtc.getRange(2, 1, shBtc.getLastRow() - 1, 4).getValues();
+    bVals.forEach((r) => {
+      if (!r[0]) return;
+      let mesStr = String(r[0]);
+      if (Object.prototype.toString.call(r[0]) === "[object Date]" && !isNaN(r[0])) {
+        mesStr = Utilities.formatDate(r[0], "America/Buenos_Aires", "yyyy-MM");
+      }
+      bitcoinHist.push({
+        mes: mesStr,
+        btc: Number(r[1] || 0),
+        ars: r[2] !== "" && r[2] != null ? Number(r[2]) : null,
+        nota: String(r[3] || ""),
+      });
+    });
+  }
+
+  return { ok: true, cuentas, movimientos, compromisos, deudas, bitcoin: { historial: bitcoinHist } };
+}
+
+function getOrCreateBitcoinSheet() {
+  let sh = SS.getSheetByName("Bitcoin");
+  if (!sh) {
+    sh = SS.insertSheet("Bitcoin");
+    sh.getRange(1, 1, 1, 4).setValues([["Mes", "BTC", "Ref. ARS", "Nota"]]);
+    sh.getRange(1, 1, 1, 4).setFontWeight("bold");
+  }
+  return sh;
 }
 
 function doGet(e) {
@@ -204,6 +234,61 @@ function doPost(e) {
           "Transferencia", body.mov.categoria, body.mov.subcategoria,
           body.mov.detalle || "", body.mov.cuenta, amt, "Confirmado",
         ]]);
+      }
+      return jsonOut({ ok: true });
+    }
+
+    if (action === "deleteMovimiento") {
+      const shMov = SS.getSheetByName("Movimientos");
+      const row = Number(body.row);
+      if (row >= 2 && row <= shMov.getLastRow()) {
+        shMov.deleteRow(row);
+      }
+      return jsonOut({ ok: true });
+    }
+
+    if (action === "saveBitcoin") {
+      const b = body.data || {};
+      if (!b.mes) return jsonOut({ ok: false, error: "Mes requerido" });
+      const sh = getOrCreateBitcoinSheet();
+      const last = sh.getLastRow();
+      let targetRow = last + 1;
+      if (last >= 2) {
+        const meses = sh.getRange(2, 1, last - 1, 1).getValues();
+        for (let i = 0; i < meses.length; i++) {
+          let mVal = meses[i][0];
+          if (Object.prototype.toString.call(mVal) === "[object Date]" && !isNaN(mVal)) {
+            mVal = Utilities.formatDate(mVal, "America/Buenos_Aires", "yyyy-MM");
+          }
+          if (String(mVal) === String(b.mes)) {
+            targetRow = i + 2;
+            break;
+          }
+        }
+      }
+      sh.getRange(targetRow, 1).setNumberFormat("@").setValue(String(b.mes));
+      sh.getRange(targetRow, 2, 1, 3).setValues([[
+        Number(b.btc || 0),
+        b.ars != null && b.ars !== "" ? Number(b.ars) : "",
+        String(b.nota || ""),
+      ]]);
+      return jsonOut({ ok: true, row: targetRow });
+    }
+
+    if (action === "deleteBitcoin") {
+      const sh = SS.getSheetByName("Bitcoin");
+      if (sh && sh.getLastRow() >= 2) {
+        const meses = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+        for (let i = 0; i < meses.length; i++) {
+          let mVal = meses[i][0];
+          if (Object.prototype.toString.call(mVal) === "[object Date]" && !isNaN(mVal)) {
+            mVal = Utilities.formatDate(mVal, "America/Buenos_Aires", "yyyy-MM");
+          }
+          if (String(mVal) === String(body.mes)) {
+            sh.deleteRow(i + 2);
+            break;
+          }
+        }
       }
       return jsonOut({ ok: true });
     }

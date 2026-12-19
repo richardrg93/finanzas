@@ -6,6 +6,8 @@
   const PRIVACY_KEY = "finanzas_richard_privacy";
   const AI_KEY = "finanzas_richard_ai_cfg";
   const SYNC_KEY = "finanzas_richard_sync_cfg";
+  const QUEUE_KEY = "finanzas_richard_sync_queue";
+  const LAST_SYNC_KEY = "finanzas_richard_last_sync";
 
   // Register PWA Service Worker (works on https/localhost)
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
@@ -604,7 +606,7 @@
           <td>${escapeHtml(m.cuenta)}</td>
           <td><span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span></td>
           <td class="num money ${m.tipo === "Egreso" ? "" : "pos"}">${fmtARS(m.importe)}</td>
-          <td>${m.custom ? `<button class="btn-icon" data-del-mov="${escapeHtml(m.id)}" title="Eliminar">✕</button>` : ""}</td>
+          <td>${m.custom || m.row ? `<button class="btn-icon" data-del-mov="${escapeHtml(m.id)}" title="Eliminar">✕</button>` : ""}</td>
         </tr>`
       )
       .join("");
@@ -968,12 +970,16 @@
 
     const delMov = e.target.closest("[data-del-mov]");
     if (delMov) {
-      openConfirmModal("Eliminar movimiento", "¿Querés eliminar este movimiento agregado localmente?", () => {
+      const target = state.movimientos.find((x) => x.id === delMov.dataset.delMov);
+      openConfirmModal("Eliminar movimiento", "¿Querés eliminar este movimiento de la web y de Google Sheets?", () => {
         const snap = clone(state);
         state.movimientos = state.movimientos.filter((x) => x.id !== delMov.dataset.delMov);
         saveState();
         renderAll();
         showToast("Movimiento eliminado", snap);
+        if (target && target.row) {
+          pushToSheets("deleteMovimiento", { row: target.row });
+        }
       });
       return;
     }
@@ -1017,6 +1023,7 @@
       saveState();
       renderBitcoin();
       showToast(`Saldo BTC ${mes} eliminado`, snap);
+      pushToSheets("deleteBitcoin", { mes });
     }
   });
 
@@ -1055,6 +1062,7 @@
     closeBtc();
     renderBitcoin();
     showToast(`Saldo BTC ${mes} guardado`, snap);
+    pushToSheets("saveBitcoin", { data: entry });
   });
 
   // Transfer modal
@@ -1478,7 +1486,7 @@
     );
   });
 
-  // Google Sheets Sync (via Apps Script Web App)
+  // Google Sheets Sync (via Apps Script Web App) + Offline Queue + Auto-sync + Magic Link
   const getSyncCfg = () => {
     try {
       return JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
@@ -1486,31 +1494,93 @@
       return null;
     }
   };
+  const getQueue = () => {
+    try {
+      return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+    } catch (_) {
+      return [];
+    }
+  };
+  const saveQueue = (q) => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+
+  let isSyncing = false;
+  let lastSyncTs = Number(localStorage.getItem(LAST_SYNC_KEY) || "0");
+
+  const setSyncSpin = (on) => {
+    isSyncing = on;
+    const ico = document.getElementById("ico-sync");
+    const lbl = document.getElementById("sync-btn-label");
+    if (ico) ico.classList.toggle("spin", on);
+    if (lbl) lbl.textContent = on ? "Sincronizando..." : "Sincronizar";
+  };
+
   const refreshSyncUI = () => {
     const cfg = getSyncCfg();
     const chip = document.getElementById("sync-status-chip");
     const btnTop = document.getElementById("btn-sync-now");
+    const lastEl = document.getElementById("sync-last-label");
+    const qBadge = document.getElementById("sync-queue-badge");
     const urlEl = document.getElementById("sync-url");
     const tokEl = document.getElementById("sync-token");
+    const qLen = getQueue().length;
+
+    if (qBadge) {
+      qBadge.hidden = qLen === 0;
+      qBadge.textContent = `${qLen} pend.`;
+    }
     if (cfg && cfg.url && cfg.token) {
       chip.textContent = "Conectado a Sheets";
       chip.className = "chip";
       btnTop.hidden = false;
       urlEl.value = cfg.url;
       tokEl.value = cfg.token;
+      if (lastEl && lastSyncTs > 0) {
+        const dt = new Date(lastSyncTs);
+        lastEl.textContent = `Últ. sync ${dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`;
+        lastEl.hidden = false;
+      }
     } else {
       chip.textContent = "Solo local";
       chip.className = "chip neutral";
       btnTop.hidden = true;
+      if (lastEl) lastEl.hidden = true;
       urlEl.value = "";
       tokEl.value = "";
     }
   };
 
+  const flushQueue = async () => {
+    const cfg = getSyncCfg();
+    if (!cfg || !cfg.url || !cfg.token) return;
+    let queue = getQueue();
+    if (!queue.length) return;
+    const remaining = [];
+    for (const item of queue) {
+      try {
+        const res = await fetch(cfg.url.trim(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token: cfg.token.trim(), action: item.action, ...item.payload }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Error cola");
+      } catch (_) {
+        remaining.push(item);
+      }
+    }
+    saveQueue(remaining);
+    if (remaining.length < queue.length) {
+      showToast(`Subidos ${queue.length - remaining.length} cambio(s) pendientes`);
+    }
+    refreshSyncUI();
+  };
+
   const pullFromSheets = async (silent = false) => {
     const cfg = getSyncCfg();
-    if (!cfg || !cfg.url || !cfg.token) return false;
+    if (!cfg || !cfg.url || !cfg.token || isSyncing) return false;
+    setSyncSpin(true);
     try {
+      await flushQueue();
       const cleanUrl = cfg.url.trim();
       const sep = cleanUrl.includes("?") ? "&" : "?";
       const res = await fetch(`${cleanUrl}${sep}token=${encodeURIComponent(cfg.token.trim())}`, {
@@ -1530,6 +1600,11 @@
       state.movimientos = data.movimientos;
       state.compromisos = data.compromisos;
       state.deudas = data.deudas;
+      if (data.bitcoin && Array.isArray(data.bitcoin.historial)) {
+        state.bitcoin = data.bitcoin;
+      }
+      lastSyncTs = Date.now();
+      localStorage.setItem(LAST_SYNC_KEY, String(lastSyncTs));
       saveState();
       populateFilters();
       renderAll();
@@ -1538,6 +1613,9 @@
     } catch (err) {
       if (!silent) showToast(`Sync falló: ${err.message}`);
       return false;
+    } finally {
+      setSyncSpin(false);
+      refreshSyncUI();
     }
   };
 
@@ -1545,17 +1623,72 @@
     const cfg = getSyncCfg();
     if (!cfg || !cfg.url || !cfg.token) return;
     try {
-      const res = await fetch(cfg.url, {
+      const res = await fetch(cfg.url.trim(), {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ token: cfg.token, action, ...payload }),
+        body: JSON.stringify({ token: cfg.token.trim(), action, ...payload }),
       });
       const data = await res.json();
-      if (!data.ok) showToast(`Error sync: ${data.error}`);
+      if (!data.ok) {
+        showToast(`Error sync: ${data.error}`);
+      } else {
+        lastSyncTs = Date.now();
+        localStorage.setItem(LAST_SYNC_KEY, String(lastSyncTs));
+        refreshSyncUI();
+      }
     } catch (_) {
-      showToast("Guardado local (sin conexión a Sheets)");
+      const q = getQueue();
+      q.push({ action, payload, ts: Date.now() });
+      saveQueue(q);
+      refreshSyncUI();
+      showToast("Sin conexión: cambio guardado en cola offline");
     }
   };
+
+  // Auto-import #setup=... magic link (strictly client-side hash)
+  const applyMagicSetupHash = () => {
+    if (!location.hash.startsWith("#setup=")) return false;
+    try {
+      const encoded = location.hash.slice(7);
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      if (parsed.syncUrl && parsed.syncToken) {
+        localStorage.setItem(SYNC_KEY, JSON.stringify({ url: parsed.syncUrl, token: parsed.syncToken }));
+      }
+      if (parsed.aiProvider && parsed.aiKey) {
+        localStorage.setItem(AI_KEY, JSON.stringify({ provider: parsed.aiProvider, key: parsed.aiKey }));
+      }
+      history.replaceState(null, "", location.pathname + location.search);
+      refreshAiStatus();
+      showToast("Configuración importada en este dispositivo");
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  document.getElementById("btn-copy-setup-link").addEventListener("click", async () => {
+    const cfg = getSyncCfg();
+    const ai = getAiCfg();
+    if (!cfg || !cfg.url || !cfg.token) {
+      showToast("Primero conectá URL y Token");
+      return;
+    }
+    const bundle = {
+      syncUrl: cfg.url,
+      syncToken: cfg.token,
+      aiProvider: ai?.provider || "",
+      aiKey: ai?.key || "",
+    };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(bundle))));
+    const base = location.origin !== "null" ? `${location.origin}${location.pathname}` : "https://finanzas-gamma-pied-51.vercel.app/";
+    const magic = `${base}#setup=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(magic);
+      showToast("Link de configuración copiado (no lo compartas)");
+    } catch (_) {
+      prompt("Copiá este link de configuración (no lo compartas):", magic);
+    }
+  });
 
   document.getElementById("btn-save-sync").addEventListener("click", async () => {
     const url = document.getElementById("sync-url").value.trim();
@@ -1570,10 +1703,21 @@
   });
   document.getElementById("btn-clear-sync").addEventListener("click", () => {
     localStorage.removeItem(SYNC_KEY);
+    localStorage.removeItem(LAST_SYNC_KEY);
     refreshSyncUI();
     showToast("Sincronización desconectada");
   });
   document.getElementById("btn-sync-now").addEventListener("click", () => pullFromSheets(false));
+
+  // Auto-sync when returning to tab or unlocking phone (throttled 15s)
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && getSyncCfg()) {
+      if (Date.now() - lastSyncTs > 15000) pullFromSheets(true);
+    }
+  });
+  window.addEventListener("online", () => {
+    if (getSyncCfg()) pullFromSheets(true);
+  });
 
   // Password reveal eye toggles
   document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
@@ -1584,9 +1728,10 @@
     });
   });
 
+  const didImport = applyMagicSetupHash();
   refreshSyncUI();
 
   populateFilters();
   renderAll();
-  if (getSyncCfg()) pullFromSheets(true);
+  if (getSyncCfg()) pullFromSheets(!didImport);
 })();
