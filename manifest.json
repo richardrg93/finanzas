@@ -1,6 +1,6 @@
 {
-  "name": "Finanzas · Richard",
-  "short_name": "Finanzas",
+  "name": "Synaux Finanzas",
+  "short_name": "Synaux Finanzas",
   "description": "Control financiero personal conciliado en ARS con sincronización a Google Sheets",
   "start_url": "./index.html",
   "display": "standalone",
