@@ -228,6 +228,13 @@
         const { error } = await client.from("movimientos").delete().eq("id", payload.sbId);
         if (error) throw error;
       }
+      if (action === "saveBudgets") {
+        const { error } = await client.from("user_settings").upsert({
+          user_id: uid,
+          presupuestos: payload.presupuestos || {},
+        }, { onConflict: "user_id" });
+        if (error) throw error;
+      }
       if (action === "addCuenta") {
         const c = payload.data;
         const { data, error } = await client.from("cuentas").insert({

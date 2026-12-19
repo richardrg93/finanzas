@@ -2052,6 +2052,7 @@
       closeBudgets();
       renderAnalisis(calc());
       showToast("Topes mensuales guardados");
+      pushToSheets("saveBudgets", { presupuestos: next });
     });
   }
 
@@ -4048,268 +4049,30 @@
   });
 
   // Google Sheets Sync (via Apps Script Web App) + Offline Queue + Auto-sync + Magic Link
-  const getSyncCfg = () => {
-    try {
-      return JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
-    } catch (_) {
-      return null;
-    }
-  };
-  const getQueue = () => {
-    try {
-      return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
-    } catch (_) {
-      return [];
-    }
-  };
-  const saveQueue = (q) => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
-
-  let isSyncing = false;
-  let lastSyncTs = Number(localStorage.getItem(LAST_SYNC_KEY) || "0");
-
-  const setSyncSpin = (on) => {
-    isSyncing = on;
-    const ico = document.getElementById("ico-sync");
-    const lbl = document.getElementById("sync-btn-label");
-    if (ico) ico.classList.toggle("spin", on);
-    if (lbl) lbl.textContent = on ? "Sincronizando..." : "Sincronizar";
-  };
-
-  const refreshSyncUI = () => {
-    const cfg = getSyncCfg();
-    const chip = document.getElementById("sync-status-chip");
-    const btnTop = document.getElementById("btn-sync-now");
-    const lastEl = document.getElementById("sync-last-label");
-    const qBadge = document.getElementById("sync-queue-badge");
-    const urlEl = document.getElementById("sync-url");
-    const tokEl = document.getElementById("sync-token");
-    const qLen = getQueue().length;
-
-    if (!chip || !urlEl || !tokEl) return;
-    if (qBadge) {
-      qBadge.hidden = qLen === 0;
-      qBadge.textContent = `${qLen} pend.`;
-    }
-    if (cfg && cfg.url && cfg.token) {
-      chip.textContent = "Conectado a Sheets";
-      chip.className = "chip";
-      btnTop.hidden = false;
-      urlEl.value = cfg.url;
-      tokEl.value = cfg.token;
-      if (lastEl && lastSyncTs > 0) {
-        const dt = new Date(lastSyncTs);
-        const txt = `Últ. sync ${dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
-        lastEl.textContent = txt;
-        lastEl.hidden = false;
-        const datosLast = document.getElementById("sync-last-datos");
-        if (datosLast) datosLast.textContent = `(${txt})`;
-        const mobLast = document.getElementById("sync-last-mobile");
-        if (mobLast) {
-          mobLast.textContent = txt;
-          mobLast.hidden = false;
-        }
-      }
-    } else {
-      chip.textContent = "Solo local";
-      chip.className = "chip neutral";
-      btnTop.hidden = true;
-      if (lastEl) lastEl.hidden = true;
-      const mobLast = document.getElementById("sync-last-mobile");
-      if (mobLast) mobLast.hidden = true;
-      urlEl.value = "";
-      tokEl.value = "";
-    }
-  };
-
-  const flushQueue = async () => {
-    const cfg = getSyncCfg();
-    if (!cfg || !cfg.url || !cfg.token) return;
-    let queue = getQueue();
-    if (!queue.length) return;
-    const remaining = [];
-    for (const item of queue) {
-      try {
-        const res = await fetch(cfg.url.trim(), {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ token: cfg.token.trim(), action: item.action, ...item.payload }),
-        });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || "Error cola");
-      } catch (_) {
-        remaining.push(item);
-      }
-    }
-    saveQueue(remaining);
-    if (remaining.length < queue.length) {
-      showToast(`Subidos ${queue.length - remaining.length} cambio(s) pendientes`);
-    }
-    refreshSyncUI();
-  };
-
-  const pullFromSheets = async (silent = false) => {
-    const cfg = getSyncCfg();
-    if (!cfg || !cfg.url || !cfg.token || isSyncing) return false;
-    setSyncSpin(true);
-    try {
-      await flushQueue();
-      const cleanUrl = cfg.url.trim();
-      const sep = cleanUrl.includes("?") ? "&" : "?";
-      const res = await fetch(`${cleanUrl}${sep}token=${encodeURIComponent(cfg.token.trim())}`, {
-        method: "GET",
-        redirect: "follow",
-        cache: "no-store",
-      });
-      const text = await res.text();
-      let data;
-      try {
-        data = JSON.parse(text);
-      } catch (_) {
-        throw new Error("Apps Script devolvió HTML (revisá 'Cualquier usuario' o Nueva versión)");
-      }
-      if (!data.ok) throw new Error(data.error || "Error al leer Sheets");
-      state.cuentas = data.cuentas;
-      state.movimientos = data.movimientos;
-      state.compromisos = data.compromisos;
-      state.deudas = data.deudas;
-      if (data.bitcoin && Array.isArray(data.bitcoin.historial)) {
-        state.bitcoin = data.bitcoin;
-      }
-      lastSyncTs = Date.now();
-      localStorage.setItem(LAST_SYNC_KEY, String(lastSyncTs));
-      saveState();
-      populateFilters();
-      renderAll();
-      if (!silent) showToast("Sincronizado con Google Sheets");
-      return true;
-    } catch (err) {
-      if (!silent) showToast(`Sync falló: ${err.message}`);
-      return false;
-    } finally {
-      setSyncSpin(false);
-      refreshSyncUI();
-    }
-  };
-
   const pushToSheets = async (action, payload = {}) => {
-    // Also mirror directly to Supabase when user is signed in
-    if (window.SYNAUX_SB && window.SYNAUX_SB.isSignedIn()) {
-      const sbPayload = { ...payload };
-      if (action === "updateCuenta" && state.cuentas[payload.index]?.sbId) {
-        sbPayload.sbId = state.cuentas[payload.index].sbId;
-      }
-      if (action === "transferir") {
-        sbPayload.sbIdOri = state.cuentas[payload.iOri]?.sbId;
-        sbPayload.sbIdDes = state.cuentas[payload.iDes]?.sbId;
-      }
-      if ((action === "toggleCompromiso" || action === "updateCompromiso") && !sbPayload.sbId && activePayComp?.sbId) {
-        sbPayload.sbId = activePayComp.sbId;
-      }
-      if (action === "updateDeuda" && !sbPayload.sbId) {
-        const dObj = state.deudas.find((x) => (x.row || 0) === payload.row);
-        if (dObj?.sbId) sbPayload.sbId = dObj.sbId;
-      }
-      const sbRes = await window.SYNAUX_SB.pushAction(action, sbPayload);
-      if (sbRes && typeof sbRes === "object" && sbRes.id && payload.data) {
-        payload.data.sbId = sbRes.id;
-        payload.data.id = sbRes.id;
-        saveState();
-      }
-      return; // Supabase is the source of truth — never mirror back to legacy Google Sheets
+    if (!window.SYNAUX_SB || !window.SYNAUX_SB.isSignedIn()) return;
+    const sbPayload = { ...payload };
+    if (action === "updateCuenta" && state.cuentas[payload.index]?.sbId) {
+      sbPayload.sbId = state.cuentas[payload.index].sbId;
     }
-    if (window.SYNAUX_SB && window.SYNAUX_SB.enabled) return;
-    const cfg = getSyncCfg();
-    if (!cfg || !cfg.url || !cfg.token) return;
-    try {
-      const res = await fetch(cfg.url.trim(), {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ token: cfg.token.trim(), action, ...payload }),
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        showToast(`Error sync: ${data.error}`);
-      } else {
-        lastSyncTs = Date.now();
-        localStorage.setItem(LAST_SYNC_KEY, String(lastSyncTs));
-        refreshSyncUI();
-      }
-    } catch (_) {
-      const q = getQueue();
-      q.push({ action, payload, ts: Date.now() });
-      saveQueue(q);
-      refreshSyncUI();
-      showToast("Sin conexión: cambio guardado en cola offline");
+    if (action === "transferir") {
+      sbPayload.sbIdOri = state.cuentas[payload.iOri]?.sbId;
+      sbPayload.sbIdDes = state.cuentas[payload.iDes]?.sbId;
+    }
+    if ((action === "toggleCompromiso" || action === "updateCompromiso") && !sbPayload.sbId && activePayComp?.sbId) {
+      sbPayload.sbId = activePayComp.sbId;
+    }
+    if (action === "updateDeuda" && !sbPayload.sbId) {
+      const dObj = state.deudas.find((x) => (x.row || 0) === payload.row);
+      if (dObj?.sbId) sbPayload.sbId = dObj.sbId;
+    }
+    const sbRes = await window.SYNAUX_SB.pushAction(action, sbPayload);
+    if (sbRes && typeof sbRes === "object" && sbRes.id && payload.data) {
+      payload.data.sbId = sbRes.id;
+      payload.data.id = sbRes.id;
+      saveState();
     }
   };
-
-  // Auto-import #setup=... magic link (strictly client-side hash)
-  const applyMagicSetupHash = () => {
-    if (!location.hash.startsWith("#setup=")) return false;
-    try {
-      const encoded = location.hash.slice(7);
-      const parsed = JSON.parse(decodeURIComponent(escape(atob(encoded))));
-      if (parsed.syncUrl && parsed.syncToken) {
-        localStorage.setItem(SYNC_KEY, JSON.stringify({ url: parsed.syncUrl, token: parsed.syncToken }));
-      }
-      if (parsed.aiProvider && parsed.aiKey) {
-        localStorage.setItem(AI_KEY, JSON.stringify({ provider: parsed.aiProvider, key: parsed.aiKey }));
-      }
-      history.replaceState(null, "", location.pathname + location.search);
-      refreshAiStatus();
-      showToast("Configuración importada en este dispositivo");
-      return true;
-    } catch (_) {
-      return false;
-    }
-  };
-
-  const btnCopySetup = document.getElementById("btn-copy-setup-link");
-  if (btnCopySetup) btnCopySetup.addEventListener("click", async () => {
-    const cfg = getSyncCfg();
-    const ai = getAiCfg();
-    if (!cfg || !cfg.url || !cfg.token) {
-      showToast("Primero conectá URL y Token");
-      return;
-    }
-    const bundle = {
-      syncUrl: cfg.url,
-      syncToken: cfg.token,
-      aiProvider: ai?.provider || "",
-      aiKey: ai?.key || "",
-    };
-    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(bundle))));
-    const base = location.origin !== "null" ? `${location.origin}${location.pathname}` : "https://finanzas-gamma-pied-51.vercel.app/";
-    const magic = `${base}#setup=${encoded}`;
-    try {
-      await navigator.clipboard.writeText(magic);
-      showToast("Link de configuración copiado (no lo compartas)");
-    } catch (_) {
-      prompt("Copiá este link de configuración (no lo compartas):", magic);
-    }
-  });
-
-  const btnSaveSync = document.getElementById("btn-save-sync");
-  if (btnSaveSync) btnSaveSync.addEventListener("click", async () => {
-    const url = document.getElementById("sync-url").value.trim();
-    const token = document.getElementById("sync-token").value.trim();
-    if (!url || !token) {
-      showToast("Completá URL y Token");
-      return;
-    }
-    localStorage.setItem(SYNC_KEY, JSON.stringify({ url, token }));
-    refreshSyncUI();
-    await pullFromSheets(false);
-  });
-  const btnClearSync = document.getElementById("btn-clear-sync");
-  if (btnClearSync) btnClearSync.addEventListener("click", () => {
-    localStorage.removeItem(SYNC_KEY);
-    localStorage.removeItem(LAST_SYNC_KEY);
-    refreshSyncUI();
-    showToast("Sincronización desconectada");
-  });
-  const btnSyncNow = document.getElementById("btn-sync-now");
-  if (btnSyncNow) btnSyncNow.addEventListener("click", () => pullFromSheets(false));
 
   // Auto-sync when returning to tab or unlocking phone (from Supabase, throttled 15s)
   let lastSbSyncTs = 0;
@@ -4428,6 +4191,9 @@
           state.meta.sueldoReferencia = Number(sbData.settings.sueldo_referencia || state.meta.sueldoReferencia);
           state.meta.diferenciaHistorica = Number(sbData.settings.diferencia_historica || 0);
           if (sbData.settings.corte) state.meta.corte = sbData.settings.corte;
+          if (sbData.settings.presupuestos && typeof sbData.settings.presupuestos === "object") {
+            try { localStorage.setItem(BUDGET_KEY, JSON.stringify(sbData.settings.presupuestos)); } catch (_) {}
+          }
         }
         saveState();
         populateFilters();
@@ -4468,7 +4234,6 @@
   }
 
   initMobileBackNav();
-  refreshSyncUI();
 
   populateFilters();
   renderAll();
