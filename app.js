@@ -3372,7 +3372,9 @@
         payload.data.id = sbRes.id;
         saveState();
       }
+      return; // Supabase is the source of truth — never mirror back to legacy Google Sheets
     }
+    if (window.SYNAUX_SB && window.SYNAUX_SB.enabled) return;
     const cfg = getSyncCfg();
     if (!cfg || !cfg.url || !cfg.token) return;
     try {
@@ -3466,14 +3468,20 @@
   const btnSyncNow = document.getElementById("btn-sync-now");
   if (btnSyncNow) btnSyncNow.addEventListener("click", () => pullFromSheets(false));
 
-  // Auto-sync when returning to tab or unlocking phone (throttled 15s)
+  // Auto-sync when returning to tab or unlocking phone (from Supabase, throttled 15s)
+  let lastSbSyncTs = 0;
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && getSyncCfg()) {
-      if (Date.now() - lastSyncTs > 15000) pullFromSheets(true);
+    if (document.visibilityState === "visible" && window.SYNAUX_SB && window.SYNAUX_SB.isSignedIn()) {
+      if (Date.now() - lastSbSyncTs > 15000) {
+        lastSbSyncTs = Date.now();
+        window.SYNAUX_ON_SB_LOGIN(true);
+      }
     }
   });
   window.addEventListener("online", () => {
-    if (getSyncCfg()) pullFromSheets(true);
+    if (window.SYNAUX_SB && window.SYNAUX_SB.isSignedIn()) {
+      window.SYNAUX_ON_SB_LOGIN(true);
+    }
   });
 
   // Password reveal eye toggles
@@ -3551,7 +3559,7 @@
 
   // Expose hooks for Supabase multi-user auth & sync
   window.SYNAUX_GET_STATE = () => state;
-  window.SYNAUX_ON_SB_LOGIN = async () => {
+  window.SYNAUX_ON_SB_LOGIN = async (silent = false) => {
     if (!window.SYNAUX_SB || !window.SYNAUX_SB.isSignedIn()) return;
     try {
       const sbData = await window.SYNAUX_SB.pullAll();
@@ -3571,7 +3579,7 @@
         saveState();
         populateFilters();
         renderAll();
-        showToast("Datos cargados desde Supabase");
+        if (!silent) showToast("Datos cargados desde Supabase");
       } else {
         // Brand-new user gets clean empty workspace (Richard can click "Subir mis datos actuales" in Datos)
         state.cuentas = sbData.cuentas;
@@ -3591,9 +3599,16 @@
     }
   };
 
-  initMobileBackNav();
+  // Limpiar configuración vieja de Google Sheets para que nunca pise los datos de Supabase
+  if (window.SYNAUX_SB && window.SYNAUX_SB.enabled) {
+    try {
+      localStorage.removeItem(SYNC_KEY);
+      localStorage.removeItem(QUEUE_KEY);
+      localStorage.removeItem(LAST_SYNC_KEY);
+    } catch (_) {}
+  }
 
-  const didImport = applyMagicSetupHash();
+  initMobileBackNav();
   refreshSyncUI();
 
   populateFilters();
@@ -3602,5 +3617,4 @@
   if (window.SYNAUX_SB && window.SYNAUX_SB.enabled) {
     window.SYNAUX_SB.initAuthUI();
   }
-  if (getSyncCfg()) pullFromSheets(!didImport);
 })();
