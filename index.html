@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="styles.css?v=35" />
 </head>
 <body>
   <div class="app-shell">
@@ -940,63 +940,134 @@
 
   <!-- Pantalla de inicio / acceso Supabase (multi-usuario) -->
   <div class="auth-screen" id="auth-screen" hidden>
-    <!-- Landing básica (solo desktop por defecto) -->
-    <div class="auth-card auth-landing" id="auth-landing">
-      <div class="auth-brand auth-brand-center">
-        <div class="brand-mark brand-mark-lg">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    <!-- Landing completa de página para Web (desktop) -->
+    <div class="landing-page" id="auth-landing">
+      <header class="lp-nav">
+        <div class="lp-container lp-nav-inner">
+          <div class="lp-brand">
+            <div class="brand-mark">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <span>Synaux Finanzas</span>
+          </div>
+          <div class="lp-nav-actions">
+            <button type="button" class="btn lp-btn-ghost" id="landing-btn-login">Iniciar sesión</button>
+            <button type="button" class="btn btn-primary" id="landing-btn-signup">Crear cuenta</button>
+          </div>
         </div>
-        <div class="auth-title auth-title-lg">Synaux Finanzas</div>
-        <p class="auth-lead">Tus cuentas, gastos, deudas y proyecciones en un solo lugar, sincronizados entre PC y celular.</p>
-      </div>
-      <div class="auth-features">
-        <div class="auth-feat"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Saldos reales, deudas y cuotas</span></div>
-        <div class="auth-feat"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Lectura de capturas y asistente IA</span></div>
-        <div class="auth-feat"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Datos privados protegidos por usuario</span></div>
-      </div>
-      <div class="auth-landing-actions">
-        <button type="button" class="btn btn-primary auth-btn-full" id="landing-btn-login">Iniciar sesión</button>
-        <button type="button" class="btn auth-btn-full" id="landing-btn-signup">Crear cuenta</button>
-      </div>
-      <div class="auth-links-center">
-        <button type="button" class="btn-link" id="landing-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
-      </div>
+      </header>
+
+      <main class="lp-main">
+        <section class="lp-hero lp-container">
+          <div class="lp-hero-copy">
+            <span class="lp-badge">Finanzas personales · ARS</span>
+            <h1>Tus cuentas, gastos y deudas en un solo lugar</h1>
+            <p>Controlá tus saldos reales, vencimientos, cuotas e inversiones con sincronización segura entre computadora y celular.</p>
+            <div class="lp-hero-cta">
+              <button type="button" class="btn btn-primary lp-cta-lg" id="landing-hero-signup">Crear cuenta gratis</button>
+              <button type="button" class="btn lp-cta-lg lp-btn-outline" id="landing-hero-login">Ya tengo cuenta</button>
+            </div>
+            <button type="button" class="btn-link lp-local-link" id="landing-skip-local">Continuar en modo local / Google Sheets</button>
+          </div>
+          <div class="lp-hero-visual">
+            <div class="lp-mock-card">
+              <div class="lp-mock-head">
+                <span class="lp-mock-label">Disponible total</span>
+                <span class="chip">Al día</span>
+              </div>
+              <div class="lp-mock-val">$ 602.118</div>
+              <div class="lp-mock-rows">
+                <div class="lp-mock-row">
+                  <span class="lp-dot" style="background:#153B64"></span>
+                  <span>Cuentas bancarias y billeteras</span>
+                  <strong>Sync</strong>
+                </div>
+                <div class="lp-mock-row">
+                  <span class="lp-dot" style="background:#2496A7"></span>
+                  <span>Vencimientos y cuotas</span>
+                  <strong>Al día</strong>
+                </div>
+                <div class="lp-mock-row">
+                  <span class="lp-dot" style="background:#2DB3A3"></span>
+                  <span>Seguimiento BTC mensual</span>
+                  <strong>Separado</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-features-wrap">
+          <div class="lp-container">
+            <h2 class="lp-sec-title">Todo lo que necesitás para ordenar tu plata</h2>
+            <div class="lp-grid">
+              <div class="lp-feat-card">
+                <div class="lp-feat-ico"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+                <h3>Saldos y deudas claros</h3>
+                <p>Separá lo que tenés disponible hoy de tus cuotas, préstamos y compromisos futuros.</p>
+              </div>
+              <div class="lp-feat-card">
+                <div class="lp-feat-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+                <h3>Lectura de capturas con IA</h3>
+                <p>Subí comprobantes o movimientos del día para cargar gastos, rendimientos y reintegros sin duplicarlos.</p>
+              </div>
+              <div class="lp-feat-card">
+                <div class="lp-feat-ico"><svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                <h3>Privado y multi-usuario</h3>
+                <p>Cada persona accede con su cuenta y ve únicamente su propia información protegida con RLS.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="lp-footer">
+        <div class="lp-container lp-footer-inner">
+          <div class="lp-brand lp-brand-sm">
+            <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>Synaux Finanzas</span>
+          </div>
+          <span>Control financiero personal · Datos protegidos en la nube</span>
+        </div>
+      </footer>
     </div>
 
-    <!-- Formulario de Iniciar sesión / Crear cuenta -->
-    <div class="auth-card" id="auth-form-wrap" hidden>
-      <div class="auth-brand auth-brand-center">
-        <div class="brand-mark">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        </div>
-        <div class="auth-title">Synaux Finanzas</div>
-        <div class="kv-note" id="auth-subtitle">Iniciá sesión en tu cuenta</div>
-      </div>
-      <form id="form-auth" class="form-grid" style="margin-top:16px">
-        <label class="full">
-          <span>Email</span>
-          <input type="email" id="auth-email" class="input" placeholder="tu@email.com" required autocomplete="username" />
-        </label>
-        <label class="full">
-          <span>Contraseña</span>
-          <div class="pw-wrap">
-            <input type="password" id="auth-pass" class="input" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="current-password" />
-            <button type="button" class="btn-pw-toggle" id="auth-pass-toggle" data-toggle-pw="auth-pass" title="Mostrar / ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
-              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
+    <!-- Formulario de Iniciar sesión / Crear cuenta (directo en mobile, card en web) -->
+    <div class="auth-form-overlay" id="auth-form-wrap" hidden>
+      <div class="auth-card">
+        <div class="auth-brand auth-brand-center">
+          <div class="brand-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           </div>
-        </label>
-        <label class="check-row full auth-remember-row" id="auth-remember-row">
-          <input type="checkbox" id="auth-remember" checked />
-          <span>Recordar usuario (el navegador guarda la clave de forma segura)</span>
-        </label>
-        <div id="auth-error" class="full" style="font-size:12.5px;color:#B91C1C;text-align:center" hidden></div>
-        <button type="submit" class="btn btn-primary full auth-btn-full" id="auth-submit">Iniciar sesión</button>
-      </form>
-      <div class="auth-links-center">
-        <button type="button" class="btn-link" id="auth-toggle-mode">¿No tenés cuenta? Crear cuenta</button>
-        <button type="button" class="btn-link auth-back-landing" id="auth-back-landing" style="color:var(--muted)">← Volver al inicio</button>
-        <button type="button" class="btn-link" id="auth-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
+          <div class="auth-title">Synaux Finanzas</div>
+          <div class="kv-note" id="auth-subtitle">Iniciá sesión en tu cuenta</div>
+        </div>
+        <form id="form-auth" class="auth-form">
+          <label>
+            <span>Email</span>
+            <input type="email" id="auth-email" class="input" placeholder="tu@email.com" required autocomplete="username" />
+          </label>
+          <label>
+            <span>Contraseña</span>
+            <div class="pw-wrap">
+              <input type="password" id="auth-pass" class="input" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="current-password" />
+              <button type="button" class="btn-pw-toggle" id="auth-pass-toggle" data-toggle-pw="auth-pass" title="Mostrar / ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
+                <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </label>
+          <label class="check-row auth-remember-row" id="auth-remember-row">
+            <input type="checkbox" id="auth-remember" checked />
+            <span>Recordar usuario (el navegador guarda la clave de forma segura)</span>
+          </label>
+          <div id="auth-error" style="font-size:12.5px;color:#B91C1C;text-align:center" hidden></div>
+          <button type="submit" class="btn btn-primary auth-btn-full" id="auth-submit">Iniciar sesión</button>
+        </form>
+        <div class="auth-links-center">
+          <button type="button" class="btn-link" id="auth-toggle-mode">¿No tenés cuenta? Crear cuenta</button>
+          <button type="button" class="btn-link auth-back-landing" id="auth-back-landing" style="color:var(--muted)">← Volver al inicio</button>
+          <button type="button" class="btn-link" id="auth-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1006,9 +1077,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=34"></script>
-  <script src="auth-sync.js?v=34"></script>
-  <script src="data.js?v=34"></script>
-  <script src="app.js?v=34"></script>
+  <script src="supabase-config.js?v=35"></script>
+  <script src="auth-sync.js?v=35"></script>
+  <script src="data.js?v=35"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>

@@ -234,6 +234,8 @@
     const backBtn = document.getElementById("auth-back-landing");
     const landingLogin = document.getElementById("landing-btn-login");
     const landingSignup = document.getElementById("landing-btn-signup");
+    const landingHeroLogin = document.getElementById("landing-hero-login");
+    const landingHeroSignup = document.getElementById("landing-hero-signup");
     const landingSkip = document.getElementById("landing-skip-local");
     const userBox = document.getElementById("sb-user-email");
     const btnLogout = document.getElementById("btn-sb-logout");
@@ -281,6 +283,8 @@
     if (toggleBtn) toggleBtn.addEventListener("click", () => setMode(authMode === "login" ? "signup" : "login"));
     if (landingLogin) landingLogin.addEventListener("click", () => showForm("login"));
     if (landingSignup) landingSignup.addEventListener("click", () => showForm("signup"));
+    if (landingHeroLogin) landingHeroLogin.addEventListener("click", () => showForm("login"));
+    if (landingHeroSignup) landingHeroSignup.addEventListener("click", () => showForm("signup"));
     if (backBtn) backBtn.addEventListener("click", () => showLanding());
 
     const refreshUserUI = (user) => {
