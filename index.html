@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=35" />
+  <link rel="stylesheet" href="styles.css?v=36" />
 </head>
 <body>
   <div class="app-shell">
@@ -566,7 +566,7 @@
           <div id="ai-preview-status" class="kv-note">Analizando...</div>
         </div>
       </div>
-      <form id="form-mov" class="form-grid">
+      <form id="form-mov" class="form-grid" novalidate>
         <label>
           <span>Fecha</span>
           <input type="date" id="f-fecha" class="input" required />
@@ -614,7 +614,7 @@
         <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span><span id="edit-title">Editar saldo</span></h3>
         <button class="btn-icon" id="edit-close" aria-label="Cerrar">✕</button>
       </div>
-      <form id="form-edit" class="form-grid">
+      <form id="form-edit" class="form-grid" novalidate>
         <label class="full">
           <span id="edit-label">Nuevo importe (ARS)</span>
           <input type="number" id="edit-input" class="input" step="0.01" min="0" required />
@@ -680,7 +680,7 @@
         <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg></span><span>Transferir entre cuentas</span></h3>
         <button class="btn-icon" id="transfer-close" aria-label="Cerrar">✕</button>
       </div>
-      <form id="form-transfer" class="form-grid">
+      <form id="form-transfer" class="form-grid" novalidate>
         <label class="full">
           <span>Cuenta origen</span>
           <select id="t-origen" class="input" required></select>
@@ -721,7 +721,7 @@
         <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg></span><span>Saldo Bitcoin (BTC)</span></h3>
         <button class="btn-icon" id="btc-close" aria-label="Cerrar">✕</button>
       </div>
-      <form id="form-btc" class="form-grid">
+      <form id="form-btc" class="form-grid" novalidate>
         <label>
           <span>Mes</span>
           <input type="month" id="btc-mes" class="input" required />
@@ -754,7 +754,7 @@
         <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span>Nueva deuda / préstamo</span></h3>
         <button class="btn-icon" id="deuda-close" aria-label="Cerrar">✕</button>
       </div>
-      <form id="form-deuda" class="form-grid">
+      <form id="form-deuda" class="form-grid" novalidate>
         <label class="full">
           <span>Bloque / Tipo</span>
           <select id="d-bloque" class="input" required>
@@ -821,7 +821,7 @@
         <button class="btn-icon" id="pay-close" aria-label="Cerrar">✕</button>
       </div>
       <p class="muted-p" id="pay-sub" style="margin-bottom:12px"></p>
-      <form id="form-pay" class="form-grid">
+      <form id="form-pay" class="form-grid" novalidate>
         <label class="full">
           <span>Nuevo estado</span>
           <select id="pay-estado" class="input" required></select>
@@ -869,7 +869,7 @@
         <button type="button" class="btn-pct" data-ai-ex="Ajustá el saldo de César a 20000">Ajustar César</button>
         <button type="button" class="btn-pct" data-ai-ex="Pasá 50000 de Lemon a Personal Pay">Transferir $50k</button>
       </div>
-      <form id="form-ai-cmd" style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
+      <form id="form-ai-cmd" style="margin-top:10px;display:flex;flex-direction:column;gap:10px" novalidate>
         <textarea id="aicmd-input" class="input" rows="2" placeholder="Ej: Ajustá los intereses de Da Vinci de octubre a 8000" required></textarea>
         <div style="display:flex;justify-content:flex-end;gap:8px">
           <button type="submit" class="btn btn-primary" id="aicmd-run">Analizar pedido</button>
@@ -1042,7 +1042,7 @@
           <div class="auth-title">Synaux Finanzas</div>
           <div class="kv-note" id="auth-subtitle">Iniciá sesión en tu cuenta</div>
         </div>
-        <form id="form-auth" class="auth-form">
+        <form id="form-auth" class="auth-form" novalidate>
           <label>
             <span>Email</span>
             <input type="email" id="auth-email" class="input" placeholder="tu@email.com" required autocomplete="username" />
@@ -1064,6 +1064,7 @@
           <button type="submit" class="btn btn-primary auth-btn-full" id="auth-submit">Iniciar sesión</button>
         </form>
         <div class="auth-links-center">
+          <button type="button" class="btn-link" id="auth-forgot">¿Olvidaste tu contraseña?</button>
           <button type="button" class="btn-link" id="auth-toggle-mode">¿No tenés cuenta? Crear cuenta</button>
           <button type="button" class="btn-link auth-back-landing" id="auth-back-landing" style="color:var(--muted)">← Volver al inicio</button>
           <button type="button" class="btn-link" id="auth-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
@@ -1077,9 +1078,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=35"></script>
-  <script src="auth-sync.js?v=35"></script>
-  <script src="data.js?v=35"></script>
-  <script src="app.js?v=35"></script>
+  <script src="supabase-config.js?v=36"></script>
+  <script src="auth-sync.js?v=36"></script>
+  <script src="data.js?v=36"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>

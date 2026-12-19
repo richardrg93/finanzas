@@ -231,6 +231,7 @@
     const errEl = document.getElementById("auth-error");
     const submitBtn = document.getElementById("auth-submit");
     const toggleBtn = document.getElementById("auth-toggle-mode");
+    const forgotBtn = document.getElementById("auth-forgot");
     const backBtn = document.getElementById("auth-back-landing");
     const landingLogin = document.getElementById("landing-btn-login");
     const landingSignup = document.getElementById("landing-btn-signup");
@@ -281,6 +282,42 @@
     };
 
     if (toggleBtn) toggleBtn.addEventListener("click", () => setMode(authMode === "login" ? "signup" : "login"));
+    if (forgotBtn) {
+      forgotBtn.addEventListener("click", async () => {
+        errEl.hidden = true;
+        const email = emailEl.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errEl.style.color = "#B91C1C";
+          errEl.textContent = "Escribí tu email arriba y después tocá «¿Olvidaste tu contraseña?».";
+          errEl.hidden = false;
+          emailEl.focus();
+          return;
+        }
+        try {
+          const { error } = await client.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + "/",
+          });
+          if (error) throw error;
+          errEl.style.color = "#1E8276";
+          errEl.textContent = "Te enviamos un enlace para restablecer tu contraseña. Revisá tu email.";
+          errEl.hidden = false;
+        } catch (err) {
+          errEl.style.color = "#B91C1C";
+          errEl.textContent = translateAuthError(err.message);
+          errEl.hidden = false;
+        }
+      });
+    }
+    const translateAuthError = (msg = "") => {
+      const m = String(msg).toLowerCase();
+      if (m.includes("invalid login credentials")) return "Email o contraseña incorrectos.";
+      if (m.includes("user already registered")) return "Ese email ya está registrado. Probá iniciar sesión.";
+      if (m.includes("password should be at least")) return "La contraseña debe tener al menos 6 caracteres.";
+      if (m.includes("invalid email") || m.includes("unable to validate email")) return "Ingresá un email válido.";
+      if (m.includes("email not confirmed")) return "Tu email todavía no está confirmado. Revisá tu casilla.";
+      if (m.includes("rate limit") || m.includes("too many")) return "Demasiados intentos. Esperá un momento y probá de nuevo.";
+      return msg || "No se pudo completar la operación.";
+    };
     if (landingLogin) landingLogin.addEventListener("click", () => showForm("login"));
     if (landingSignup) landingSignup.addEventListener("click", () => showForm("signup"));
     if (landingHeroLogin) landingHeroLogin.addEventListener("click", () => showForm("login"));
@@ -309,6 +346,26 @@
         submitBtn.disabled = true;
         const email = emailEl.value.trim();
         const password = passEl.value;
+        emailEl.classList.remove("input-invalid");
+        passEl.classList.remove("input-invalid");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          emailEl.classList.add("input-invalid");
+          errEl.style.color = "#B91C1C";
+          errEl.textContent = "Ingresá un email válido.";
+          errEl.hidden = false;
+          submitBtn.disabled = false;
+          emailEl.focus();
+          return;
+        }
+        if (password.length < 6) {
+          passEl.classList.add("input-invalid");
+          errEl.style.color = "#B91C1C";
+          errEl.textContent = "La contraseña debe tener al menos 6 caracteres.";
+          errEl.hidden = false;
+          submitBtn.disabled = false;
+          passEl.focus();
+          return;
+        }
         try {
           if (authMode === "login") {
             const { data, error } = await client.auth.signInWithPassword({ email, password });
@@ -338,9 +395,7 @@
           }
         } catch (err) {
           errEl.style.color = "#B91C1C";
-          errEl.textContent = err.message === "Invalid login credentials"
-            ? "Email o contraseña incorrectos."
-            : err.message;
+          errEl.textContent = translateAuthError(err.message);
           errEl.hidden = false;
         } finally {
           submitBtn.disabled = false;

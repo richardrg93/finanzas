@@ -969,10 +969,72 @@
   modalEdit.addEventListener("click", (e) => {
     if (e.target === modalEdit) closeEdit();
   });
+  // Inline form validation helpers
+  const clearFormErrors = (form) => {
+    if (!form) return;
+    form.querySelectorAll(".input-invalid").forEach((el) => el.classList.remove("input-invalid"));
+    form.querySelectorAll(".field-err, .field-warn").forEach((el) => el.remove());
+  };
+  const setFieldError = (el, msg) => {
+    if (!el) return;
+    el.classList.add("input-invalid");
+    const host = el.closest(".pw-wrap") || el;
+    const next = host.nextElementSibling;
+    if (next && next.classList.contains("field-err")) {
+      next.textContent = msg;
+      return;
+    }
+    const span = document.createElement("span");
+    span.className = "field-err";
+    span.textContent = msg;
+    host.insertAdjacentElement("afterend", span);
+  };
+  const focusFirstError = (form) => {
+    const first = form?.querySelector(".input-invalid");
+    if (first && typeof first.focus === "function") first.focus();
+  };
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el && el.classList && el.classList.contains("input-invalid")) {
+      el.classList.remove("input-invalid");
+      const host = el.closest(".pw-wrap") || el;
+      const next = host.nextElementSibling;
+      if (next && next.classList.contains("field-err")) next.remove();
+    }
+  });
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el && el.classList && el.classList.contains("input-invalid")) {
+      el.classList.remove("input-invalid");
+      const host = el.closest(".pw-wrap") || el;
+      const next = host.nextElementSibling;
+      if (next && next.classList.contains("field-err")) next.remove();
+    }
+  });
+  const localTodayIso = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
   document.getElementById("form-edit").addEventListener("submit", (e) => {
     e.preventDefault();
-    const val = parseFloat(document.getElementById("edit-input").value);
-    if (!Number.isNaN(val) && val >= 0 && editCallback) editCallback(val);
+    const form = e.currentTarget;
+    clearFormErrors(form);
+    const input = document.getElementById("edit-input");
+    const raw = input.value.trim();
+    const val = parseFloat(raw);
+    if (!raw || Number.isNaN(val)) {
+      setFieldError(input, "Ingresá un importe numérico válido.");
+      return focusFirstError(form);
+    }
+    if (val < 0) {
+      setFieldError(input, "El importe no puede ser negativo.");
+      return focusFirstError(form);
+    }
+    if (editCallback) editCallback(val);
     closeEdit();
   });
 
@@ -1001,13 +1063,35 @@
 
   document.getElementById("form-deuda").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const saldo = parseFloat(document.getElementById("d-saldo").value);
-    const acreedor = document.getElementById("d-acreedor").value.trim();
-    const concepto = document.getElementById("d-concepto").value.trim();
-    if (!acreedor || !concepto || Number.isNaN(saldo) || saldo <= 0) return;
+    const form = e.currentTarget;
+    clearFormErrors(form);
+    const acrEl = document.getElementById("d-acreedor");
+    const conEl = document.getElementById("d-concepto");
+    const salEl = document.getElementById("d-saldo");
+    const cuoEl = document.getElementById("d-cuota");
+    const tnaEl = document.getElementById("d-tna");
+    const saldo = parseFloat(salEl.value);
+    const acreedor = acrEl.value.trim();
+    const concepto = conEl.value.trim();
+    const cuotaRaw = cuoEl.value.trim();
+    const tnaRaw = tnaEl.value.trim();
+    let bad = false;
+    if (!acreedor) { setFieldError(acrEl, "Ingresá el nombre del acreedor o persona."); bad = true; }
+    if (!concepto) { setFieldError(conEl, "Ingresá un concepto."); bad = true; }
+    if (!salEl.value.trim() || Number.isNaN(saldo) || saldo <= 0) {
+      setFieldError(salEl, "Ingresá un saldo pendiente mayor a 0.");
+      bad = true;
+    }
+    if (cuotaRaw && (Number.isNaN(parseFloat(cuotaRaw)) || parseFloat(cuotaRaw) < 0)) {
+      setFieldError(cuoEl, "La cuota no puede ser negativa.");
+      bad = true;
+    }
+    if (tnaRaw && (Number.isNaN(parseFloat(tnaRaw)) || parseFloat(tnaRaw) < 0 || parseFloat(tnaRaw) > 500)) {
+      setFieldError(tnaEl, "Ingresá una TNA entre 0% y 500%.");
+      bad = true;
+    }
+    if (bad) return focusFirstError(form);
 
-    const cuotaRaw = document.getElementById("d-cuota").value;
-    const tnaRaw = document.getElementById("d-tna").value;
     const vtoIso = document.getElementById("d-vto").value;
     const obs = document.getElementById("d-obs").value.trim();
 
@@ -1119,14 +1203,27 @@
     const rowNum = item.row || Number(String(item.id).replace("c", "")) + 6;
 
     if (newEstado === "Pagado") {
-      const fecha = document.getElementById("pay-fecha").value;
-      const importe = parseFloat(document.getElementById("pay-importe").value);
-      const cuentaName = document.getElementById("pay-cuenta").value;
+      const form = e.currentTarget;
+      clearFormErrors(form);
+      const fechaEl = document.getElementById("pay-fecha");
+      const impEl = document.getElementById("pay-importe");
+      const ctEl = document.getElementById("pay-cuenta");
+      const fecha = fechaEl.value;
+      const importe = parseFloat(impEl.value);
+      const cuentaName = ctEl.value;
       const createMov = document.getElementById("pay-create-mov").checked;
       const deductBal = document.getElementById("pay-deduct-bal").checked;
-      if (Number.isNaN(importe) || importe <= 0) {
-        showToast("Ingresá un importe válido");
-        return;
+      let bad = false;
+      if (!fecha) { setFieldError(fechaEl, "Elegí la fecha de pago."); bad = true; }
+      if (!impEl.value.trim() || Number.isNaN(importe) || importe <= 0) {
+        setFieldError(impEl, "Ingresá un importe pagado mayor a 0.");
+        bad = true;
+      }
+      if (!cuentaName) { setFieldError(ctEl, "Elegí la cuenta de pago."); bad = true; }
+      if (bad) return focusFirstError(form);
+      const selCt = state.cuentas.find((c) => c.nombre === cuentaName);
+      if (deductBal && selCt && importe > selCt.saldo + 0.001) {
+        showToast(`Aviso: ${cuentaName} quedará con saldo negativo (${fmtARS(selCt.saldo - importe)})`);
       }
 
       item.estado = "Pagado";
@@ -1569,12 +1666,27 @@
   });
   document.getElementById("form-btc").addEventListener("submit", (e) => {
     e.preventDefault();
-    const mes = document.getElementById("btc-mes").value;
-    const btc = parseFloat(document.getElementById("btc-cantidad").value);
-    const arsRaw = document.getElementById("btc-ars").value;
+    const form = e.currentTarget;
+    clearFormErrors(form);
+    const mesEl = document.getElementById("btc-mes");
+    const btcEl = document.getElementById("btc-cantidad");
+    const arsEl = document.getElementById("btc-ars");
+    const mes = mesEl.value;
+    const btc = parseFloat(btcEl.value);
+    const arsRaw = arsEl.value.trim();
     const ars = arsRaw ? parseFloat(arsRaw) : null;
     const nota = document.getElementById("btc-nota").value.trim();
-    if (!mes || Number.isNaN(btc) || btc < 0) return;
+    let bad = false;
+    if (!mes) { setFieldError(mesEl, "Seleccioná el mes."); bad = true; }
+    if (!btcEl.value.trim() || Number.isNaN(btc) || btc < 0) {
+      setFieldError(btcEl, "Ingresá una cantidad de BTC válida (0 o más).");
+      bad = true;
+    }
+    if (arsRaw && (Number.isNaN(ars) || ars < 0)) {
+      setFieldError(arsEl, "El valor en ARS no puede ser negativo.");
+      bad = true;
+    }
+    if (bad) return focusFirstError(form);
 
     if (!state.bitcoin) state.bitcoin = { historial: [] };
     const snap = clone(state);
@@ -1585,7 +1697,7 @@
     saveState();
     closeBtc();
     renderBitcoin();
-    showToast(`Saldo BTC ${mes} guardado`, snap);
+    showToast(existing >= 0 ? `Saldo BTC ${mes} actualizado` : `Saldo BTC ${mes} guardado`, snap);
     pushToSheets("saveBitcoin", { data: entry });
   });
 
@@ -1893,30 +2005,37 @@
 
   document.getElementById("form-transfer").addEventListener("submit", (e) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    clearFormErrors(form);
     const iOri = Number(tOrigen.value);
     const iDes = Number(tDestino.value);
     const amount = parseFloat(tImporte.value);
     const src = state.cuentas[iOri];
     const dst = state.cuentas[iDes];
+    let bad = false;
     if (iOri === iDes) {
-      showToast("Elegí una cuenta destino distinta");
-      return;
+      setFieldError(tDestino, "Elegí una cuenta destino distinta a la de origen.");
+      bad = true;
     }
-    if (!src || !dst || Number.isNaN(amount) || amount <= 0) {
-      showToast("Ingresá un importe válido");
-      return;
+    if (!src || src.saldo <= 0) {
+      setFieldError(tOrigen, "Esta cuenta no tiene saldo disponible para transferir.");
+      bad = true;
     }
-    if (amount > src.saldo + 0.001) {
-      showToast(`Saldo insuficiente en ${src.nombre}`);
-      return;
+    if (!tImporte.value.trim() || Number.isNaN(amount) || amount <= 0) {
+      setFieldError(tImporte, "Ingresá un importe mayor a 0.");
+      bad = true;
+    } else if (src && amount > src.saldo + 0.001) {
+      setFieldError(tImporte, `Saldo insuficiente en ${src.nombre} (disp. ${fmtARS(src.saldo)}).`);
+      bad = true;
     }
+    if (bad) return focusFirstError(form);
 
     const snap = clone(state);
     const finalAmt = Math.min(amount, src.saldo);
     src.saldo = Math.round((src.saldo - finalAmt) * 100) / 100;
     dst.saldo = Math.round((dst.saldo + finalAmt) * 100) / 100;
 
-    const todayIso = "2026-12-19";
+    const todayIso = localTodayIso();
     const nota = document.getElementById("t-nota").value.trim();
     const newMov = {
       id: `t${Date.now()}`,
@@ -2171,10 +2290,25 @@
 
   document.getElementById("form-mov").addEventListener("submit", (e) => {
     e.preventDefault();
-    const fecha = document.getElementById("f-fecha").value;
-    const importe = parseFloat(document.getElementById("f-importe").value);
-    if (!fecha || Number.isNaN(importe) || importe <= 0) return;
+    const form = e.currentTarget;
+    clearFormErrors(form);
+    const fechaEl = document.getElementById("f-fecha");
+    const subEl = document.getElementById("f-subcat");
+    const impEl = document.getElementById("f-importe");
+    const fecha = fechaEl.value;
+    const subcat = subEl.value.trim();
+    const importe = parseFloat(impEl.value);
+    let bad = false;
+    if (!fecha) { setFieldError(fechaEl, "Seleccioná una fecha."); bad = true; }
+    if (!subcat) { setFieldError(subEl, "Ingresá el comercio o subcategoría."); bad = true; }
+    if (!impEl.value.trim() || Number.isNaN(importe) || importe <= 0) {
+      setFieldError(impEl, "Ingresá un importe mayor a 0.");
+      bad = true;
+    }
+    if (bad) return focusFirstError(form);
 
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
     const snap = clone(state);
     const newEntry = {
       id: `u${Date.now()}`,
@@ -2183,7 +2317,7 @@
       mes: isoToMes(fecha),
       tipo: document.getElementById("f-tipo").value,
       categoria: document.getElementById("f-categoria").value,
-      subcategoria: document.getElementById("f-subcat").value.trim(),
+      subcategoria: subcat,
       detalle: document.getElementById("f-detalle").value.trim(),
       cuenta: document.getElementById("f-cuenta").value,
       importe,
@@ -2194,6 +2328,7 @@
     lastEditedId = newEntry.id;
     saveState();
     closeModal();
+    if (submitBtn) submitBtn.disabled = false;
     renderAll();
     showToast("Movimiento registrado", snap);
     pushToSheets("addMovimiento", { data: newEntry });
@@ -2310,12 +2445,17 @@
 
   document.getElementById("form-ai-cmd").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    clearFormErrors(form);
     const text = aiCmdInput.value.trim();
-    if (!text) return;
+    if (text.length < 4) {
+      setFieldError(aiCmdInput, "Escribí un pedido más claro (mínimo 4 caracteres).");
+      return focusFirstError(form);
+    }
     const cfg = getAiCfg();
     if (!cfg || !cfg.key) {
-      showToast("Configurá tu API Key en Datos → Lector de capturas");
-      return;
+      setFieldError(aiCmdInput, "Configurá tu API Key en Datos → Lector de capturas con IA.");
+      return focusFirstError(form);
     }
 
     aiCmdRun.disabled = true;

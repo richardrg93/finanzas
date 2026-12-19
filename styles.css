@@ -853,6 +853,28 @@ body.dark .kv-row.subtotal {
   color: #446075;
 }
 .auth-form .input { width: 100%; }
+
+/* Inline form validation */
+.input.input-invalid {
+  border-color: #B91C1C !important;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.14);
+}
+.field-err {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #B91C1C;
+  line-height: 1.3;
+}
+.field-warn {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #A16207;
+  line-height: 1.3;
+}
 .auth-card {
   width: 100%;
   max-width: 420px;
