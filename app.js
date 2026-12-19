@@ -457,38 +457,47 @@
     document.getElementById("timeline-vtos").innerHTML = upcoming.length
       ? `<div class="timeline">${upcoming
           .map(
-            (u) => `<div class="tl-item">
+            (u) => `<div class="tl-item" data-pay-comp="${escapeHtml(u.id)}" title="Tocá para registrar pago">
             <div class="tl-left">
               <div class="tl-title">${escapeHtml(u.acreedor)} — ${escapeHtml(u.concepto)}</div>
               <div class="tl-meta">Vto. ${escapeHtml(u.vencimiento)} · ${escapeHtml(u.estado)}</div>
             </div>
-            <div class="tl-right">
-              <div class="tl-amt money">${fmtARS(u.importe)}</div>
-              <div class="tl-days ${u.days <= 10 ? "soon" : "ok"}">${u.days < 0 ? `Hace ${Math.abs(u.days)}d` : u.days === 0 ? "Hoy" : `En ${u.days}d`}</div>
+            <div class="tl-right" style="display:flex;align-items:center;gap:8px">
+              <div>
+                <div class="tl-amt money">${fmtARS(u.importe)}</div>
+                <div class="tl-days ${u.days <= 10 ? "soon" : "ok"}">${u.days < 0 ? `Hace ${Math.abs(u.days)}d` : u.days === 0 ? "Hoy" : `En ${u.days}d`}</div>
+              </div>
+              <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(u.id)}">Pagar</button>
             </div>
           </div>`
           )
           .join("")}</div>`
       : `<p class="muted-p">Sin vencimientos próximos registrados.</p>`;
 
-    // Guido consolidado
+    // Guido consolidado (con botones Pagar individuales y Pagar todo)
     const guidoComp = state.compromisos.filter(
       (x) => x.mes === "dic 2026" && (x.acreedor === "Guido" || x.acreedor === "Alquiler" || x.acreedor === "ABSA")
     );
     const alqDic = guidoComp.find((x) => x.acreedor === "Alquiler" && x.estado !== "Pagado");
     const absas = guidoComp.filter((x) => x.acreedor === "ABSA" && x.estado !== "Pagado");
     const guidoPers = guidoComp.find((x) => x.acreedor === "Guido" && x.estado !== "Pagado");
+    const guidoUnpaid = [alqDic, ...absas, guidoPers].filter(Boolean);
     const subViv = (alqDic ? alqDic.importe : 0) + absas.reduce((s, x) => s + x.importe, 0);
     const subPers = guidoPers ? guidoPers.importe : 0;
 
-    document.getElementById("guido-card").innerHTML = `
-      <div class="kv-row"><span>Alquiler diciembre</span><span class="kv-val money">${fmtARS(alqDic ? alqDic.importe : 0)}</span></div>
-      ${absas.map((a) => `<div class="kv-row"><span>ABSA ${escapeHtml(a.concepto)}</span><span class="kv-val money">${fmtARS(a.importe)}</span></div>`).join("")}
+    document.getElementById("guido-card").innerHTML = guidoUnpaid.length
+      ? `
+      ${alqDic ? `<div class="kv-row"><span>Alquiler diciembre</span><span class="kv-val"><span class="money">${fmtARS(alqDic.importe)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(alqDic.id)}">Pagar</button></span></div>` : ""}
+      ${absas.map((a) => `<div class="kv-row"><span>ABSA ${escapeHtml(a.concepto)}</span><span class="kv-val"><span class="money">${fmtARS(a.importe)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(a.id)}">Pagar</button></span></div>`).join("")}
       <div class="kv-row subtotal"><span>Subtotal vivienda</span><span class="kv-val money">${fmtARS(subViv)}</span></div>
-      <div class="kv-row"><span>Deuda personal (cine)</span><span class="kv-val money">${fmtARS(subPers)}</span></div>
-      <div class="kv-row total"><span>Total a transferir</span><span class="kv-val money">${fmtARS(subViv + subPers)}</span></div>
+      ${guidoPers ? `<div class="kv-row"><span>Deuda personal (cine)</span><span class="kv-val"><span class="money">${fmtARS(subPers)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(guidoPers.id)}">Pagar</button></span></div>` : ""}
+      <div class="kv-row total">
+        <span>Total a transferir</span>
+        <span class="kv-val"><span class="money">${fmtARS(subViv + subPers)}</span> <button type="button" class="btn-pay-mini" id="btn-pay-guido-all">Pagar todo</button></span>
+      </div>
       <div class="kv-note" style="margin-top:8px">Ya incluido en Compromisos de diciembre.</div>
-    `;
+    `
+      : `<div class="kv-row result"><span>Todo lo de Guido está pagado</span><span>✓</span></div>`;
 
     // Donut deudas
     document.getElementById("chip-total-deuda").textContent = fmtARS(c.totalDeudas);
@@ -1171,6 +1180,76 @@
       const sel = document.getElementById("comp-filter-mes");
       sel.value = sel.value === mesBtn.dataset.pickMes ? "" : mesBtn.dataset.pickMes;
       renderCompromisos(calc());
+      return;
+    }
+
+    const payBtn = e.target.closest("[data-pay-comp]");
+    if (payBtn) {
+      e.stopPropagation();
+      const item = state.compromisos.find((x) => x.id === payBtn.dataset.payComp);
+      if (item) openPayModal(item);
+      return;
+    }
+
+    if (e.target.closest("#btn-pay-guido-all")) {
+      const guidoUnpaid = state.compromisos.filter(
+        (x) =>
+          x.mes === "dic 2026" &&
+          x.estado !== "Pagado" &&
+          (x.acreedor === "Guido" || x.acreedor === "Alquiler" || x.acreedor === "ABSA")
+      );
+      if (!guidoUnpaid.length) return;
+      const total = Math.round(guidoUnpaid.reduce((s, x) => s + Number(x.importe || 0), 0) * 100) / 100;
+      const best = [...state.cuentas].sort((a, b) => b.saldo - a.saldo)[0];
+      openConfirmModal(
+        `Pagar todo lo de Guido (${fmtARS(total)})`,
+        `Se marcarán ${guidoUnpaid.length} conceptos como Pagado, se creará el egreso en Movimientos y se descontará de ${best ? best.nombre : "tu cuenta"}.`,
+        async () => {
+          const snap = clone(state);
+          const today = new Date();
+          const fecha = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+          const ctIdx = best ? state.cuentas.findIndex((c) => c.nombre === best.nombre) : -1;
+          const entries = [];
+
+          guidoUnpaid.forEach((it, i) => {
+            it.estado = "Pagado";
+            const entry = {
+              id: `g${Date.now()}_${i}`,
+              fecha,
+              fechaDisplay: isoToDisplay(fecha),
+              mes: isoToMes(fecha),
+              tipo: "Egreso",
+              categoria: bloqueToCat(it.bloque),
+              subcategoria: it.acreedor,
+              detalle: `${it.concepto} (pago Guido consolidado)`,
+              cuenta: best ? best.nombre : "Lemon",
+              importe: Number(it.importe || 0),
+              estado: "Confirmado",
+              custom: true,
+            };
+            entries.push(entry);
+            state.movimientos.push(entry);
+          });
+
+          let newSaldo = 0;
+          if (ctIdx >= 0) {
+            state.cuentas[ctIdx].saldo = Math.round((state.cuentas[ctIdx].saldo - total) * 100) / 100;
+            newSaldo = state.cuentas[ctIdx].saldo;
+          }
+
+          saveState();
+          renderAll();
+          showToast(`Pagado todo Guido: ${fmtARS(total)}`, snap);
+
+          for (const it of guidoUnpaid) {
+            await pushToSheets("toggleCompromiso", { row: it.row || Number(String(it.id).replace("c", "")) + 6, estado: "Pagado" });
+          }
+          for (const en of entries) {
+            await pushToSheets("addMovimiento", { data: en });
+          }
+          if (ctIdx >= 0) await pushToSheets("updateCuenta", { index: ctIdx, saldo: newSaldo });
+        }
+      );
       return;
     }
 
