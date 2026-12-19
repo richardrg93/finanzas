@@ -7,7 +7,7 @@ window.FINANZAS_BASELINE = {
     "sheetUrl": "https://docs.google.com/spreadsheets/d/1gcRZMQ0OBuQk_uJjBCi1sEUfmTz0gFREztQpbMp5ZhA/edit",
     "sueldoReferencia": 1703332.74,
     "diferenciaHistorica": 34.76,
-    "revision": "2026-12-19-btc"
+    "revision": "2026-12-19-bp-deudas"
   },
   "bitcoin": {
     "historial": []
@@ -15,13 +15,13 @@ window.FINANZAS_BASELINE = {
   "cuentas": [
     {
       "nombre": "Banco Provincia",
-      "saldo": 601293.12,
+      "saldo": 0.0,
       "estado": "Confirmado",
       "nota": "Remanente del aguinaldo"
     },
     {
       "nombre": "Lemon",
-      "saldo": 824.67,
+      "saldo": 602117.79,
       "estado": "Confirmado",
       "nota": "Retiros/reintegros Naranja pendientes"
     },
@@ -96,10 +96,8 @@ window.FINANZAS_BASELINE = {
     ]
   },
   "alertas": [
-    "Confirmar nuevo saldo de capital de Banco Provincia — Refinanciación en home banking tras el pago de $ 250.373,26.",
-    "Confirmar fechas y cuentas de aguinaldo, pago BP, 2.º reintegro Cuenta DNI y 5 gastos del 16–19/12 (marcados como Por confirmar).",
-    "Confirmar pagos pendientes de diciembre: Mastercard ($ 35.511,77), ABSA nov/dic ($ 11.734,54 c/u), intereses Da Vinci ($ 21.607 est.), César ($ 26.494,51).",
-    "Brecha proyectada en enero (-$ 35.431,10) y marzo (-$ 270.908,83 por aumento de alquiler a $ 650.000) respecto al sueldo actual."
+    "Confirmar pagos pendientes de diciembre ($ 381.082,36): Alquiler dic ($ 250.000), Mastercard ($ 35.511,77), ABSA nov/dic ($ 11.734,54 c/u), Guido cine ($ 24.000), César ($ 26.494,51) e intereses Da Vinci ($ 21.607 est.).",
+    "Brecha proyectada en enero (-$ 35.431,10) y marzo (-$ 270.908,83 por aumento de alquiler a $ 650.000) respecto al sueldo actual de $ 1.703.332,74."
   ],
   "bitacora": [
     {
@@ -2010,12 +2008,12 @@ window.FINANZAS_BASELINE = {
       "acreedor": "Banco Provincia",
       "concepto": "Refinanciación",
       "importeOriginal": 3962742.77,
-      "saldo": 3392121.38,
+      "saldo": 3180295.31,
       "tna": 41.7,
       "cuota": 244511.68,
       "vencimiento": "04/05/2028",
       "estado": "Activo",
-      "observaciones": "Cuota 04/12 pagada con aguinaldo ($250.373,26: $244.511,68 + $5.861,58 mora). Saldo de capital pendiente de confirmar en home banking; total $17.005.529,17 conservado como referencia."
+      "observaciones": "2000-701617/4 · Actualizado 19/12 según home banking (últ. cuota paga $250.373,26; próx. vto. 04/01/2027)."
     },
     {
       "id": "d2",
@@ -2023,12 +2021,12 @@ window.FINANZAS_BASELINE = {
       "acreedor": "Banco Provincia",
       "concepto": "Personal 41,67 %",
       "importeOriginal": 7289800.29,
-      "saldo": 6687317.1,
+      "saldo": 6762715.58,
       "tna": 41.7,
       "cuota": 354652.02,
       "vencimiento": "31/05/2029",
       "estado": "Activo",
-      "observaciones": ""
+      "observaciones": "2000-15702/3 · Actualizado 19/12 según home banking (últ. cuota paga $354.652,02; próx. vto. 31/12/2026)."
     },
     {
       "id": "d3",
@@ -2036,12 +2034,12 @@ window.FINANZAS_BASELINE = {
       "acreedor": "Banco Provincia",
       "concepto": "Personal 75 %",
       "importeOriginal": 5577600.0,
-      "saldo": 5053668.68,
+      "saldo": 5155215.94,
       "tna": 75.0,
       "cuota": 364405.39,
       "vencimiento": "31/05/2029",
       "estado": "Activo",
-      "observaciones": ""
+      "observaciones": "2000-5153201/5 · Actualizado 19/12 según home banking (últ. cuota paga $364.405,39; próx. vto. 31/12/2026)."
     },
     {
       "id": "d4",
@@ -2049,12 +2047,12 @@ window.FINANZAS_BASELINE = {
       "acreedor": "Banco Provincia",
       "concepto": "Personal 106 %",
       "importeOriginal": 120000.0,
-      "saldo": 54638.54,
+      "saldo": 56176.19,
       "tna": 106.0,
       "cuota": 13479.55,
       "vencimiento": "30/04/2027",
       "estado": "Activo",
-      "observaciones": ""
+      "observaciones": "2000-5168941/0 · Actualizado 19/12 según home banking (últ. cuota paga $13.479,55; próx. vto. 31/12/2026)."
     },
     {
       "id": "d5",
