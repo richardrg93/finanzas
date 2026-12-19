@@ -2530,6 +2530,8 @@
     document.getElementById("f-cuenta").value = "Banco Provincia";
     document.getElementById("f-estado").value = "Confirmado";
     document.getElementById("f-importe").value = "";
+    const updEl = document.getElementById("f-update-bal");
+    if (updEl) updEl.checked = true;
     resetAiDropzone();
     modal.hidden = false;
   };
@@ -2766,12 +2768,34 @@
     };
     state.movimientos.push(newEntry);
     lastEditedId = newEntry.id;
+
+    // Actualizar saldo de la cuenta elegida automáticamente (Egreso resta, Ingreso/Reintegro suma)
+    const updateBal = document.getElementById("f-update-bal")?.checked !== false;
+    let updatedCtIdx = -1;
+    let updatedCtSaldo = 0;
+    if (updateBal && newEntry.tipo !== "Transferencia") {
+      updatedCtIdx = state.cuentas.findIndex((c) => c.nombre === newEntry.cuenta);
+      if (updatedCtIdx >= 0) {
+        const delta = newEntry.tipo === "Egreso" ? -importe : importe;
+        state.cuentas[updatedCtIdx].saldo = Math.round((Number(state.cuentas[updatedCtIdx].saldo || 0) + delta) * 100) / 100;
+        updatedCtSaldo = state.cuentas[updatedCtIdx].saldo;
+      }
+    }
+
     saveState();
     closeModal();
     if (submitBtn) submitBtn.disabled = false;
     renderAll();
-    showToast("Movimiento registrado", snap);
+    showToast(
+      updatedCtIdx >= 0
+        ? `Movimiento registrado · ${newEntry.cuenta}: ${fmtARS(updatedCtSaldo)}`
+        : "Movimiento registrado",
+      snap
+    );
     pushToSheets("addMovimiento", { data: newEntry });
+    if (updatedCtIdx >= 0) {
+      pushToSheets("updateCuenta", { index: updatedCtIdx, saldo: updatedCtSaldo });
+    }
   });
 
   // Export / Import / Reset
