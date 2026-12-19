@@ -364,7 +364,7 @@ body.privacy .money:hover {
   color: var(--green);
   white-space: nowrap;
 }
-.chip.neutral { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.chip.neutral { background: var(--surface-2); color: var(--text-2); border: 0; }
 .chip.warn { background: var(--amber-bg); color: var(--amber); }
 .chip.danger { background: var(--red-bg); color: var(--red); }
 .chip.info-chip { background: var(--accent-soft); color: var(--accent); }
@@ -507,7 +507,7 @@ body.dark .kv-row.subtotal {
 .bar-row:last-child { margin-bottom: 0; }
 .bar-meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; gap: 8px; }
 .bar-meta strong { font-variant-numeric: tabular-nums; }
-.bar-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.bar-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 0; }
 .bar-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.35s ease; }
 .bar-fill.danger { background: #dc2626; }
 .bar-fill.green { background: #10b981; }
@@ -675,17 +675,17 @@ body.dark .btn { border-color: #2496A7; }
 .quick-pct { display: flex; gap: 6px; }
 .btn-pct {
   flex: 1;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text-2);
+  border: 1.5px solid #2496A7;
+  background: var(--surface);
+  color: var(--text);
   padding: 6px 8px;
   border-radius: 8px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.14s;
 }
-.btn-pct:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.btn-pct:hover { background: rgba(36, 150, 167, 0.1); color: #153B64; }
 
 /* Mobile mini-cards (hidden on desktop, shown on <= 780px) */
 .mobile-cards { display: none; flex-direction: column; gap: 9px; }
@@ -800,7 +800,8 @@ body.dark .btc-chip { color: #fbbf24; }
   height: 56px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 0;
+  box-shadow: var(--shadow-sm);
 }
 
 .alerts-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: var(--text-2); }
@@ -886,7 +887,7 @@ tr.dup-row { opacity: 0.58; background: var(--surface-2); }
   max-height: 82dvh;
   max-width: 460px;
   border-radius: 14px;
-  border: 1px solid var(--border);
+  border: 0;
   box-shadow: var(--shadow-lg);
   padding: 20px 22px 0;
   animation: modalIn 0.16s ease;
