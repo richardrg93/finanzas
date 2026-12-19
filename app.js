@@ -82,6 +82,7 @@
   let state = loadState();
   let simExtraIng = 0;
   let simAhorro = 0;
+  let showDeudaTotal = false; // Siempre oculto por defecto hasta tocar el ojo del KPI
 
   const saveState = () => {
     try {
@@ -317,11 +318,23 @@
         <div class="kpi-sub">Después de obligaciones de dic</div>
       </div>
       <div class="kpi red">
-        <div class="kpi-label">Endeudamiento referencia</div>
-        <div class="kpi-value money">${fmtARS(c.totalDeudas)}</div>
-        <div class="kpi-sub">${state.deudas.length} ítems · pendiente capital BP</div>
+        <div class="kpi-head-row">
+          <div class="kpi-label">Endeudamiento referencia</div>
+          <button type="button" class="btn-kpi-eye" id="btn-toggle-deuda-kpi" title="Mostrar / ocultar endeudamiento total" aria-label="Mostrar u ocultar endeudamiento">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div class="kpi-value money ${showDeudaTotal ? "" : "kpi-masked"}">${fmtARS(c.totalDeudas)}</div>
+        <div class="kpi-sub">${state.deudas.length} ítems · tocá el ojo para ${showDeudaTotal ? "ocultar" : "ver"}</div>
       </div>
     `;
+    const btnDeudaEye = document.getElementById("btn-toggle-deuda-kpi");
+    if (btnDeudaEye) {
+      btnDeudaEye.addEventListener("click", () => {
+        showDeudaTotal = !showDeudaTotal;
+        renderDashboard(calc());
+      });
+    }
 
     // Wallets strip
     document.getElementById("cuentas-conciliacion-desc").innerHTML =
