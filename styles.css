@@ -223,10 +223,8 @@ body.privacy .money:hover {
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .topbar {
-  background: var(--surface-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
+  background: #153B64;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   padding: 14px 28px;
   display: flex;
   align-items: center;
@@ -235,16 +233,27 @@ body.privacy .money:hover {
   position: sticky;
   top: 0;
   z-index: 20;
+  color: #FFFFFF;
 }
 .topbar-left { display: flex; align-items: center; gap: 12px; }
-.topbar h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; }
-.page-sub { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+.topbar h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.025em; color: #FFFFFF; }
+.page-sub { margin: 1px 0 0; font-size: 12px; color: #C5D7E3; }
+.topbar .sync-meta,
+.topbar .sync-mobile-sub { color: #C5D7E3; }
+.topbar .btn:not(.btn-primary) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: #2496A7;
+  color: #FFFFFF;
+}
+.topbar .btn:not(.btn-primary):hover {
+  background: rgba(36, 150, 167, 0.28);
+}
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 .btn-menu {
   display: none;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
+  border: 1.5px solid #2496A7;
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
   border-radius: 9px;
   padding: 7px;
   cursor: pointer;
@@ -935,10 +944,8 @@ tr.dup-row { opacity: 0.58; background: var(--surface-2); }
   display: none;
   position: fixed;
   bottom: 0; left: 0; right: 0;
-  background: var(--surface-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-top: 1px solid var(--border);
+  background: #153B64;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   z-index: 50;
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   justify-content: space-around;
@@ -946,7 +953,7 @@ tr.dup-row { opacity: 0.58; background: var(--surface-2); }
 .bottom-nav button {
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: #B8CEDD;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -957,7 +964,7 @@ tr.dup-row { opacity: 0.58; background: var(--surface-2); }
   border-radius: 8px;
   cursor: pointer;
 }
-.bottom-nav button.active { color: var(--accent); }
+.bottom-nav button.active { color: #2DB3A3; }
 
 /* Responsive */
 @media (max-width: 1200px) {
