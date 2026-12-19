@@ -2981,19 +2981,115 @@
     aiFileInput.value = "";
   };
 
-  const openModal = () => {
+  const LAST_CUENTA_KEY = "synaux_last_cuenta";
+  const ING_CATS = ["Sueldo", "Rendimientos", "Reintegros", "Otros ingresos"];
+  const EXCLUDE_GASTO_CATS = ["Sueldo", "Rendimientos", "Reintegros", "Deuda"];
+
+  const getFrequentSubcats = (mode) => {
+    const counts = {};
+    (state.movimientos || []).forEach((m) => {
+      const isIng = m.tipo === "Ingreso" || m.tipo === "Reintegro";
+      if (mode === "ingreso" && !isIng) return;
+      if (mode !== "ingreso" && (m.tipo !== "Egreso" || m.categoria === "Deuda")) return;
+      const sub = String(m.subcategoria || "").trim();
+      if (!sub) return;
+      if (!counts[sub]) counts[sub] = { sub, cat: m.categoria, tipo: m.tipo, n: 0 };
+      counts[sub].n += 1;
+    });
+    return Object.values(counts)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, mode === "ingreso" ? 4 : 6);
+  };
+
+  const openModal = (mode = "egreso") => {
+    const mMode = mode === "ingreso" ? "ingreso" : "egreso";
+    const fTipo = document.getElementById("f-tipo");
+    const fCat = document.getElementById("f-categoria");
+    const fCuenta = document.getElementById("f-cuenta");
+    const fSub = document.getElementById("f-subcat");
+    const titleEl = document.getElementById("mov-modal-title");
+    const subLabelEl = document.getElementById("f-subcat-label");
+    const submitBtn = document.getElementById("btn-submit-mov");
+    const moreOpts = document.getElementById("mov-more-opts");
+    const chipsBox = document.getElementById("mov-quick-chips");
+    const dl = document.getElementById("subcat-datalist");
+
+    clearFormErrors(document.getElementById("form-mov"));
+    if (moreOpts) moreOpts.open = false;
+
+    // Filtrar tipos y categorías según intención (Gasto rápido vs Ingreso / Reintegro)
+    if (mMode === "ingreso") {
+      if (titleEl) titleEl.textContent = "Ingreso / Reintegro";
+      if (subLabelEl) subLabelEl.textContent = "¿De qué fue? (Concepto)";
+      if (submitBtn) submitBtn.textContent = "Guardar ingreso";
+      if (fSub) fSub.placeholder = "Ej: Sueldo, Reintegro Cuenta DNI...";
+      fTipo.innerHTML = ["Ingreso", "Reintegro"].map((x) => `<option value="${x}">${x}</option>`).join("");
+      fTipo.value = "Ingreso";
+      fCat.innerHTML = ING_CATS.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+      fCat.value = "Sueldo";
+    } else {
+      if (titleEl) titleEl.textContent = "Gasto rápido";
+      if (subLabelEl) subLabelEl.textContent = "¿Qué fue? (Comercio / servicio)";
+      if (submitBtn) submitBtn.textContent = "Guardar gasto";
+      if (fSub) fSub.placeholder = "Ej: Supermercados, Farmacia, SUBE...";
+      fTipo.innerHTML = `<option value="Egreso">Egreso</option>`;
+      fTipo.value = "Egreso";
+      const gastoCats = (state.catalogos.categorias || []).filter((c) => !EXCLUDE_GASTO_CATS.includes(c));
+      fCat.innerHTML = gastoCats.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+      fCat.value = gastoCats.includes("Gastos diarios") ? "Gastos diarios" : gastoCats[0] || "";
+    }
+
+    // Recordar última cuenta usada (o primera cuenta con saldo)
+    let preferredCuenta = "";
+    try { preferredCuenta = localStorage.getItem(LAST_CUENTA_KEY) || ""; } catch (_) {}
+    if (!preferredCuenta || !state.catalogos.cuentas.includes(preferredCuenta)) {
+      const richest = [...(state.cuentas || [])].sort((a, b) => Number(b.saldo || 0) - Number(a.saldo || 0))[0];
+      preferredCuenta = richest ? richest.nombre : "Banco Provincia";
+    }
+
     document.getElementById("f-fecha").value = localTodayIso();
-    document.getElementById("f-tipo").value = "Egreso";
-    document.getElementById("f-categoria").value = "Gastos diarios";
-    document.getElementById("f-subcat").value = "";
+    fSub.value = "";
     document.getElementById("f-detalle").value = "";
-    document.getElementById("f-cuenta").value = "Banco Provincia";
+    fCuenta.value = preferredCuenta;
     document.getElementById("f-estado").value = "Confirmado";
     document.getElementById("f-importe").value = "";
     const updEl = document.getElementById("f-update-bal");
     if (updEl) updEl.checked = true;
+
+    // Autocompletado de subcategorías desde el historial
+    if (dl) {
+      const uniq = [...new Set((state.movimientos || []).map((m) => String(m.subcategoria || "").trim()).filter(Boolean))].sort();
+      dl.innerHTML = uniq.map((s) => `<option value="${escapeHtml(s)}"></option>`).join("");
+    }
+
+    // Atajos rápidos (frecuentes) de 1 toque
+    if (chipsBox) {
+      const freqs = getFrequentSubcats(mMode);
+      if (freqs.length) {
+        chipsBox.innerHTML = freqs
+          .map(
+            (it) => `<button type="button" class="quick-chip" data-qc-sub="${escapeHtml(it.sub)}" data-qc-cat="${escapeHtml(it.cat)}" data-qc-tipo="${escapeHtml(it.tipo)}">${escapeHtml(prettyLabel(it.sub))}</button>`
+          )
+          .join("");
+        chipsBox.hidden = false;
+        chipsBox.querySelectorAll(".quick-chip").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            chipsBox.querySelectorAll(".quick-chip").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            fSub.value = btn.dataset.qcSub;
+            if ([...fCat.options].some((o) => o.value === btn.dataset.qcCat)) fCat.value = btn.dataset.qcCat;
+            if ([...fTipo.options].some((o) => o.value === btn.dataset.qcTipo)) fTipo.value = btn.dataset.qcTipo;
+            document.getElementById("f-importe").focus();
+          });
+        });
+      } else {
+        chipsBox.hidden = true;
+      }
+    }
+
     resetAiDropzone();
     modal.hidden = false;
+    setTimeout(() => document.getElementById("f-importe").focus(), 40);
   };
   const closeModal = () => (modal.hidden = true);
 
@@ -3177,7 +3273,15 @@
     }
   });
 
-  document.getElementById("btn-new-mov").addEventListener("click", openModal);
+  document.getElementById("btn-new-mov").addEventListener("click", () => openModal("egreso"));
+  const btnNewIngreso = document.getElementById("btn-new-ingreso");
+  if (btnNewIngreso) btnNewIngreso.addEventListener("click", () => openModal("ingreso"));
+  const btnQuickTc = document.getElementById("btn-quick-tc");
+  if (btnQuickTc) btnQuickTc.addEventListener("click", () => {
+    const dd = document.getElementById("action-dropdown");
+    if (dd) dd.hidden = true;
+    openTcModal();
+  });
   document.getElementById("modal-close").addEventListener("click", closeModal);
   document.getElementById("btn-cancel-mov").addEventListener("click", closeModal);
   modal.addEventListener("click", (e) => {
@@ -3223,6 +3327,7 @@
     };
     state.movimientos.push(newEntry);
     lastEditedId = newEntry.id;
+    try { localStorage.setItem(LAST_CUENTA_KEY, newEntry.cuenta); } catch (_) {}
 
     // Actualizar saldo de la cuenta elegida automáticamente (Egreso resta, Ingreso/Reintegro suma)
     const updateBal = document.getElementById("f-update-bal")?.checked !== false;
