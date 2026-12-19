@@ -2429,6 +2429,8 @@
 
   document.getElementById("btn-ai-cmd").addEventListener("click", openAiCmdModal);
   document.getElementById("aicmd-close").addEventListener("click", closeAiCmd);
+  const aicmdCancel = document.getElementById("aicmd-cancel");
+  if (aicmdCancel) aicmdCancel.addEventListener("click", closeAiCmd);
   document.getElementById("aicmd-discard").addEventListener("click", () => {
     pendingAiAction = null;
     aiCmdPreview.hidden = true;

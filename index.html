@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=36" />
+  <link rel="stylesheet" href="styles.css?v=37" />
 </head>
 <body>
   <div class="app-shell">
@@ -871,14 +871,15 @@
       </div>
       <form id="form-ai-cmd" style="margin-top:10px;display:flex;flex-direction:column;gap:10px" novalidate>
         <textarea id="aicmd-input" class="input" rows="2" placeholder="Ej: Ajustá los intereses de Da Vinci de octubre a 8000" required></textarea>
-        <div style="display:flex;justify-content:flex-end;gap:8px">
+        <div class="modal-actions">
+          <button type="button" class="btn" id="aicmd-cancel">Cerrar</button>
           <button type="submit" class="btn btn-primary" id="aicmd-run">Analizar pedido</button>
         </div>
       </form>
       <div id="aicmd-preview" class="aicmd-preview" hidden>
         <div class="sim-title" style="margin-bottom:6px">Confirmá esta acción</div>
         <div id="aicmd-preview-text" class="muted-p" style="color:var(--text)"></div>
-        <div class="modal-actions" style="margin-top:12px">
+        <div class="aicmd-preview-actions">
           <button type="button" class="btn" id="aicmd-discard">Descartar</button>
           <button type="button" class="btn btn-primary" id="aicmd-apply">Confirmar y aplicar</button>
         </div>
@@ -1078,9 +1079,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=36"></script>
-  <script src="auth-sync.js?v=36"></script>
-  <script src="data.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="supabase-config.js?v=37"></script>
+  <script src="auth-sync.js?v=37"></script>
+  <script src="data.js?v=37"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>
