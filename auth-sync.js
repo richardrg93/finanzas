@@ -320,7 +320,11 @@
             refreshUserUI(data.user);
             if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
           } else {
-            const { data, error } = await client.auth.signUp({ email, password });
+            const { data, error } = await client.auth.signUp({
+              email,
+              password,
+              options: { emailRedirectTo: window.location.origin + "/" },
+            });
             if (error) throw error;
             if (data.session) {
               refreshUserUI(data.user);
