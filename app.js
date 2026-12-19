@@ -790,7 +790,13 @@
         if (q && !`${m.fechaDisplay} ${m.categoria} ${m.subcategoria} ${m.detalle} ${m.cuenta}`.toLowerCase().includes(q)) return false;
         return true;
       })
-      .sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
+      .sort((a, b) => {
+        const byFecha = (b.fecha || "").localeCompare(a.fecha || "");
+        if (byFecha !== 0) return byFecha;
+        const byCreated = (b.createdAt || "").localeCompare(a.createdAt || "");
+        if (byCreated !== 0) return byCreated;
+        return String(b.id || "").localeCompare(String(a.id || ""));
+      });
 
     const sumIng = list.filter((m) => m.tipo === "Ingreso").reduce((s, m) => s + m.importe, 0);
     const sumRei = list.filter((m) => m.tipo === "Reintegro").reduce((s, m) => s + m.importe, 0);
@@ -1040,7 +1046,13 @@
         if (q && !`${it.activo} ${it.plataforma} ${it.nota} ${it.fechaDisplay}`.toLowerCase().includes(q)) return false;
         return true;
       })
-      .sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
+      .sort((a, b) => {
+        const byFecha = (b.fecha || "").localeCompare(a.fecha || "");
+        if (byFecha !== 0) return byFecha;
+        const byCreated = (b.createdAt || "").localeCompare(a.createdAt || "");
+        if (byCreated !== 0) return byCreated;
+        return String(b.id || "").localeCompare(String(a.id || ""));
+      });
 
     if (sumEl) {
       sumEl.innerHTML = `<span>Mostrando <strong>${list.length}</strong> operaciones</span><span>Compras: <strong>${list.filter((x) => x.tipo === "Compra").length}</strong></span><span>Ventas: <strong>${list.filter((x) => x.tipo === "Venta").length}</strong></span><span>Reintegros: <strong class="pos">${list.filter((x) => x.tipo === "Reintegro").length}</strong></span>`;
@@ -2834,6 +2846,7 @@
       cuenta: document.getElementById("f-cuenta").value,
       importe,
       estado: document.getElementById("f-estado").value,
+      createdAt: new Date().toISOString(),
       custom: true,
     };
     state.movimientos.push(newEntry);

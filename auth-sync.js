@@ -33,7 +33,7 @@
     if (!currentUser) return null;
     const [rC, rM, rK, rD, rB, rS, rI] = await Promise.all([
       client.from("cuentas").select("*").order("orden", { ascending: true }),
-      client.from("movimientos").select("*").order("fecha", { ascending: false }),
+      client.from("movimientos").select("*").order("fecha", { ascending: false }).order("created_at", { ascending: false }),
       client.from("compromisos").select("*").order("mes", { ascending: true }),
       client.from("deudas").select("*").order("created_at", { ascending: true }),
       client.from("bitcoin_saldos").select("*").order("mes", { ascending: false }),
@@ -60,7 +60,8 @@
       movimientos: (rM.data || []).map((m) => ({
         id: m.id, sbId: m.id, fecha: m.fecha, fechaDisplay: isoToDmy(m.fecha), mes: m.mes,
         tipo: m.tipo, categoria: m.categoria, subcategoria: m.subcategoria, detalle: m.detalle || "",
-        cuenta: m.cuenta, importe: Number(m.importe || 0), estado: m.estado || "Confirmado", custom: true,
+        cuenta: m.cuenta, importe: Number(m.importe || 0), estado: m.estado || "Confirmado",
+        createdAt: m.created_at || "", custom: true,
       })),
       compromisos: (rK.data || []).map((k) => ({
         id: k.id, sbId: k.id, mes: k.mes || "Sin mes", vencimiento: isoToDmy(k.vencimiento),
