@@ -170,6 +170,21 @@
         if (error) throw error;
         return data;
       }
+      if (action === "updateMovimiento" && payload.sbId) {
+        const m = payload.data;
+        const { error } = await client.from("movimientos").update({
+          fecha: dmyToIso(m.fecha) || new Date().toISOString().slice(0, 10),
+          mes: m.mes || "dic 2026",
+          tipo: m.tipo,
+          categoria: m.categoria,
+          subcategoria: m.subcategoria,
+          detalle: m.detalle || "",
+          cuenta: m.cuenta,
+          importe: Number(m.importe),
+          estado: m.estado || "Confirmado",
+        }).eq("id", payload.sbId);
+        if (error) throw error;
+      }
       if (action === "deleteMovimiento" && payload.sbId) {
         const { error } = await client.from("movimientos").delete().eq("id", payload.sbId);
         if (error) throw error;

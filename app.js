@@ -651,11 +651,44 @@
       )
       .join("");
 
-    // Alertas (ocultar tarjeta si no hay alertas activas)
+    // Alertas automáticas reales (generadas en vivo desde Supabase / estado actual)
+    const liveAlerts = [];
+    const negCuentas = (state.cuentas || []).filter((ct) => Number(ct.saldo || 0) < -0.01);
+    negCuentas.forEach((ct) => liveAlerts.push(`Saldo negativo en ${ct.nombre}: ${fmtARS(ct.saldo)}.`));
+
+    const overdueComps = (state.compromisos || []).filter((x) => {
+      if (x.estado === "Pagado") return false;
+      if (x.estado === "Vencido") return true;
+      const dt = parseDisplayDate(x.vencimiento);
+      return dt && Math.round((dt - refDate) / 86400000) < 0;
+    });
+    if (overdueComps.length) {
+      const ovTotal = overdueComps.reduce((s, x) => s + Number(x.importe || 0), 0);
+      liveAlerts.push(`${overdueComps.length} compromiso(s) vencido(s) por ${fmtARS(ovTotal)}.`);
+    }
+
+    const soonComps = (state.compromisos || []).filter((x) => {
+      if (x.estado === "Pagado" || !x.vencimiento) return false;
+      const dt = parseDisplayDate(x.vencimiento);
+      if (!dt) return false;
+      const d = Math.round((dt - refDate) / 86400000);
+      return d >= 0 && d <= 5;
+    });
+    if (soonComps.length) {
+      const sTotal = soonComps.reduce((s, x) => s + Number(x.importe || 0), 0);
+      liveAlerts.push(`${soonComps.length} compromiso(s) vence(n) en los próximos 5 días (${fmtARS(sTotal)}).`);
+    }
+
+    const tcEnCurso = (state.tarjetasConsumos || []).filter((x) => x.estado === "En curso");
+    if (tcEnCurso.length) {
+      const tcTot = tcEnCurso.reduce((s, x) => s + Number(x.importe || 0), 0);
+      liveAlerts.push(`Tarjetas en curso: ${fmtARS(tcTot)} en ${tcEnCurso.length} consumo(s) sin cerrar resumen.`);
+    }
+
     const alertCard = document.querySelector(".alert-banner-card");
-    const alertas = state.alertas || [];
+    const alertas = liveAlerts.length ? liveAlerts : state.alertas || [];
     if (alertCard) alertCard.hidden = alertas.length === 0;
-    document.getElementById("chip-alertas").textContent = `${alertas.length} activas`;
+    document.getElementById("chip-alertas").textContent = `${alertas.length} ${alertas.length === 1 ? "activa" : "activas"}`;
     document.getElementById("alertas-list").innerHTML = alertas.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
 
     // Bitcoin (separado del balance ARS)
@@ -832,7 +865,7 @@
           <td>${escapeHtml(m.cuenta)}</td>
           <td>${m.estado === "Confirmado" ? `<span class="kv-note">Confirmado</span>` : `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>`}</td>
           <td class="num money ${m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "pos" : ""}">${movAmtFmt(m)}</td>
-          <td>${m.custom || m.row ? `<button class="btn-icon" data-del-mov="${escapeHtml(m.id)}" title="Eliminar">✕</button>` : ""}</td>
+          <td style="white-space:nowrap">${m.tipo !== "Transferencia" ? `<button class="btn-icon" data-edit-mov="${escapeHtml(m.id)}" title="Editar">✎</button> ` : ""}${m.custom || m.row ? `<button class="btn-icon" data-del-mov="${escapeHtml(m.id)}" title="Eliminar">✕</button>` : ""}</td>
         </tr>`
       )
       .join("");
@@ -1770,12 +1803,25 @@
     if (e.target === modalDetail) closeDetail();
   });
 
-  // Modern Confirm Modal
+  // Modern Confirm Modal (with optional checkbox, e.g. revert account balance on delete)
   const modalConfirm = document.getElementById("modal-confirm");
+  const confirmOptWrap = document.getElementById("confirm-opt-wrap");
+  const confirmOptCheck = document.getElementById("confirm-opt-check");
+  const confirmOptLabel = document.getElementById("confirm-opt-label");
   let confirmCallback = null;
-  const openConfirmModal = (title, msg, cb) => {
+  const openConfirmModal = (title, msg, cb, optLabel = "", optDefault = false) => {
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-msg").textContent = msg;
+    if (confirmOptWrap && confirmOptCheck && confirmOptLabel) {
+      if (optLabel) {
+        confirmOptLabel.textContent = optLabel;
+        confirmOptCheck.checked = optDefault;
+        confirmOptWrap.hidden = false;
+      } else {
+        confirmOptWrap.hidden = true;
+        confirmOptCheck.checked = false;
+      }
+    }
     confirmCallback = cb;
     modalConfirm.hidden = false;
   };
@@ -1786,7 +1832,8 @@
     if (e.target === modalConfirm) closeConfirm();
   });
   document.getElementById("confirm-ok").addEventListener("click", () => {
-    if (confirmCallback) confirmCallback();
+    const checked = confirmOptCheck ? confirmOptCheck.checked : false;
+    if (confirmCallback) confirmCallback(checked);
     closeConfirm();
   });
 
@@ -2267,19 +2314,44 @@
       return;
     }
 
+    const editMovBtn = e.target.closest("[data-edit-mov]");
+    if (editMovBtn) {
+      const target = state.movimientos.find((x) => x.id === editMovBtn.dataset.editMov);
+      if (target) openEditMovModal(target);
+      return;
+    }
+
     const delMov = e.target.closest("[data-del-mov]");
     if (delMov) {
       const target = state.movimientos.find((x) => x.id === delMov.dataset.delMov);
-      openConfirmModal("Eliminar movimiento", "¿Querés eliminar este movimiento de la web y de Google Sheets?", () => {
-        const snap = clone(state);
-        state.movimientos = state.movimientos.filter((x) => x.id !== delMov.dataset.delMov);
-        saveState();
-        renderAll();
-        showToast("Movimiento eliminado", snap);
-        if (target && (target.row || target.sbId)) {
-          pushToSheets("deleteMovimiento", { row: target.row, sbId: target.sbId });
-        }
-      });
+      if (!target) return;
+      const canRevert = target.tipo !== "Transferencia" && state.cuentas.some((c) => c.nombre === target.cuenta);
+      const revSign = target.tipo === "Egreso" ? "+" : "-";
+      openConfirmModal(
+        "Eliminar movimiento",
+        `¿Querés eliminar "${prettyLabel(target.subcategoria)}" (${fmtARS(target.importe)})?`,
+        (revertBal) => {
+          const snap = clone(state);
+          state.movimientos = state.movimientos.filter((x) => x.id !== target.id);
+          let updIdx = -1;
+          let updSaldo = 0;
+          if (revertBal && canRevert) {
+            updIdx = state.cuentas.findIndex((c) => c.nombre === target.cuenta);
+            if (updIdx >= 0) {
+              const revDelta = target.tipo === "Egreso" ? Number(target.importe || 0) : -Number(target.importe || 0);
+              state.cuentas[updIdx].saldo = Math.round((Number(state.cuentas[updIdx].saldo || 0) + revDelta) * 100) / 100;
+              updSaldo = state.cuentas[updIdx].saldo;
+            }
+          }
+          saveState();
+          renderAll();
+          showToast(updIdx >= 0 ? `Eliminado · ${target.cuenta}: ${fmtARS(updSaldo)}` : "Movimiento eliminado", snap);
+          if (target.row || target.sbId) pushToSheets("deleteMovimiento", { row: target.row, sbId: target.sbId });
+          if (updIdx >= 0) pushToSheets("updateCuenta", { index: updIdx, saldo: updSaldo });
+        },
+        canRevert ? `Revertir también el saldo en ${target.cuenta} (${revSign}${fmtARS(target.importe)})` : "",
+        false
+      );
       return;
     }
 
@@ -2318,6 +2390,7 @@
     if (moreMov) {
       const m = state.movimientos.find((x) => x.id === moreMov.dataset.moreMov);
       if (m) {
+        const editBtn = m.tipo !== "Transferencia" ? `<button type="button" class="btn btn-primary" id="dm-edit">Editar</button>` : "";
         const delBtn = m.custom || m.row ? `<button type="button" class="btn btn-danger" id="dm-del">Eliminar</button>` : "";
         openDetailModal(
           m.subcategoria,
@@ -2330,20 +2403,46 @@
             ["Estado", `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>`],
             ["Importe", `<strong class="money">${fmtARS(m.importe)}</strong>`],
           ],
-          delBtn
+          `${delBtn} ${editBtn}`
         );
+        const eBtn = document.getElementById("dm-edit");
+        if (eBtn) {
+          eBtn.addEventListener("click", () => {
+            closeDetail();
+            openEditMovModal(m);
+          });
+        }
         const btn = document.getElementById("dm-del");
         if (btn) {
           btn.addEventListener("click", () => {
             closeDetail();
-            openConfirmModal("Eliminar movimiento", "¿Querés eliminar este movimiento de la web y de Google Sheets?", () => {
-              const snap = clone(state);
-              state.movimientos = state.movimientos.filter((x) => x.id !== m.id);
-              saveState();
-              renderAll();
-              showToast("Movimiento eliminado", snap);
-              if (m.row || m.sbId) pushToSheets("deleteMovimiento", { row: m.row, sbId: m.sbId });
-            });
+            const canRevert = m.tipo !== "Transferencia" && state.cuentas.some((c) => c.nombre === m.cuenta);
+            const revSign = m.tipo === "Egreso" ? "+" : "-";
+            openConfirmModal(
+              "Eliminar movimiento",
+              `¿Querés eliminar "${prettyLabel(m.subcategoria)}" (${fmtARS(m.importe)})?`,
+              (revertBal) => {
+                const snap = clone(state);
+                state.movimientos = state.movimientos.filter((x) => x.id !== m.id);
+                let updIdx = -1;
+                let updSaldo = 0;
+                if (revertBal && canRevert) {
+                  updIdx = state.cuentas.findIndex((c) => c.nombre === m.cuenta);
+                  if (updIdx >= 0) {
+                    const revDelta = m.tipo === "Egreso" ? Number(m.importe || 0) : -Number(m.importe || 0);
+                    state.cuentas[updIdx].saldo = Math.round((Number(state.cuentas[updIdx].saldo || 0) + revDelta) * 100) / 100;
+                    updSaldo = state.cuentas[updIdx].saldo;
+                  }
+                }
+                saveState();
+                renderAll();
+                showToast(updIdx >= 0 ? `Eliminado · ${m.cuenta}: ${fmtARS(updSaldo)}` : "Movimiento eliminado", snap);
+                if (m.row || m.sbId) pushToSheets("deleteMovimiento", { row: m.row, sbId: m.sbId });
+                if (updIdx >= 0) pushToSheets("updateCuenta", { index: updIdx, saldo: updSaldo });
+              },
+              canRevert ? `Revertir también el saldo en ${m.cuenta} (${revSign}${fmtARS(m.importe)})` : "",
+              false
+            );
           });
         }
       }
@@ -3001,7 +3100,46 @@
       .slice(0, mode === "ingreso" ? 4 : 6);
   };
 
+  let editingMov = null;
+  const openEditMovModal = (m) => {
+    editingMov = m;
+    const fTipo = document.getElementById("f-tipo");
+    const fCat = document.getElementById("f-categoria");
+    const fCuenta = document.getElementById("f-cuenta");
+    const fSub = document.getElementById("f-subcat");
+    const titleEl = document.getElementById("mov-modal-title");
+    const subLabelEl = document.getElementById("f-subcat-label");
+    const submitBtn = document.getElementById("btn-submit-mov");
+    const moreOpts = document.getElementById("mov-more-opts");
+    const chipsBox = document.getElementById("mov-quick-chips");
+
+    clearFormErrors(document.getElementById("form-mov"));
+    if (titleEl) titleEl.textContent = "Editar movimiento";
+    if (subLabelEl) subLabelEl.textContent = "Comercio / concepto";
+    if (submitBtn) submitBtn.textContent = "Guardar cambios";
+    if (chipsBox) chipsBox.hidden = true;
+    if (moreOpts) moreOpts.open = true;
+
+    fTipo.innerHTML = ["Ingreso", "Egreso", "Reintegro"].map((x) => `<option value="${x}">${x}</option>`).join("");
+    fTipo.value = m.tipo;
+    const allCats = [...new Set([...(state.catalogos.categorias || []), m.categoria].filter(Boolean))];
+    fCat.innerHTML = allCats.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
+    fCat.value = m.categoria;
+    document.getElementById("f-fecha").value = m.fecha || localTodayIso();
+    fSub.value = m.subcategoria || "";
+    document.getElementById("f-detalle").value = m.detalle || "";
+    fCuenta.value = m.cuenta;
+    document.getElementById("f-estado").value = m.estado || "Confirmado";
+    document.getElementById("f-importe").value = Number(m.importe || 0).toFixed(2);
+    const updEl = document.getElementById("f-update-bal");
+    if (updEl) updEl.checked = true;
+    resetAiDropzone();
+    modal.hidden = false;
+    setTimeout(() => document.getElementById("f-importe").select(), 40);
+  };
+
   const openModal = (mode = "egreso") => {
+    editingMov = null;
     const mMode = mode === "ingreso" ? "ingreso" : "egreso";
     const fTipo = document.getElementById("f-tipo");
     const fCat = document.getElementById("f-categoria");
@@ -3310,6 +3448,60 @@
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     const snap = clone(state);
+    const updateBal = document.getElementById("f-update-bal")?.checked !== false;
+
+    if (editingMov) {
+      const m = editingMov;
+      const oldTipo = m.tipo;
+      const oldCuenta = m.cuenta;
+      const oldImporte = Number(m.importe || 0);
+
+      m.fecha = fecha;
+      m.fechaDisplay = isoToDisplay(fecha);
+      m.mes = isoToMes(fecha);
+      m.tipo = document.getElementById("f-tipo").value;
+      m.categoria = document.getElementById("f-categoria").value;
+      m.subcategoria = subcat;
+      m.detalle = document.getElementById("f-detalle").value.trim();
+      m.cuenta = document.getElementById("f-cuenta").value;
+      m.importe = importe;
+      m.estado = document.getElementById("f-estado").value;
+      lastEditedId = m.id;
+
+      // Ajustar saldos: revertir efecto anterior y aplicar el nuevo
+      const touched = new Set();
+      if (updateBal) {
+        if (oldTipo !== "Transferencia") {
+          const oldIdx = state.cuentas.findIndex((c) => c.nombre === oldCuenta);
+          if (oldIdx >= 0) {
+            const revDelta = oldTipo === "Egreso" ? oldImporte : -oldImporte;
+            state.cuentas[oldIdx].saldo = Math.round((Number(state.cuentas[oldIdx].saldo || 0) + revDelta) * 100) / 100;
+            touched.add(oldIdx);
+          }
+        }
+        if (m.tipo !== "Transferencia") {
+          const newIdx = state.cuentas.findIndex((c) => c.nombre === m.cuenta);
+          if (newIdx >= 0) {
+            const newDelta = m.tipo === "Egreso" ? -importe : importe;
+            state.cuentas[newIdx].saldo = Math.round((Number(state.cuentas[newIdx].saldo || 0) + newDelta) * 100) / 100;
+            touched.add(newIdx);
+          }
+        }
+      }
+
+      editingMov = null;
+      saveState();
+      closeModal();
+      if (submitBtn) submitBtn.disabled = false;
+      renderAll();
+      showToast(`Movimiento actualizado: ${subcat}`, snap);
+      pushToSheets("updateMovimiento", { sbId: m.sbId, data: m });
+      for (const idx of touched) {
+        pushToSheets("updateCuenta", { index: idx, saldo: state.cuentas[idx].saldo });
+      }
+      return;
+    }
+
     const newEntry = {
       id: `u${Date.now()}`,
       fecha,
@@ -3330,7 +3522,6 @@
     try { localStorage.setItem(LAST_CUENTA_KEY, newEntry.cuenta); } catch (_) {}
 
     // Actualizar saldo de la cuenta elegida automáticamente (Egreso resta, Ingreso/Reintegro suma)
-    const updateBal = document.getElementById("f-update-bal")?.checked !== false;
     let updatedCtIdx = -1;
     let updatedCtSaldo = 0;
     if (updateBal && newEntry.tipo !== "Transferencia") {

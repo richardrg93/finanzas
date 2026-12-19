@@ -1,4 +1,4 @@
-const CACHE_NAME = "synaux-finanzas-v52";
+const CACHE_NAME = "synaux-finanzas-v53";
 const ASSETS = ["./index.html", "./styles.css", "./data.js", "./supabase-config.js", "./auth-sync.js", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
