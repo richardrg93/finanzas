@@ -406,8 +406,21 @@ body.dark .action-dropdown button:hover {
 /* Wallets grid */
 .wallets-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
   gap: 12px;
+}
+.wallet-card.btc-wallet {
+  background: #FFFDF7;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.14), 0 1px 3px rgba(21, 59, 100, 0.05);
+}
+body.dark .wallet-card.btc-wallet {
+  background: #1C2634;
+}
+.wallet-btc-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 .wallet-card {
   background: var(--surface);

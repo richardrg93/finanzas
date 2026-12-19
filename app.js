@@ -350,20 +350,42 @@
     // Wallets strip
     document.getElementById("cuentas-conciliacion-desc").innerHTML =
       `Saldo contable: <span class="money">${fmtARS(c.saldoContable)}</span> · Dif. histórica: <span class="money">${fmtARS(c.diferencia)}</span>`;
-    document.getElementById("cuentas-grid").innerHTML = state.cuentas
-      .map((ct, idx) => {
-        const pct = c.totalDisponible > 0 ? (ct.saldo / c.totalDisponible) * 100 : 0;
-        const col = WALLET_COLORS[ct.nombre] || "#4f46e5";
-        return `<div class="wallet-card">
+    document.getElementById("cuentas-grid").innerHTML =
+      state.cuentas
+        .map((ct, idx) => {
+          const pct = c.totalDisponible > 0 ? (ct.saldo / c.totalDisponible) * 100 : 0;
+          const col = WALLET_COLORS[ct.nombre] || "#4f46e5";
+          return `<div class="wallet-card">
+            <div class="wallet-top">
+              <span class="wallet-name"><span class="wallet-dot" style="background:${col}"></span>${escapeHtml(ct.nombre)}</span>
+              <button class="kv-edit" data-edit-cuenta="${idx}" title="Editar saldo">✎</button>
+            </div>
+            <div class="wallet-bal money">${fmtARS(ct.saldo)}</div>
+            <div class="wallet-bar"><div class="wallet-bar-fill" style="width:${Math.max(pct, ct.saldo > 0 ? 4 : 0)}%;background:${col}"></div></div>
+          </div>`;
+        })
+        .join("") +
+      (() => {
+        const btcHist = [...(state.bitcoin?.historial || [])].sort((a, b) => (b.mes || "").localeCompare(a.mes || ""));
+        const latest = btcHist[0];
+        const qty = latest ? Number(latest.btc || 0) : 0;
+        const estArs = liveBtcArs > 0 && qty > 0 ? qty * liveBtcArs : latest?.ars ? Number(latest.ars) : 0;
+        const mainText = estArs > 0 ? fmtARS(estArs) : qty > 0 ? `${qty.toFixed(6)} BTC` : "$ 0,00";
+        const subText = liveBtcArs > 0
+          ? qty > 0
+            ? `${qty.toFixed(6)} BTC · vivo`
+            : `1 BTC ≈ ${fmtARS(liveBtcArs)}`
+          : "Cargar saldo BTC";
+        return `<div class="wallet-card btc-wallet" data-open-btc="1" style="cursor:pointer" title="Cargar / actualizar saldo Bitcoin (separado de ARS)">
           <div class="wallet-top">
-            <span class="wallet-name"><span class="wallet-dot" style="background:${col}"></span>${escapeHtml(ct.nombre)}</span>
-            <button class="kv-edit" data-edit-cuenta="${idx}" title="Editar saldo">✎</button>
+            <span class="wallet-name"><span class="wallet-dot" style="background:#f59e0b"></span>Lemon Bitcoin</span>
+            <button class="kv-edit" data-open-btc="1" title="Editar saldo BTC">✎</button>
           </div>
-          <div class="wallet-bal money">${fmtARS(ct.saldo)}</div>
-          <div class="wallet-bar"><div class="wallet-bar-fill" style="width:${Math.max(pct, ct.saldo > 0 ? 4 : 0)}%;background:${col}"></div></div>
+          <div class="wallet-bal money" id="btc-wallet-ars">${mainText}</div>
+          <div class="wallet-btc-sub" id="btc-wallet-sub">${escapeHtml(subText)}</div>
+          <div class="wallet-bar"><div class="wallet-bar-fill" style="width:${qty > 0 ? 100 : 0}%;background:#f59e0b"></div></div>
         </div>`;
-      })
-      .join("");
+      })();
 
     // Daily evolution line chart
     const ds = c.dailySeries;
@@ -548,6 +570,43 @@
     renderBitcoin();
   };
 
+  const BTC_RATE_KEY = "synaux_btc_ars_rate";
+  let liveBtcArs = 0;
+  try {
+    const cachedRate = JSON.parse(localStorage.getItem(BTC_RATE_KEY) || "null");
+    if (cachedRate && Number(cachedRate.ars) > 0) liveBtcArs = Number(cachedRate.ars);
+  } catch (_) {}
+
+  const fetchBtcArsRate = async (force = false) => {
+    try {
+      const cached = JSON.parse(localStorage.getItem(BTC_RATE_KEY) || "null");
+      if (!force && cached && Number(cached.ars) > 0 && Date.now() - Number(cached.ts || 0) < 5 * 60 * 1000) {
+        liveBtcArs = Number(cached.ars);
+        return liveBtcArs;
+      }
+      const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=ars");
+      if (!res.ok) return liveBtcArs;
+      const json = await res.json();
+      const rate = Number(json?.bitcoin?.ars || 0);
+      if (rate > 0) {
+        liveBtcArs = rate;
+        localStorage.setItem(BTC_RATE_KEY, JSON.stringify({ ars: rate, ts: Date.now() }));
+        renderBitcoin();
+        const btcWalletEl = document.getElementById("btc-wallet-ars");
+        const btcWalletSub = document.getElementById("btc-wallet-sub");
+        const hist = [...(state.bitcoin?.historial || [])].sort((a, b) => (b.mes || "").localeCompare(a.mes || ""));
+        const latestBtc = hist[0] ? Number(hist[0].btc || 0) : 0;
+        if (btcWalletEl) {
+          btcWalletEl.textContent = latestBtc > 0 ? fmtARS(latestBtc * rate) : "$ 0,00";
+        }
+        if (btcWalletSub) {
+          btcWalletSub.textContent = latestBtc > 0 ? `${latestBtc.toFixed(6)} BTC · vivo` : `1 BTC ≈ ${fmtARS(rate)}`;
+        }
+      }
+    } catch (_) {}
+    return liveBtcArs;
+  };
+
   const renderBitcoin = () => {
     const panel = document.getElementById("btc-panel");
     if (!panel) return;
@@ -560,10 +619,11 @@
     const latest = hist[0];
     const prev = hist[1];
     const diffBtc = prev ? latest.btc - prev.btc : null;
+    const liveVal = liveBtcArs > 0 ? Number(latest.btc) * liveBtcArs : 0;
     panel.innerHTML = `
       <div class="btc-top">
         <div class="btc-big money">${Number(latest.btc).toLocaleString("es-AR", { minimumFractionDigits: 8, maximumFractionDigits: 8 })} BTC</div>
-        ${latest.ars ? `<div class="btc-sub money">≈ ${fmtARS(latest.ars)} (ref.)</div>` : ""}
+        ${liveVal > 0 ? `<div class="btc-sub money">≈ ${fmtARS(liveVal)} (cotiz. actual)</div>` : latest.ars ? `<div class="btc-sub money">≈ ${fmtARS(latest.ars)} (ref.)</div>` : ""}
         ${diffBtc !== null ? `<div class="btc-sub ${diffBtc >= 0 ? "pos" : "neg"}">${diffBtc >= 0 ? "+" : ""}${diffBtc.toFixed(8)} BTC vs mes ant.</div>` : ""}
       </div>
       <div class="table-wrap">
@@ -1651,6 +1711,12 @@
           });
         });
       }
+      return;
+    }
+
+    const openBtcCard = e.target.closest("[data-open-btc]");
+    if (openBtcCard) {
+      openBtcModal();
       return;
     }
 
@@ -3044,6 +3110,7 @@
 
   populateFilters();
   renderAll();
+  fetchBtcArsRate();
   if (window.SYNAUX_SB && window.SYNAUX_SB.enabled) {
     window.SYNAUX_SB.initAuthUI();
   }
