@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Finanzas · Richard</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Finanzas</div>
+          <div class="brand-sub">Richard · ARS</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="dashboard">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="movimientos">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg>
+          <span>Movimientos</span>
+          <span class="nav-badge" id="badge-mov">76</span>
+        </button>
+        <button class="nav-item" data-view="compromisos">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Compromisos</span>
+          <span class="nav-badge warn" id="badge-comp-dic">0</span>
+        </button>
+        <button class="nav-item" data-view="deudas">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>Deudas</span>
+        </button>
+        <button class="nav-item" data-view="analisis">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span>Análisis</span>
+        </button>
+        <button class="nav-item" data-view="datos">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.4 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Datos</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="corte-pill">Corte conciliado · <strong id="corte-date">19/12/2026</strong></div>
+        <a class="sheet-link" id="sheet-link" href="#" target="_blank" rel="noopener">
+          <svg class="ico-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Google Sheets v2
+        </a>
+        <div class="sidebar-toggles">
+          <button class="btn-ghost-dark" id="btn-theme" title="Cambiar tema">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>Tema</span>
+          </button>
+          <button class="btn-ghost-dark" id="btn-cmd" title="Búsqueda rápida (Ctrl+K)">
+            <svg class="ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Ctrl+K</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-menu" id="btn-menu" aria-label="Menú">
+            <svg class="ico" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 id="page-title">Dashboard</h1>
+            <p class="page-sub" id="page-sub">Resumen financiero conciliado en pesos argentinos (ARS)</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-icon-pill" id="btn-sync-now" title="Sincronizar con Google Sheets" hidden>
+            <svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="hide-sm">Sincronizar</span>
+          </button>
+          <button class="btn btn-icon-pill" id="btn-privacy" title="Ocultar / mostrar montos">
+            <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="hide-sm">Privacidad</span>
+          </button>
+          <button class="btn btn-primary" id="btn-new-mov">
+            <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Nuevo movimiento</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD -->
+        <section class="view active" id="view-dashboard">
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <!-- Wallet-style accounts strip -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Tus cuentas</h2>
+                <span class="card-desc" id="cuentas-conciliacion-desc"></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="btn btn-sm" id="btn-open-transfer" title="Transferir entre tus cuentas">
+                  <svg class="ico-sm" viewBox="0 0 24 24"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg>
+                  <span>Transferir</span>
+                </button>
+                <span class="chip">Confirmado 19/12</span>
+              </div>
+            </div>
+            <div class="wallets-grid" id="cuentas-grid"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2>Evolución de saldo — dic 2026</h2>
+                <span class="chip neutral">Flujo acumulado diario</span>
+              </div>
+              <div id="chart-evolucion" class="chart-box"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Flujo diciembre 2026</h2>
+                <span class="chip neutral">Deuda separada</span>
+              </div>
+              <div id="flujo-dic"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Proyección de cobertura y simulador Q1 2027</h2>
+                <span class="card-desc">Antes de gastos diarios y otros servicios</span>
+              </div>
+              <span class="chip info-chip">Interactivo</span>
+            </div>
+            <div class="proy-layout">
+              <div id="chart-proyeccion" class="chart-box"></div>
+              <div>
+                <div id="tabla-proyeccion" class="table-wrap"></div>
+                <div class="simulator-box">
+                  <div class="sim-title">Simulador "Qué pasa si..."</div>
+                  <label class="sim-row">
+                    <span>Ajuste sueldo / ingreso extra mensual</span>
+                    <strong class="money" id="sim-ing-val">$ 0,00</strong>
+                    <input type="range" id="sim-ing" min="-200000" max="600000" step="10000" value="0" />
+                  </label>
+                  <label class="sim-row">
+                    <span>Recorte / ahorro mensual adicional</span>
+                    <strong class="money" id="sim-aho-val">$ 0,00</strong>
+                    <input type="range" id="sim-aho" min="0" max="400000" step="10000" value="0" />
+                  </label>
+                  <button class="btn-link" id="sim-reset">Restablecer simulador</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <div class="card-head">
+                <h2>Próximos vencimientos</h2>
+                <span class="chip warn">Desde 19/12</span>
+              </div>
+              <div id="timeline-vtos"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Guido — consolidado</h2>
+                <span class="chip warn">No duplicar</span>
+              </div>
+              <div id="guido-card"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Endeudamiento</h2>
+                <span class="chip danger money" id="chip-total-deuda"></span>
+              </div>
+              <div class="donut-layout">
+                <div id="donut-deudas" class="donut-box"></div>
+                <div id="deudas-bloques-legend" class="donut-legend"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card btc-card">
+            <div class="card-head">
+              <div>
+                <h2>Bitcoin (BTC) — seguimiento mensual</h2>
+                <span class="card-desc">Separado del disponible en ARS y del balance histórico</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="btn btn-sm" id="btn-add-btc">+ Cargar saldo BTC</button>
+                <span class="chip btc-chip">Cripto</span>
+              </div>
+            </div>
+            <div id="btc-panel"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Pendientes y alertas de control</h2>
+              <span class="chip warn" id="chip-alertas"></span>
+            </div>
+            <ul class="alerts-list" id="alertas-list"></ul>
+          </div>
+        </section>
+
+        <!-- MOVIMIENTOS -->
+        <section class="view" id="view-movimientos">
+          <div class="card">
+            <div class="filters-bar">
+              <input type="search" id="mov-search" placeholder="Buscar comercio, detalle, categoría..." class="input" />
+              <select id="mov-filter-tipo" class="input"><option value="">Todos los tipos</option></select>
+              <select id="mov-filter-cat" class="input"><option value="">Todas las categorías</option></select>
+              <select id="mov-filter-cuenta" class="input"><option value="">Todas las cuentas</option></select>
+              <select id="mov-filter-estado" class="input"><option value="">Todos los estados</option></select>
+            </div>
+            <div class="summary-strip" id="mov-summary"></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Categoría</th>
+                    <th>Subcategoría</th>
+                    <th>Detalle / Comercio</th>
+                    <th>Cuenta</th>
+                    <th>Estado</th>
+                    <th class="num">Importe</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="mov-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- COMPROMISOS -->
+        <section class="view" id="view-compromisos">
+          <div class="card">
+            <div class="card-head">
+              <h2>Resumen pendiente por mes</h2>
+              <span class="chip neutral">Clic en un mes para filtrar</span>
+            </div>
+            <div class="month-strip" id="comp-months"></div>
+          </div>
+
+          <div class="card">
+            <div class="filters-bar">
+              <input type="search" id="comp-search" placeholder="Buscar acreedor o concepto..." class="input" />
+              <select id="comp-filter-mes" class="input"><option value="">Todos los meses</option></select>
+              <select id="comp-filter-estado" class="input"><option value="">Todos los estados</option></select>
+              <select id="comp-filter-bloque" class="input"><option value="">Todos los bloques</option></select>
+            </div>
+            <div class="summary-strip" id="comp-summary"></div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Mes de pago</th>
+                    <th>Vto.</th>
+                    <th>Acreedor</th>
+                    <th>Concepto</th>
+                    <th>Bloque</th>
+                    <th>Estado (clic)</th>
+                    <th class="num">Importe</th>
+                    <th>Notas</th>
+                  </tr>
+                </thead>
+                <tbody id="comp-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- DEUDAS -->
+        <section class="view" id="view-deudas">
+          <div class="card">
+            <div class="card-head">
+              <h2>Distribución del endeudamiento</h2>
+              <span class="chip danger money" id="deudas-total-chip"></span>
+            </div>
+            <div id="deudas-resumen-bars"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Detalle de deudas y pasivos</h2>
+              <span class="chip neutral">Clic en ✎ para actualizar saldo</span>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Bloque</th>
+                    <th>Acreedor</th>
+                    <th>Concepto</th>
+                    <th class="num">Saldo pendiente</th>
+                    <th class="num">%</th>
+                    <th class="num">TNA</th>
+                    <th class="num">Cuota ref.</th>
+                    <th>Vto. final</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="deudas-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ANÁLISIS -->
+        <section class="view" id="view-analisis">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2>Gastos de vida (sin deuda)</h2>
+                <span class="chip neutral money" id="an-vida-total"></span>
+              </div>
+              <div id="donut-vida" class="donut-box large"></div>
+              <div id="an-vida-bars" style="margin-top:16px"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h2>Composición de ingresos y egresos</h2>
+                <span class="chip">Diciembre 2026</span>
+              </div>
+              <div id="an-composicion"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DATOS -->
+        <section class="view" id="view-datos">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h2>Respaldo y control local</h2>
+                <span class="chip neutral">localStorage</span>
+              </div>
+              <p class="muted-p">Los cambios se guardan en este navegador. Podés exportar un respaldo JSON, importar uno anterior o bajar tus movimientos en CSV.</p>
+              <div class="btn-group">
+                <button class="btn btn-primary" id="btn-export-json">Exportar JSON</button>
+                <label class="btn" style="cursor:pointer">
+                  Importar JSON
+                  <input type="file" id="input-import-json" accept="application/json" hidden />
+                </label>
+                <button class="btn" id="btn-export-csv">Movimientos CSV</button>
+                <button class="btn btn-danger" id="btn-reset">Restaurar 19/12</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Parámetros de referencia</h2>
+              </div>
+              <div id="params-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Sincronización PC ↔ Celular (Google Sheets)</h2>
+              <span class="chip neutral" id="sync-status-chip">Solo local</span>
+            </div>
+            <p class="muted-p">Conectá tu <strong>Google Apps Script</strong> (archivo <code>Code.gs</code>) para que PC y celular compartan en tiempo real tu <strong>Google Sheets v2</strong>. Las credenciales se guardan solo en este navegador.</p>
+            <div class="form-grid" style="margin-top:12px">
+              <label>
+                <span>URL de la Web App (Apps Script)</span>
+                <input type="url" id="sync-url" class="input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+              </label>
+              <label>
+                <span>Token secreto</span>
+                <input type="password" id="sync-token" class="input" placeholder="Tu SECRET_TOKEN" autocomplete="off" />
+              </label>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-primary" id="btn-save-sync">Conectar y traer datos</button>
+              <button type="button" class="btn" id="btn-clear-sync">Desconectar</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Lector de capturas con IA</h2>
+              <span class="chip neutral" id="ai-status-chip">Sin configurar</span>
+            </div>
+            <p class="muted-p">Conectá tu clave de <strong>Anthropic (Claude)</strong> o <strong>Google Gemini</strong> para leer comprobantes desde <em>+ Nuevo movimiento</em>. Se guarda solo en este navegador y no se incluye en respaldos JSON.</p>
+            <div class="form-grid" style="margin-top:12px">
+              <label>
+                <span>Proveedor</span>
+                <select id="ai-provider" class="input">
+                  <option value="anthropic">Anthropic (Claude)</option>
+                  <option value="gemini">Google Gemini</option>
+                </select>
+              </label>
+              <label>
+                <span>API Key</span>
+                <input type="password" id="ai-key" class="input" placeholder="sk-ant-... o AIza..." autocomplete="off" />
+              </label>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-primary" id="btn-save-ai">Guardar clave</button>
+              <button type="button" class="btn" id="btn-clear-ai">Borrar clave</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Bitácora de conciliación</h2>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Hito</th>
+                    <th>Resumen</th>
+                  </tr>
+                </thead>
+                <tbody id="bitacora-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile bottom navigation -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <button data-view="dashboard" class="active">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button data-view="movimientos">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg>
+      <span>Movs</span>
+    </button>
+    <button data-view="compromisos">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Pagos</span>
+    </button>
+    <button data-view="deudas">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Deudas</span>
+    </button>
+    <button data-view="analisis">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>Análisis</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Nuevo movimiento -->
+  <div class="modal-backdrop" id="modal-mov" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Registrar movimiento</h3>
+        <button class="btn-icon" id="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="ai-dropzone" id="ai-dropzone">
+        <input type="file" id="ai-file-input" accept="image/*" hidden />
+        <div class="ai-drop-content" id="ai-drop-content">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <div>
+            <strong>Leer captura con IA</strong>
+            <div class="kv-note">Subí una imagen o pegá con Ctrl+V (comercio, fecha, hora y monto)</div>
+          </div>
+        </div>
+        <div class="ai-preview" id="ai-preview" hidden>
+          <img id="ai-preview-img" alt="Vista previa comprobante" />
+          <div id="ai-preview-status" class="kv-note">Analizando...</div>
+        </div>
+      </div>
+      <form id="form-mov" class="form-grid">
+        <label>
+          <span>Fecha</span>
+          <input type="date" id="f-fecha" class="input" required />
+        </label>
+        <label>
+          <span>Tipo</span>
+          <select id="f-tipo" class="input" required></select>
+        </label>
+        <label>
+          <span>Categoría</span>
+          <select id="f-categoria" class="input" required></select>
+        </label>
+        <label>
+          <span>Subcategoría / Comercio</span>
+          <input type="text" id="f-subcat" class="input" placeholder="Ej: Supermercados, SUBE..." required />
+        </label>
+        <label class="full">
+          <span>Detalle</span>
+          <input type="text" id="f-detalle" class="input" placeholder="Descripción breve (opcional)" />
+        </label>
+        <label>
+          <span>Cuenta</span>
+          <select id="f-cuenta" class="input" required></select>
+        </label>
+        <label>
+          <span>Estado</span>
+          <select id="f-estado" class="input" required></select>
+        </label>
+        <label class="full">
+          <span>Importe (ARS)</span>
+          <input type="number" id="f-importe" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="btn-cancel-mov">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar movimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Editar monto moderno -->
+  <div class="modal-backdrop" id="modal-edit" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="edit-title">Editar saldo</h3>
+        <button class="btn-icon" id="edit-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-edit" class="form-grid">
+        <label class="full">
+          <span id="edit-label">Nuevo importe (ARS)</span>
+          <input type="number" id="edit-input" class="input" step="0.01" min="0" required />
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="edit-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Actualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Transferir entre cuentas -->
+  <div class="modal-backdrop" id="modal-transfer" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Transferir entre cuentas</h3>
+        <button class="btn-icon" id="transfer-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-transfer" class="form-grid">
+        <label class="full">
+          <span>Cuenta origen</span>
+          <select id="t-origen" class="input" required></select>
+        </label>
+        <label class="full">
+          <span>Cuenta destino</span>
+          <select id="t-destino" class="input" required></select>
+        </label>
+        <label class="full">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span>Importe (ARS)</span>
+            <span class="kv-note" id="t-disp-label">Disponible: $ 0,00</span>
+          </div>
+          <input type="number" id="t-importe" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <div class="quick-pct full">
+          <button type="button" class="btn-pct" data-pct="0.25">25%</button>
+          <button type="button" class="btn-pct" data-pct="0.5">50%</button>
+          <button type="button" class="btn-pct" data-pct="1">Transferir total (100%)</button>
+        </div>
+        <label class="full">
+          <span>Nota (opcional)</span>
+          <input type="text" id="t-nota" class="input" placeholder="Ej: Fondeo para gastos diarios" />
+        </label>
+        <div class="kv-note full">Las transferencias entre cuentas propias no se suman como ingreso ni gasto.</div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="transfer-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Confirmar transferencia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Registrar saldo Bitcoin -->
+  <div class="modal-backdrop" id="modal-btc" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Saldo Bitcoin (BTC)</h3>
+        <button class="btn-icon" id="btc-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-btc" class="form-grid">
+        <label>
+          <span>Mes</span>
+          <input type="month" id="btc-mes" class="input" required />
+        </label>
+        <label>
+          <span>Cantidad (BTC)</span>
+          <input type="number" id="btc-cantidad" class="input" step="0.00000001" min="0" placeholder="0.00000000" required />
+        </label>
+        <label class="full">
+          <span>Valor estimado en ARS (opcional)</span>
+          <input type="number" id="btc-ars" class="input" step="0.01" min="0" placeholder="Solo referencia visual" />
+        </label>
+        <label class="full">
+          <span>Nota / plataforma (opcional)</span>
+          <input type="text" id="btc-nota" class="input" placeholder="Ej: Lemon" />
+        </label>
+        <div class="kv-note full">No se suma al disponible en ARS ni a tus gastos/ingresos.</div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="btc-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar saldo BTC</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmación moderna -->
+  <div class="modal-backdrop" id="modal-confirm" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="confirm-title">Confirmar acción</h3>
+        <button class="btn-icon" id="confirm-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="muted-p" id="confirm-msg"></p>
+      <div class="modal-actions" style="margin-top:16px">
+        <button type="button" class="btn" id="confirm-cancel">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Command Palette (Ctrl+K) -->
+  <div class="modal-backdrop" id="modal-cmd" hidden>
+    <div class="modal cmd-modal">
+      <input type="search" id="cmd-input" class="cmd-input" placeholder="Ir a una vista, buscar gasto o acción..." autocomplete="off" />
+      <div class="cmd-list" id="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- Floating Tooltip & Toast Container -->
+  <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="data.js?v=8"></script>
+  <script src="app.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "Finanzas · Richard",
+  "short_name": "Finanzas",
+  "description": "Control financiero personal conciliado en ARS con sincronización a Google Sheets",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
