@@ -336,6 +336,17 @@
       });
     }
 
+    const corteStr = state.meta.corte || "";
+    const shortCorte = corteStr ? corteStr.slice(0, 5) : new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" });
+    const corteChip = document.getElementById("chip-cuentas-corte");
+    if (corteChip) corteChip.textContent = corteStr ? `Confirmado ${shortCorte}` : "Actualizado";
+    const evoTitle = document.getElementById("title-evolucion");
+    if (evoTitle) evoTitle.textContent = "Evolución de saldo — dic 2026";
+    const flujoTitle = document.getElementById("title-flujo");
+    if (flujoTitle) flujoTitle.textContent = "Flujo diciembre 2026";
+    const vtoChip = document.getElementById("chip-vtos-desde");
+    if (vtoChip) vtoChip.textContent = corteStr ? `Desde ${shortCorte}` : "Próximos";
+
     // Wallets strip
     document.getElementById("cuentas-conciliacion-desc").innerHTML =
       `Saldo contable: <span class="money">${fmtARS(c.saldoContable)}</span> · Dif. histórica: <span class="money">${fmtARS(c.diferencia)}</span>`;
@@ -1714,6 +1725,7 @@
   const batchFileInput = document.getElementById("batch-file-input");
   const batchStatus = document.getElementById("batch-status");
   const batchResults = document.getElementById("batch-results");
+  const batchEmptyGuide = document.getElementById("batch-empty-guide");
   const batchSummary = document.getElementById("batch-summary");
   const batchTbody = document.getElementById("batch-tbody");
   const btnBatchImport = document.getElementById("btn-batch-import");
@@ -1723,6 +1735,7 @@
     batchItems = [];
     batchStatus.hidden = true;
     batchResults.hidden = true;
+    if (batchEmptyGuide) batchEmptyGuide.hidden = false;
     batchFileInput.value = "";
     btnBatchImport.disabled = true;
     btnBatchImport.textContent = "Importar seleccionados (0)";
@@ -1803,6 +1816,7 @@
       });
     });
     batchResults.hidden = false;
+    if (batchEmptyGuide) batchEmptyGuide.hidden = true;
     updateBatchBtnCount();
   };
 
@@ -1825,6 +1839,7 @@
 
     batchStatus.hidden = false;
     batchResults.hidden = true;
+    if (batchEmptyGuide) batchEmptyGuide.hidden = false;
     batchStatus.textContent = `Analizando ${imgs.length} captura(s) con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
 
     try {

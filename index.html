@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=41" />
 </head>
 <body>
   <div class="app-shell">
@@ -148,7 +148,7 @@
                   <svg class="ico-sm" viewBox="0 0 24 24"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg>
                   <span>Transferir</span>
                 </button>
-                <span class="chip">Confirmado 19/12</span>
+                <span class="chip" id="chip-cuentas-corte">Confirmado</span>
               </div>
             </div>
             <div class="wallets-grid" id="cuentas-grid"></div>
@@ -157,7 +157,7 @@
           <div class="grid-2">
             <div class="card">
               <div class="card-head">
-                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg><span>Evolución de saldo — dic 2026</span></h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg><span id="title-evolucion">Evolución de saldo</span></h2>
                 <span class="chip neutral">Flujo acumulado diario</span>
               </div>
               <div id="chart-evolucion" class="chart-box"></div>
@@ -165,7 +165,7 @@
 
             <div class="card">
               <div class="card-head">
-                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Flujo diciembre 2026</span></h2>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span id="title-flujo">Flujo del mes</span></h2>
                 <span class="chip neutral">Deuda separada</span>
               </div>
               <div id="flujo-dic"></div>
@@ -206,7 +206,7 @@
             <div class="card">
               <div class="card-head">
                 <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Próximos vencimientos</span></h2>
-                <span class="chip warn">Desde 19/12</span>
+                <span class="chip warn" id="chip-vtos-desde">Próximos</span>
               </div>
               <div id="timeline-vtos"></div>
             </div>
@@ -583,6 +583,21 @@
           </div>
         </div>
         <div id="batch-status" class="kv-note" hidden></div>
+      </div>
+
+      <div id="batch-empty-guide" class="batch-empty-guide">
+        <div class="batch-step">
+          <span class="batch-num">1</span>
+          <div><strong>Subí tus capturas</strong><div class="kv-note">Elegí una o varias imágenes de tus últimos movimientos desde la app de tu banco o billetera.</div></div>
+        </div>
+        <div class="batch-step">
+          <span class="batch-num">2</span>
+          <div><strong>Revisá el resultado</strong><div class="kv-note">La IA extrae gastos, rendimientos y reintegros, ignora transferencias y marca duplicados.</div></div>
+        </div>
+        <div class="batch-step">
+          <span class="batch-num">3</span>
+          <div><strong>Confirmá e importá</strong><div class="kv-note">Elegí cuáles querés sumar y tocá <em>Importar seleccionados</em>.</div></div>
+        </div>
       </div>
 
       <div id="batch-results" hidden>
@@ -1016,9 +1031,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=40"></script>
-  <script src="auth-sync.js?v=40"></script>
-  <script src="data.js?v=40"></script>
-  <script src="app.js?v=40"></script>
+  <script src="supabase-config.js?v=41"></script>
+  <script src="auth-sync.js?v=41"></script>
+  <script src="data.js?v=41"></script>
+  <script src="app.js?v=41"></script>
 </body>
 </html>
