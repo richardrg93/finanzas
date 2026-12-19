@@ -1,0 +1,354 @@
+// Synaux Finanzas — Supabase Auth & Multi-user Postgres Sync
+(() => {
+  "use strict";
+
+  const sbUrl = window.SYNAUX_SUPABASE_URL;
+  const sbKey = window.SYNAUX_SUPABASE_KEY;
+  if (!window.supabase || !sbUrl || !sbKey) {
+    window.SYNAUX_SB = { enabled: false };
+    return;
+  }
+
+  const client = window.supabase.createClient(sbUrl, sbKey);
+  let currentUser = null;
+  let authMode = "login"; // "login" | "signup"
+
+  const dmyToIso = (dmy) => {
+    if (!dmy) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dmy)) return dmy;
+    const p = String(dmy).split("/");
+    return p.length === 3 ? `${p[2]}-${p[1].padStart(2, "0")}-${p[0].padStart(2, "0")}` : null;
+  };
+  const isoToDmy = (iso) => {
+    if (!iso) return "";
+    const p = String(iso).slice(0, 10).split("-");
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(iso);
+  };
+
+  const DEFAULT_ACCOUNTS = [
+    "Banco Provincia", "Lemon", "Personal Pay", "BCSL", "Cuenta DNI", "Mercado Pago",
+  ];
+
+  async function pullAll() {
+    if (!currentUser) return null;
+    const [rC, rM, rK, rD, rB, rS] = await Promise.all([
+      client.from("cuentas").select("*").order("orden", { ascending: true }),
+      client.from("movimientos").select("*").order("fecha", { ascending: false }),
+      client.from("compromisos").select("*").order("mes", { ascending: true }),
+      client.from("deudas").select("*").order("created_at", { ascending: true }),
+      client.from("bitcoin_saldos").select("*").order("mes", { ascending: false }),
+      client.from("user_settings").select("*").maybeSingle(),
+    ]);
+    if (rC.error) throw rC.error;
+
+    // Seed 6 clean $0 accounts for brand new users
+    let cuentas = rC.data || [];
+    if (cuentas.length === 0) {
+      const seeds = DEFAULT_ACCOUNTS.map((nombre, i) => ({
+        user_id: currentUser.id, nombre, saldo: 0, estado: "Confirmado", nota: "", orden: i,
+      }));
+      const { data: ins, error: eIns } = await client.from("cuentas").insert(seeds).select();
+      if (!eIns && ins) cuentas = ins;
+    }
+
+    return {
+      isEmpty: (rM.data || []).length === 0 && (rK.data || []).length === 0 && (rD.data || []).length === 0,
+      cuentas: cuentas.map((c) => ({
+        sbId: c.id, nombre: c.nombre, saldo: Number(c.saldo || 0), estado: c.estado, nota: c.nota || "",
+      })),
+      movimientos: (rM.data || []).map((m) => ({
+        id: m.id, sbId: m.id, fecha: m.fecha, fechaDisplay: isoToDmy(m.fecha), mes: m.mes,
+        tipo: m.tipo, categoria: m.categoria, subcategoria: m.subcategoria, detalle: m.detalle || "",
+        cuenta: m.cuenta, importe: Number(m.importe || 0), estado: m.estado || "Confirmado", custom: true,
+      })),
+      compromisos: (rK.data || []).map((k) => ({
+        id: k.id, sbId: k.id, mes: k.mes || "Sin mes", vencimiento: isoToDmy(k.vencimiento),
+        acreedor: k.acreedor, concepto: k.concepto, importe: Number(k.importe || 0),
+        estado: k.estado, tipoMonto: k.tipo_monto, bloque: k.bloque, observaciones: k.observaciones || "",
+      })),
+      deudas: (rD.data || []).map((d) => ({
+        id: d.id, sbId: d.id, bloque: d.bloque, acreedor: d.acreedor, concepto: d.concepto,
+        importeOriginal: d.importe_original != null ? Number(d.importe_original) : null,
+        saldo: Number(d.saldo || 0), tna: d.tna != null ? Number(d.tna) : null,
+        cuota: d.cuota != null ? Number(d.cuota) : null, vencimiento: isoToDmy(d.vencimiento),
+        estado: d.estado, observaciones: d.observaciones || "",
+      })),
+      bitcoin: {
+        historial: (rB.data || []).map((b) => ({
+          sbId: b.id, mes: b.mes, btc: Number(b.btc || 0),
+          ars: b.ars != null ? Number(b.ars) : null, nota: b.nota || "",
+        })),
+      },
+      settings: rS.data || null,
+    };
+  }
+
+  async function migrateLocalState(st) {
+    if (!currentUser) throw new Error("Iniciá sesión primero");
+    const uid = currentUser.id;
+    // Clear existing rows for clean 1-shot import
+    await Promise.all([
+      client.from("cuentas").delete().eq("user_id", uid),
+      client.from("movimientos").delete().eq("user_id", uid),
+      client.from("compromisos").delete().eq("user_id", uid),
+      client.from("deudas").delete().eq("user_id", uid),
+      client.from("bitcoin_saldos").delete().eq("user_id", uid),
+    ]);
+
+    if (st.cuentas?.length) {
+      await client.from("cuentas").insert(st.cuentas.map((c, i) => ({
+        user_id: uid, nombre: c.nombre, saldo: Number(c.saldo || 0),
+        estado: c.estado || "Confirmado", nota: c.nota || "", orden: i,
+      })));
+    }
+    if (st.movimientos?.length) {
+      await client.from("movimientos").insert(st.movimientos.map((m) => ({
+        user_id: uid, fecha: dmyToIso(m.fecha) || dmyToIso(m.fechaDisplay) || "2026-12-19",
+        mes: m.mes || "dic 2026", tipo: m.tipo, categoria: m.categoria, subcategoria: m.subcategoria,
+        detalle: m.detalle || "", cuenta: m.cuenta || "Por confirmar",
+        importe: Number(m.importe || 0), estado: m.estado || "Confirmado",
+      })));
+    }
+    if (st.compromisos?.length) {
+      await client.from("compromisos").insert(st.compromisos.map((k) => ({
+        user_id: uid, mes: k.mes || "Sin mes", vencimiento: dmyToIso(k.vencimiento),
+        acreedor: k.acreedor, concepto: k.concepto, importe: Number(k.importe || 0),
+        estado: k.estado || "Pendiente", tipo_monto: k.tipoMonto || "Confirmado",
+        bloque: k.bloque || "Otros", observaciones: k.observaciones || "",
+      })));
+    }
+    if (st.deudas?.length) {
+      await client.from("deudas").insert(st.deudas.map((d) => ({
+        user_id: uid, bloque: d.bloque || "Otros", acreedor: d.acreedor, concepto: d.concepto,
+        importe_original: d.importeOriginal != null ? Number(d.importeOriginal) : null,
+        saldo: Number(d.saldo || 0), tna: d.tna != null ? Number(d.tna) : null,
+        cuota: d.cuota != null ? Number(d.cuota) : null, vencimiento: dmyToIso(d.vencimiento),
+        estado: d.estado || "Pendiente", observaciones: d.observaciones || "",
+      })));
+    }
+    if (st.bitcoin?.historial?.length) {
+      await client.from("bitcoin_saldos").insert(st.bitcoin.historial.map((b) => ({
+        user_id: uid, mes: b.mes, btc: Number(b.btc || 0),
+        ars: b.ars != null ? Number(b.ars) : null, nota: b.nota || "",
+      })));
+    }
+    await client.from("user_settings").upsert({
+      user_id: uid,
+      sueldo_referencia: Number(st.meta?.sueldoReferencia || 0),
+      diferencia_historica: Number(st.meta?.diferenciaHistorica || 0),
+      corte: st.meta?.corte || "",
+    });
+  }
+
+  async function pushAction(action, payload = {}) {
+    if (!currentUser) return false;
+    const uid = currentUser.id;
+    try {
+      if (action === "addMovimiento") {
+        const m = payload.data;
+        const { data, error } = await client.from("movimientos").insert({
+          user_id: uid, fecha: dmyToIso(m.fecha) || "2026-12-19", mes: m.mes || "dic 2026",
+          tipo: m.tipo, categoria: m.categoria, subcategoria: m.subcategoria,
+          detalle: m.detalle || "", cuenta: m.cuenta, importe: Number(m.importe),
+          estado: m.estado || "Confirmado",
+        }).select().single();
+        if (error) throw error;
+        return data;
+      }
+      if (action === "deleteMovimiento" && payload.sbId) {
+        const { error } = await client.from("movimientos").delete().eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "updateCuenta" && payload.sbId) {
+        const { error } = await client.from("cuentas").update({ saldo: Number(payload.saldo), updated_at: new Date().toISOString() }).eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "transferir") {
+        if (payload.sbIdOri) await client.from("cuentas").update({ saldo: Number(payload.newSaldoOri) }).eq("id", payload.sbIdOri);
+        if (payload.sbIdDes) await client.from("cuentas").update({ saldo: Number(payload.newSaldoDes) }).eq("id", payload.sbIdDes);
+        if (payload.mov) {
+          const m = payload.mov;
+          await client.from("movimientos").insert({
+            user_id: uid, fecha: dmyToIso(m.fecha) || "2026-12-19", mes: m.mes || "dic 2026",
+            tipo: "Transferencia", categoria: m.categoria, subcategoria: m.subcategoria,
+            detalle: m.detalle || "", cuenta: m.cuenta, importe: Number(m.importe), estado: "Confirmado",
+          });
+        }
+      }
+      if ((action === "toggleCompromiso" || action === "updateCompromiso") && payload.sbId) {
+        const patch = {};
+        if (payload.estado) patch.estado = payload.estado;
+        if (payload.importe != null) patch.importe = Number(payload.importe);
+        const { error } = await client.from("compromisos").update(patch).eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "updateDeuda" && payload.sbId) {
+        const { error } = await client.from("deudas").update({ saldo: Number(payload.saldo) }).eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "addDeuda") {
+        const d = payload.data;
+        const { data, error } = await client.from("deudas").insert({
+          user_id: uid, bloque: d.bloque, acreedor: d.acreedor, concepto: d.concepto,
+          importe_original: d.importeOriginal != null ? Number(d.importeOriginal) : Number(d.saldo),
+          saldo: Number(d.saldo), tna: d.tna != null ? Number(d.tna) : null,
+          cuota: d.cuota != null ? Number(d.cuota) : null, vencimiento: dmyToIso(d.vencimiento),
+          estado: d.estado || "Pendiente", observaciones: d.observaciones || "",
+        }).select().single();
+        if (error) throw error;
+        return data;
+      }
+      if (action === "saveBitcoin") {
+        const b = payload.data;
+        const { error } = await client.from("bitcoin_saldos").upsert({
+          user_id: uid, mes: b.mes, btc: Number(b.btc || 0),
+          ars: b.ars != null ? Number(b.ars) : null, nota: b.nota || "",
+        }, { onConflict: "user_id,mes" });
+        if (error) throw error;
+      }
+      if (action === "deleteBitcoin") {
+        const { error } = await client.from("bitcoin_saldos").delete().eq("user_id", uid).eq("mes", payload.mes);
+        if (error) throw error;
+      }
+      return true;
+    } catch (err) {
+      console.error("Supabase sync error:", err);
+      return false;
+    }
+  }
+
+  // Auth UI bindings
+  const initAuthUI = () => {
+    const screen = document.getElementById("auth-screen");
+    const form = document.getElementById("form-auth");
+    const emailEl = document.getElementById("auth-email");
+    const passEl = document.getElementById("auth-pass");
+    const errEl = document.getElementById("auth-error");
+    const submitBtn = document.getElementById("auth-submit");
+    const toggleBtn = document.getElementById("auth-toggle-mode");
+    const userBox = document.getElementById("sb-user-email");
+    const btnLogout = document.getElementById("btn-sb-logout");
+    const sbChip = document.getElementById("sb-status-chip");
+    const btnMigrate = document.getElementById("btn-sb-migrate");
+
+    const setMode = (m) => {
+      authMode = m;
+      submitBtn.textContent = m === "login" ? "Iniciar sesión" : "Crear cuenta";
+      toggleBtn.textContent = m === "login" ? "¿No tenés cuenta? Crear cuenta" : "¿Ya tenés cuenta? Iniciar sesión";
+      errEl.hidden = true;
+    };
+    if (toggleBtn) toggleBtn.addEventListener("click", () => setMode(authMode === "login" ? "signup" : "login"));
+
+    const refreshUserUI = (user) => {
+      currentUser = user || null;
+      if (user) {
+        if (screen) screen.hidden = true;
+        if (userBox) { userBox.textContent = user.email; userBox.hidden = false; }
+        if (btnLogout) btnLogout.hidden = false;
+        if (sbChip) { sbChip.textContent = `Conectado · ${user.email}`; sbChip.className = "chip"; }
+      } else {
+        if (screen) screen.hidden = false;
+        if (userBox) userBox.hidden = true;
+        if (btnLogout) btnLogout.hidden = true;
+        if (sbChip) { sbChip.textContent = "Sin sesión"; sbChip.className = "chip neutral"; }
+      }
+    };
+
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errEl.hidden = true;
+        submitBtn.disabled = true;
+        const email = emailEl.value.trim();
+        const password = passEl.value;
+        try {
+          if (authMode === "login") {
+            const { data, error } = await client.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            refreshUserUI(data.user);
+            if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
+          } else {
+            const { data, error } = await client.auth.signUp({ email, password });
+            if (error) throw error;
+            if (data.session) {
+              refreshUserUI(data.user);
+              if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
+            } else {
+              errEl.style.color = "#1E8276";
+              errEl.textContent = "Revisá tu email para confirmar la cuenta y luego iniciá sesión.";
+              errEl.hidden = false;
+              setMode("login");
+            }
+          }
+        } catch (err) {
+          errEl.style.color = "#B91C1C";
+          errEl.textContent = err.message === "Invalid login credentials"
+            ? "Email o contraseña incorrectos."
+            : err.message;
+          errEl.hidden = false;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    }
+
+    if (btnLogout) {
+      btnLogout.addEventListener("click", async () => {
+        await client.auth.signOut();
+        refreshUserUI(null);
+      });
+    }
+
+    const skipBtn = document.getElementById("auth-skip-local");
+    if (skipBtn) {
+      skipBtn.addEventListener("click", () => {
+        if (screen) screen.hidden = true;
+      });
+    }
+
+    if (btnMigrate) {
+      btnMigrate.addEventListener("click", async () => {
+        if (!currentUser) {
+          if (screen) screen.hidden = false;
+          return;
+        }
+        btnMigrate.disabled = true;
+        btnMigrate.textContent = "Subiendo datos...";
+        try {
+          await migrateLocalState(window.SYNAUX_GET_STATE());
+          if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
+          alert("¡Datos migrados a tu cuenta de Supabase!");
+        } catch (err) {
+          alert("Error al migrar: " + err.message);
+        } finally {
+          btnMigrate.disabled = false;
+          btnMigrate.textContent = "Subir mis datos actuales a Supabase";
+        }
+      });
+    }
+
+    // Check existing session on load
+    client.auth.getSession().then(async ({ data }) => {
+      if (data?.session?.user) {
+        refreshUserUI(data.session.user);
+        if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
+      } else {
+        refreshUserUI(null);
+      }
+    });
+  };
+
+  window.SYNAUX_SB = {
+    enabled: true,
+    isSignedIn: () => Boolean(currentUser),
+    getUser: () => currentUser,
+    pullAll,
+    pushAction,
+    migrateLocalState,
+    openAuth: () => {
+      const s = document.getElementById("auth-screen");
+      if (s) s.hidden = false;
+    },
+    initAuthUI,
+  };
+})();

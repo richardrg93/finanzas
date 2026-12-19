@@ -667,6 +667,38 @@ body.dark .kv-row.subtotal {
 .pill.warn { background: var(--amber-bg); color: var(--amber); }
 .pill.danger { background: var(--red-bg); color: var(--red); }
 .pill.info { background: var(--accent-soft); color: var(--accent); }
+.auth-screen {
+  position: fixed;
+  inset: 0;
+  background: #153B64;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 300;
+}
+.auth-screen[hidden] { display: none; }
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: #FFFFFF;
+  color: #153B64;
+  border-radius: 16px;
+  padding: 26px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+.auth-brand { display: flex; align-items: center; gap: 12px; }
+.auth-title { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 700; color: #153B64; }
+.sb-user-box {
+  font-size: 11px;
+  color: #C5D7E3;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .pill.muted-pill { background: var(--surface-2); color: var(--text-2); }
 
 /* Filters & Buttons */

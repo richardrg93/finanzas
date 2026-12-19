@@ -1,5 +1,5 @@
-const CACHE_NAME = "synaux-finanzas-v32";
-const ASSETS = ["./index.html", "./styles.css", "./data.js", "./app.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "synaux-finanzas-v33";
+const ASSETS = ["./index.html", "./styles.css", "./data.js", "./supabase-config.js", "./auth-sync.js", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -20,7 +20,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = event.request.url;
   // Always go network-first for API / Apps Script calls
-  if (url.includes("script.google.com") || url.includes("googleapis.com") || url.includes("api.anthropic.com")) {
+  if (url.includes("script.google.com") || url.includes("googleapis.com") || url.includes("api.anthropic.com") || url.includes("supabase.co")) {
     return;
   }
   event.respondWith(

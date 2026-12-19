@@ -1375,7 +1375,7 @@
           showToast(`Pagado todo Guido: ${fmtARS(total)}`, snap);
 
           for (const it of guidoUnpaid) {
-            await pushToSheets("toggleCompromiso", { row: it.row || Number(String(it.id).replace("c", "")) + 6, estado: "Pagado" });
+            await pushToSheets("toggleCompromiso", { row: it.row || Number(String(it.id).replace("c", "")) + 6, estado: "Pagado", sbId: it.sbId });
           }
           for (const en of entries) {
             await pushToSheets("addMovimiento", { data: en });
@@ -1403,8 +1403,8 @@
         saveState();
         renderAll();
         showToast("Movimiento eliminado", snap);
-        if (target && target.row) {
-          pushToSheets("deleteMovimiento", { row: target.row });
+        if (target && (target.row || target.sbId)) {
+          pushToSheets("deleteMovimiento", { row: target.row, sbId: target.sbId });
         }
       });
       return;
@@ -1436,7 +1436,7 @@
         renderAll();
         showToast(`Deuda actualizada`, snap);
         const rowNum = d.row || idx + 2;
-        pushToSheets("updateDeuda", { row: rowNum, saldo: val });
+        pushToSheets("updateDeuda", { row: rowNum, saldo: val, sbId: d.sbId });
       });
       return;
     }
@@ -1469,7 +1469,7 @@
               saveState();
               renderAll();
               showToast("Movimiento eliminado", snap);
-              if (m.row) pushToSheets("deleteMovimiento", { row: m.row });
+              if (m.row || m.sbId) pushToSheets("deleteMovimiento", { row: m.row, sbId: m.sbId });
             });
           });
         }
@@ -1532,7 +1532,7 @@
             saveState();
             renderAll();
             showToast("Deuda actualizada", snap);
-            pushToSheets("updateDeuda", { row: d.row || idx + 2, saldo: val });
+            pushToSheets("updateDeuda", { row: d.row || idx + 2, saldo: val, sbId: d.sbId });
           });
         });
       }
@@ -2459,7 +2459,7 @@
       closeAiCmd();
       showToast(`Actualizado: ${item.acreedor}`, snap);
       const rowNum = item.row || Number(String(item.id).replace("c", "")) + 6;
-      await pushToSheets("updateCompromiso", { row: rowNum, importe: item.importe, estado: item.estado });
+      await pushToSheets("updateCompromiso", { row: rowNum, importe: item.importe, estado: item.estado, sbId: item.sbId });
     } else if (a.action === "updateDeuda") {
       const d = state.deudas[Number(a.index)];
       if (!d) {
@@ -2471,7 +2471,7 @@
       renderAll();
       closeAiCmd();
       showToast(`Deuda actualizada: ${d.acreedor}`, snap);
-      await pushToSheets("updateDeuda", { row: d.row || Number(a.index) + 2, saldo: d.saldo });
+      await pushToSheets("updateDeuda", { row: d.row || Number(a.index) + 2, saldo: d.saldo, sbId: d.sbId });
     }
     pendingAiAction = null;
   });
@@ -2631,6 +2631,30 @@
   };
 
   const pushToSheets = async (action, payload = {}) => {
+    // Also mirror directly to Supabase when user is signed in
+    if (window.SYNAUX_SB && window.SYNAUX_SB.isSignedIn()) {
+      const sbPayload = { ...payload };
+      if (action === "updateCuenta" && state.cuentas[payload.index]?.sbId) {
+        sbPayload.sbId = state.cuentas[payload.index].sbId;
+      }
+      if (action === "transferir") {
+        sbPayload.sbIdOri = state.cuentas[payload.iOri]?.sbId;
+        sbPayload.sbIdDes = state.cuentas[payload.iDes]?.sbId;
+      }
+      if ((action === "toggleCompromiso" || action === "updateCompromiso") && !sbPayload.sbId && activePayComp?.sbId) {
+        sbPayload.sbId = activePayComp.sbId;
+      }
+      if (action === "updateDeuda" && !sbPayload.sbId) {
+        const dObj = state.deudas.find((x) => (x.row || 0) === payload.row);
+        if (dObj?.sbId) sbPayload.sbId = dObj.sbId;
+      }
+      const sbRes = await window.SYNAUX_SB.pushAction(action, sbPayload);
+      if (sbRes && typeof sbRes === "object" && sbRes.id && payload.data) {
+        payload.data.sbId = sbRes.id;
+        payload.data.id = sbRes.id;
+        saveState();
+      }
+    }
     const cfg = getSyncCfg();
     if (!cfg || !cfg.url || !cfg.token) return;
     try {
@@ -2803,6 +2827,46 @@
     });
   };
 
+  // Expose hooks for Supabase multi-user auth & sync
+  window.SYNAUX_GET_STATE = () => state;
+  window.SYNAUX_ON_SB_LOGIN = async () => {
+    if (!window.SYNAUX_SB || !window.SYNAUX_SB.isSignedIn()) return;
+    try {
+      const sbData = await window.SYNAUX_SB.pullAll();
+      if (!sbData) return;
+      if (!sbData.isEmpty) {
+        state.cuentas = sbData.cuentas;
+        state.movimientos = sbData.movimientos;
+        state.compromisos = sbData.compromisos;
+        state.deudas = sbData.deudas;
+        state.bitcoin = sbData.bitcoin;
+        if (sbData.settings) {
+          state.meta.sueldoReferencia = Number(sbData.settings.sueldo_referencia || state.meta.sueldoReferencia);
+          state.meta.diferenciaHistorica = Number(sbData.settings.diferencia_historica || 0);
+          if (sbData.settings.corte) state.meta.corte = sbData.settings.corte;
+        }
+        saveState();
+        populateFilters();
+        renderAll();
+        showToast("Datos cargados desde Supabase");
+      } else {
+        // Brand-new user gets clean empty workspace (Richard can click "Subir mis datos actuales" in Datos)
+        state.cuentas = sbData.cuentas;
+        state.movimientos = [];
+        state.compromisos = [];
+        state.deudas = [];
+        state.bitcoin = { historial: [] };
+        state.alertas = [];
+        saveState();
+        populateFilters();
+        renderAll();
+        showToast("Cuenta lista · empezá cargando tus datos");
+      }
+    } catch (err) {
+      showToast(`Error Supabase: ${err.message}`);
+    }
+  };
+
   initMobileBackNav();
 
   const didImport = applyMagicSetupHash();
@@ -2810,5 +2874,8 @@
 
   populateFilters();
   renderAll();
+  if (window.SYNAUX_SB && window.SYNAUX_SB.enabled) {
+    window.SYNAUX_SB.initAuthUI();
+  }
   if (getSyncCfg()) pullFromSheets(!didImport);
 })();

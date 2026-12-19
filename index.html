@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=33" />
 </head>
 <body>
   <div class="app-shell">
@@ -79,6 +79,8 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           <span>Guía rápida</span>
         </button>
+        <div class="sb-user-box" id="sb-user-email" hidden></div>
+        <button class="btn-ghost-dark" id="btn-sb-logout" style="width:100%" hidden>Cerrar sesión</button>
       </div>
     </aside>
 
@@ -410,6 +412,17 @@
                 <h2>Parámetros de referencia</h2>
               </div>
               <div id="params-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Cuenta en la nube (Supabase)</h2>
+              <span class="chip neutral" id="sb-status-chip">Sin sesión</span>
+            </div>
+            <p class="muted-p">Base de datos Postgres multi-usuario con seguridad RLS: cada persona que se registra ve únicamente sus propios datos.</p>
+            <div class="btn-group">
+              <button type="button" class="btn btn-primary" id="btn-sb-migrate">Subir mis datos actuales a Supabase</button>
             </div>
           </div>
 
@@ -910,11 +923,45 @@
     </div>
   </div>
 
+  <!-- Pantalla de acceso Supabase (multi-usuario) -->
+  <div class="auth-screen" id="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div>
+          <div class="auth-title">Synaux Finanzas</div>
+          <div class="kv-note">Control financiero personal seguro</div>
+        </div>
+      </div>
+      <form id="form-auth" class="form-grid" style="margin-top:16px">
+        <label class="full">
+          <span>Email</span>
+          <input type="email" id="auth-email" class="input" placeholder="tu@email.com" required autocomplete="email" />
+        </label>
+        <label class="full">
+          <span>Contraseña</span>
+          <input type="password" id="auth-pass" class="input" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="current-password" />
+        </label>
+        <div id="auth-error" class="full" style="font-size:12.5px;color:#B91C1C" hidden></div>
+        <button type="submit" class="btn btn-primary full" id="auth-submit" style="justify-content:center;padding:10px">Iniciar sesión</button>
+      </form>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;align-items:center">
+        <button type="button" class="btn-link" id="auth-toggle-mode">¿No tenés cuenta? Crear cuenta</button>
+        <button type="button" class="btn-link" id="auth-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Tooltip & Toast Container -->
   <div class="chart-tooltip" id="chart-tooltip" hidden></div>
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="data.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js?v=33"></script>
+  <script src="auth-sync.js?v=33"></script>
+  <script src="data.js?v=33"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>
