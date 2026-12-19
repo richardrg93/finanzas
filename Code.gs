@@ -203,6 +203,17 @@ function doPost(e) {
       return jsonOut({ ok: true });
     }
 
+    if (action === "updateCompromiso") {
+      const shComp = SS.getSheetByName("Compromisos");
+      const row = Number(body.row);
+      if (row >= 7) {
+        if (body.importe != null) shComp.getRange(row, 5).setValue(Number(body.importe));
+        if (body.estado) shComp.getRange(row, 6).setValue(String(body.estado));
+        if (body.observaciones != null) shComp.getRange(row, 9).setValue(String(body.observaciones));
+      }
+      return jsonOut({ ok: true });
+    }
+
     if (action === "updateCuenta") {
       const shDash = SS.getSheetByName("Dashboard");
       const idx = Number(body.index); // 0..5 -> filas 8..13

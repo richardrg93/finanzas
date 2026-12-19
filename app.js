@@ -905,6 +905,135 @@
     closeEdit();
   });
 
+  // Safe "Registrar pago / Cambiar estado" Modal (prevents accidental 1-click flips)
+  const modalPay = document.getElementById("modal-pay");
+  let activePayComp = null;
+
+  const bloqueToCat = (bloque) => {
+    if (bloque === "Alquiler") return "Vivienda";
+    if (bloque === "Servicio") return "Servicios básicos";
+    if (bloque === "Préstamo bancario" || bloque === "Financiación" || bloque === "Tarjeta") return "Deuda";
+    if (bloque === "Educación") return "Otros Gastos";
+    return "Otros Gastos";
+  };
+
+  const syncPayExtraVisibility = () => {
+    const isPaying = document.getElementById("pay-estado").value === "Pagado";
+    const extra = document.getElementById("pay-extra-fields");
+    const submitBtn = document.getElementById("pay-submit");
+    extra.hidden = !isPaying;
+    submitBtn.textContent = isPaying ? "Confirmar pago" : "Guardar cambio";
+  };
+
+  const openPayModal = (item) => {
+    activePayComp = item;
+    document.getElementById("pay-title").textContent = item.estado === "Pagado" ? "Cambiar estado" : "Registrar pago";
+    document.getElementById("pay-sub").textContent = `${item.acreedor} — ${item.concepto} (${item.mes})`;
+
+    const estSel = document.getElementById("pay-estado");
+    estSel.innerHTML = state.catalogos.estadosComp
+      .map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`)
+      .join("");
+    estSel.value = item.estado === "Pagado" ? "Pendiente" : "Pagado";
+
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, "0");
+    const dd = String(today.getDate()).padStart(2, "0");
+    document.getElementById("pay-fecha").value = `${yyyy}-${mm}-${dd}`;
+    document.getElementById("pay-importe").value = Number(item.importe || 0).toFixed(2);
+
+    const ctaSel = document.getElementById("pay-cuenta");
+    ctaSel.innerHTML = state.cuentas
+      .map((ct) => `<option value="${escapeHtml(ct.nombre)}">${escapeHtml(ct.nombre)} (${fmtARS(ct.saldo)})</option>`)
+      .join("");
+    // Suggest account with highest balance
+    let best = state.cuentas[0];
+    state.cuentas.forEach((ct) => {
+      if (ct.saldo > best.saldo) best = ct;
+    });
+    if (best) ctaSel.value = best.nombre;
+
+    document.getElementById("pay-create-mov").checked = true;
+    document.getElementById("pay-deduct-bal").checked = true;
+    syncPayExtraVisibility();
+    modalPay.hidden = false;
+  };
+  const closePay = () => (modalPay.hidden = true);
+  document.getElementById("pay-estado").addEventListener("change", syncPayExtraVisibility);
+  document.getElementById("pay-close").addEventListener("click", closePay);
+  document.getElementById("pay-cancel").addEventListener("click", closePay);
+  modalPay.addEventListener("click", (e) => {
+    if (e.target === modalPay) closePay();
+  });
+
+  document.getElementById("form-pay").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activePayComp) return;
+    const item = activePayComp;
+    const newEstado = document.getElementById("pay-estado").value;
+    const snap = clone(state);
+    const rowNum = item.row || Number(String(item.id).replace("c", "")) + 6;
+
+    if (newEstado === "Pagado") {
+      const fecha = document.getElementById("pay-fecha").value;
+      const importe = parseFloat(document.getElementById("pay-importe").value);
+      const cuentaName = document.getElementById("pay-cuenta").value;
+      const createMov = document.getElementById("pay-create-mov").checked;
+      const deductBal = document.getElementById("pay-deduct-bal").checked;
+      if (Number.isNaN(importe) || importe <= 0) {
+        showToast("Ingresá un importe válido");
+        return;
+      }
+
+      item.estado = "Pagado";
+      let newEntry = null;
+      if (createMov) {
+        newEntry = {
+          id: `p${Date.now()}`,
+          fecha,
+          fechaDisplay: isoToDisplay(fecha),
+          mes: isoToMes(fecha),
+          tipo: "Egreso",
+          categoria: bloqueToCat(item.bloque),
+          subcategoria: item.acreedor,
+          detalle: `${item.concepto} (pago registrado desde Compromisos)`,
+          cuenta: cuentaName,
+          importe,
+          estado: "Confirmado",
+          custom: true,
+        };
+        state.movimientos.push(newEntry);
+      }
+
+      let updatedCtIdx = -1;
+      let updatedCtSaldo = 0;
+      if (deductBal) {
+        updatedCtIdx = state.cuentas.findIndex((c) => c.nombre === cuentaName);
+        if (updatedCtIdx >= 0) {
+          state.cuentas[updatedCtIdx].saldo = Math.round((state.cuentas[updatedCtIdx].saldo - importe) * 100) / 100;
+          updatedCtSaldo = state.cuentas[updatedCtIdx].saldo;
+        }
+      }
+
+      saveState();
+      closePay();
+      renderAll();
+      showToast(`Pago registrado: ${item.acreedor} (${fmtARS(importe)})`, snap);
+
+      await pushToSheets("toggleCompromiso", { row: rowNum, estado: "Pagado" });
+      if (newEntry) await pushToSheets("addMovimiento", { data: newEntry });
+      if (updatedCtIdx >= 0) await pushToSheets("updateCuenta", { index: updatedCtIdx, saldo: updatedCtSaldo });
+    } else {
+      item.estado = newEstado;
+      saveState();
+      closePay();
+      renderAll();
+      showToast(`${item.acreedor}: ahora ${newEstado}`, snap);
+      await pushToSheets("toggleCompromiso", { row: rowNum, estado: newEstado });
+    }
+  });
+
   // Modern Detail ("Ver más") Modal
   const modalDetail = document.getElementById("modal-detail");
   const openDetailModal = (title, rows, actionsHtml = "") => {
@@ -967,6 +1096,7 @@
       { label: "Ir a Análisis", tag: "Vista", run: () => switchView("analisis") },
       { label: "Ir a Datos y Respaldos", tag: "Vista", run: () => switchView("datos") },
       { label: "+ Nuevo movimiento", tag: "Acción", run: () => openModal() },
+      { label: "Asistente rápido (IA por texto)", tag: "IA", run: () => openAiCmdModal() },
       { label: "Movimientos del día (capturas múltiples)", tag: "IA", run: () => openBatchModal() },
       { label: "⇄ Transferir entre cuentas", tag: "Acción", run: () => openTransferModal() },
       { label: "Alternar modo privacidad", tag: "Acción", run: () => document.getElementById("btn-privacy").click() },
@@ -1038,15 +1168,7 @@
     if (toggleComp) {
       e.stopPropagation();
       const item = state.compromisos.find((x) => x.id === toggleComp.dataset.toggleComp);
-      if (item) {
-        const snap = clone(state);
-        item.estado = nextCompStatus(item.estado);
-        saveState();
-        renderAll();
-        showToast(`${item.acreedor}: ahora ${item.estado}`, snap);
-        const rowNum = item.row || Number(String(item.id).replace("c", "")) + 6;
-        pushToSheets("toggleCompromiso", { row: rowNum, estado: item.estado });
-      }
+      if (item) openPayModal(item);
       return;
     }
 
@@ -1152,14 +1274,8 @@
           `<button type="button" class="btn btn-primary" id="dc-toggle">Cambiar estado</button>`
         );
         document.getElementById("dc-toggle").addEventListener("click", () => {
-          const snap = clone(state);
-          x.estado = nextCompStatus(x.estado);
-          saveState();
-          renderAll();
           closeDetail();
-          showToast(`${x.acreedor}: ahora ${x.estado}`, snap);
-          const rowNum = x.row || Number(String(x.id).replace("c", "")) + 6;
-          pushToSheets("toggleCompromiso", { row: rowNum, estado: x.estado });
+          openPayModal(x);
         });
       }
       return;
@@ -1925,6 +2041,218 @@
     );
   });
 
+  // Friendly Spanish error messages for AI calls
+  const friendlyAiError = (msg) => {
+    const s = String(msg || "");
+    if (s.includes("401") || s.includes("403")) return "API Key inválida o sin permisos. Revisala en Datos.";
+    if (s.includes("429")) return "Se alcanzó el límite gratuito temporal. Probá en 1 minuto.";
+    if (s.includes("Failed to fetch")) return "Sin conexión o el navegador bloqueó la petición.";
+    return s;
+  };
+
+  // Text AI Assistant (#modal-ai-cmd)
+  const modalAiCmd = document.getElementById("modal-ai-cmd");
+  const aiCmdInput = document.getElementById("aicmd-input");
+  const aiCmdPreview = document.getElementById("aicmd-preview");
+  const aiCmdPreviewText = document.getElementById("aicmd-preview-text");
+  const aiCmdRun = document.getElementById("aicmd-run");
+  let pendingAiAction = null;
+
+  const openAiCmdModal = () => {
+    pendingAiAction = null;
+    aiCmdInput.value = "";
+    aiCmdPreview.hidden = true;
+    aiCmdRun.disabled = false;
+    aiCmdRun.textContent = "Analizar pedido";
+    modalAiCmd.hidden = false;
+    setTimeout(() => aiCmdInput.focus(), 30);
+  };
+  const closeAiCmd = () => (modalAiCmd.hidden = true);
+
+  document.getElementById("btn-ai-cmd").addEventListener("click", openAiCmdModal);
+  document.getElementById("aicmd-close").addEventListener("click", closeAiCmd);
+  document.getElementById("aicmd-discard").addEventListener("click", () => {
+    pendingAiAction = null;
+    aiCmdPreview.hidden = true;
+  });
+  modalAiCmd.addEventListener("click", (e) => {
+    if (e.target === modalAiCmd) closeAiCmd();
+  });
+  modalAiCmd.querySelectorAll("[data-ai-ex]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      aiCmdInput.value = btn.dataset.aiEx;
+      aiCmdInput.focus();
+    });
+  });
+
+  document.getElementById("form-ai-cmd").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = aiCmdInput.value.trim();
+    if (!text) return;
+    const cfg = getAiCfg();
+    if (!cfg || !cfg.key) {
+      showToast("Configurá tu API Key en Datos → Lector de capturas");
+      return;
+    }
+
+    aiCmdRun.disabled = true;
+    aiCmdRun.textContent = "Analizando...";
+    aiCmdPreview.hidden = true;
+
+    const compBrief = state.compromisos
+      .slice(0, 35)
+      .map((c, idx) => `${idx}: ${c.acreedor} | ${c.concepto} | ${c.mes} | ${c.importe} | ${c.estado}`)
+      .join("\n");
+    const deudaBrief = state.deudas
+      .map((d, idx) => `${idx}: ${d.acreedor} | ${d.concepto} | ${d.saldo}`)
+      .join("\n");
+
+    const prompt =
+      `Sos un asistente financiero personal en Argentina. Traducí el pedido del usuario a UNA sola acción JSON válida (sin markdown):\n` +
+      `Acciones soportadas:\n` +
+      `1) {"action":"addMovimiento","resumen":"...","fecha":"YYYY-MM-DD","tipo":"Ingreso"|"Egreso"|"Reintegro","categoria":uno de [${state.catalogos.categorias.map((c) => `"${c}"`).join(", ")}],"subcategoria":"...","detalle":"...","cuenta":uno de [${state.catalogos.cuentas.map((c) => `"${c}"`).join(", ")}],"importe":123.45}\n` +
+      `2) {"action":"transferir","resumen":"...","origen":"nombre cuenta","destino":"nombre cuenta","importe":123.45}\n` +
+      `3) {"action":"updateCompromiso","resumen":"...","index":numero,"importe":123.45,"estado":"Pagado"|"Pendiente"|"Programado"|"Vencido"|"Por confirmar"}\n` +
+      `4) {"action":"updateDeuda","resumen":"...","index":numero,"saldo":123.45}\n\n` +
+      `Cuentas disponibles: ${state.cuentas.map((c) => `${c.nombre} (${c.saldo})`).join(", ")}\n` +
+      `Compromisos (index):\n${compBrief}\n` +
+      `Deudas (index):\n${deudaBrief}\n\n` +
+      `Fecha de referencia: 2026-12-19.\n` +
+      `Pedido: "${text}"`;
+
+    try {
+      let rawText = "";
+      if (cfg.provider === "anthropic") {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": cfg.key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
+          },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 350,
+            messages: [{ role: "user", content: prompt }],
+          }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        rawText = data.content?.map((c) => c.text || "").join("") || "";
+      } else {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
+
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("No se entendió el pedido, probá ser más específico.");
+      pendingAiAction = JSON.parse(match[0]);
+      aiCmdPreviewText.textContent = pendingAiAction.resumen || JSON.stringify(pendingAiAction);
+      aiCmdPreview.hidden = false;
+    } catch (err) {
+      showToast(friendlyAiError(err.message));
+    } finally {
+      aiCmdRun.disabled = false;
+      aiCmdRun.textContent = "Analizar pedido";
+    }
+  });
+
+  document.getElementById("aicmd-apply").addEventListener("click", async () => {
+    const a = pendingAiAction;
+    if (!a) return;
+    const snap = clone(state);
+
+    if (a.action === "addMovimiento") {
+      const entry = {
+        id: `ai${Date.now()}`,
+        fecha: a.fecha || "2026-12-19",
+        fechaDisplay: isoToDisplay(a.fecha || "2026-12-19"),
+        mes: isoToMes(a.fecha || "2026-12-19"),
+        tipo: a.tipo || "Egreso",
+        categoria: state.catalogos.categorias.includes(a.categoria) ? a.categoria : "Otros Gastos",
+        subcategoria: String(a.subcategoria || "Movimiento"),
+        detalle: String(a.detalle || ""),
+        cuenta: state.catalogos.cuentas.includes(a.cuenta) ? a.cuenta : "Por confirmar",
+        importe: Number(a.importe || 0),
+        estado: "Confirmado",
+        custom: true,
+      };
+      state.movimientos.push(entry);
+      saveState();
+      renderAll();
+      closeAiCmd();
+      showToast(`Registrado: ${entry.subcategoria}`, snap);
+      await pushToSheets("addMovimiento", { data: entry });
+    } else if (a.action === "transferir") {
+      const iOri = state.cuentas.findIndex((c) => c.nombre.toLowerCase() === String(a.origen || "").toLowerCase());
+      const iDes = state.cuentas.findIndex((c) => c.nombre.toLowerCase() === String(a.destino || "").toLowerCase());
+      const amt = Number(a.importe || 0);
+      if (iOri < 0 || iDes < 0 || iOri === iDes || amt <= 0 || amt > state.cuentas[iOri].saldo + 0.001) {
+        showToast("Transferencia inválida o saldo insuficiente");
+        return;
+      }
+      const src = state.cuentas[iOri];
+      const dst = state.cuentas[iDes];
+      src.saldo = Math.round((src.saldo - amt) * 100) / 100;
+      dst.saldo = Math.round((dst.saldo + amt) * 100) / 100;
+      const mov = {
+        id: `ait${Date.now()}`,
+        fecha: "2026-12-19",
+        fechaDisplay: "19/12/2026",
+        mes: "dic 2026",
+        tipo: "Transferencia",
+        categoria: "Transferencia propia",
+        subcategoria: "Entre cuentas",
+        detalle: `${src.nombre} → ${dst.nombre}`,
+        cuenta: `${src.nombre} → ${dst.nombre}`,
+        importe: amt,
+        estado: "Confirmado",
+        custom: true,
+      };
+      state.movimientos.push(mov);
+      saveState();
+      renderAll();
+      closeAiCmd();
+      showToast(`Transferidos ${fmtARS(amt)} a ${dst.nombre}`, snap);
+      await pushToSheets("transferir", { iOri, iDes, importe: amt, newSaldoOri: src.saldo, newSaldoDes: dst.saldo, mov });
+    } else if (a.action === "updateCompromiso") {
+      const item = state.compromisos[Number(a.index)];
+      if (!item) {
+        showToast("No se encontró ese compromiso");
+        return;
+      }
+      if (a.importe != null) item.importe = Number(a.importe);
+      if (a.estado) item.estado = a.estado;
+      saveState();
+      renderAll();
+      closeAiCmd();
+      showToast(`Actualizado: ${item.acreedor}`, snap);
+      const rowNum = item.row || Number(String(item.id).replace("c", "")) + 6;
+      await pushToSheets("updateCompromiso", { row: rowNum, importe: item.importe, estado: item.estado });
+    } else if (a.action === "updateDeuda") {
+      const d = state.deudas[Number(a.index)];
+      if (!d) {
+        showToast("No se encontró esa deuda");
+        return;
+      }
+      d.saldo = Number(a.saldo);
+      saveState();
+      renderAll();
+      closeAiCmd();
+      showToast(`Deuda actualizada: ${d.acreedor}`, snap);
+      await pushToSheets("updateDeuda", { row: d.row || Number(a.index) + 2, saldo: d.saldo });
+    }
+    pendingAiAction = null;
+  });
+
   // Google Sheets Sync (via Apps Script Web App) + Offline Queue + Auto-sync + Magic Link
   const getSyncCfg = () => {
     try {
@@ -1975,8 +2303,11 @@
       tokEl.value = cfg.token;
       if (lastEl && lastSyncTs > 0) {
         const dt = new Date(lastSyncTs);
-        lastEl.textContent = `Últ. sync ${dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`;
+        const txt = `Últ. sync ${dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`;
+        lastEl.textContent = txt;
         lastEl.hidden = false;
+        const datosLast = document.getElementById("sync-last-datos");
+        if (datosLast) datosLast.textContent = `(${txt})`;
       }
     } else {
       chip.textContent = "Solo local";

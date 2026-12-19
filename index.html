@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <div class="app-shell">
@@ -100,6 +100,10 @@
           <button class="btn btn-icon-pill" id="btn-privacy" title="Ocultar / mostrar montos">
             <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span class="hide-sm">Privacidad</span>
+          </button>
+          <button class="btn" id="btn-ai-cmd" title="Asistente rápido por texto con IA (ej: 'ajustá Da Vinci a 25.000')">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+            <span class="hide-sm">Asistente</span>
           </button>
           <button class="btn" id="btn-batch-mov" title="Subir 1 o más capturas de movimientos del día (excluye transferencias y evita duplicados)">
             <svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M8 8h8"/><path d="M8 16h5"/></svg>
@@ -295,7 +299,7 @@
                     <th>Acreedor</th>
                     <th>Concepto</th>
                     <th>Bloque</th>
-                    <th>Estado (clic)</th>
+                    <th>Estado</th>
                     <th class="num">Importe</th>
                     <th>Notas</th>
                   </tr>
@@ -397,7 +401,7 @@
               <h2>Sincronización PC ↔ Celular (Google Sheets)</h2>
               <span class="chip neutral" id="sync-status-chip">Solo local</span>
             </div>
-            <p class="muted-p">Conectá tu <strong>Google Apps Script</strong> (archivo <code>Code.gs</code>) para que PC y celular compartan en tiempo real tu <strong>Google Sheets v2</strong>. Las credenciales se guardan solo en este navegador.</p>
+            <p class="muted-p">Conectá tu <strong>Google Apps Script</strong> (archivo <code>Code.gs</code>) para que PC y celular compartan en tiempo real tu <strong>Google Sheets v2</strong>. <span id="sync-last-datos"></span></p>
             <div class="form-grid" style="margin-top:12px">
               <label>
                 <span>URL de la Web App (Apps Script)</span>
@@ -698,6 +702,79 @@
     </div>
   </div>
 
+  <!-- MODAL: Registrar pago / Cambiar estado de Compromiso (seguro, sin clic accidental) -->
+  <div class="modal-backdrop" id="modal-pay" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="pay-title">Registrar pago</h3>
+        <button class="btn-icon" id="pay-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="muted-p" id="pay-sub" style="margin-bottom:12px"></p>
+      <form id="form-pay" class="form-grid">
+        <label class="full">
+          <span>Nuevo estado</span>
+          <select id="pay-estado" class="input" required></select>
+        </label>
+        <div id="pay-extra-fields" class="full form-grid" style="gap:10px">
+          <label>
+            <span>Fecha de pago</span>
+            <input type="date" id="pay-fecha" class="input" required />
+          </label>
+          <label>
+            <span>Importe pagado (ARS)</span>
+            <input type="number" id="pay-importe" class="input" step="0.01" min="0.01" required />
+          </label>
+          <label class="full">
+            <span>Pagado con</span>
+            <select id="pay-cuenta" class="input" required></select>
+          </label>
+          <label class="check-row full">
+            <input type="checkbox" id="pay-create-mov" checked />
+            <span>Crear egreso automático en Movimientos</span>
+          </label>
+          <label class="check-row full">
+            <input type="checkbox" id="pay-deduct-bal" checked />
+            <span>Descontar del saldo de la cuenta elegida</span>
+          </label>
+        </div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="pay-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="pay-submit">Confirmar pago</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Asistente rápido por texto con IA -->
+  <div class="modal-backdrop" id="modal-ai-cmd" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Asistente rápido (IA)</h3>
+        <button class="btn-icon" id="aicmd-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="muted-p" style="margin-bottom:10px">Escribí en español normal lo que querés registrar o ajustar. <strong>Siempre vas a confirmar</strong> antes de guardar.</p>
+      <div class="ai-examples">
+        <button type="button" class="btn-pct" data-ai-ex="Pagué 8500 de verdulería con Lemon">Verdulería $8.500</button>
+        <button type="button" class="btn-pct" data-ai-ex="Ajustá el saldo de César a 20000">Ajustar César</button>
+        <button type="button" class="btn-pct" data-ai-ex="Pasá 50000 de Lemon a Personal Pay">Transferir $50k</button>
+      </div>
+      <form id="form-ai-cmd" style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
+        <textarea id="aicmd-input" class="input" rows="2" placeholder="Ej: Ajustá los intereses de Da Vinci de octubre a 8000" required></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="submit" class="btn btn-primary" id="aicmd-run">Analizar pedido</button>
+        </div>
+      </form>
+      <div id="aicmd-preview" class="aicmd-preview" hidden>
+        <div class="sim-title" style="margin-bottom:6px">Confirmá esta acción</div>
+        <div id="aicmd-preview-text" class="muted-p" style="color:var(--text)"></div>
+        <div class="modal-actions" style="margin-top:12px">
+          <button type="button" class="btn" id="aicmd-discard">Descartar</button>
+          <button type="button" class="btn btn-primary" id="aicmd-apply">Confirmar y aplicar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Ver más (detalles compactos) -->
   <div class="modal-backdrop" id="modal-detail" hidden>
     <div class="modal modal-sm">
@@ -737,7 +814,7 @@
   <div class="chart-tooltip" id="chart-tooltip" hidden></div>
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="data.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="data.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
