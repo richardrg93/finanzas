@@ -891,6 +891,7 @@
       { label: "Ir a Análisis", tag: "Vista", run: () => switchView("analisis") },
       { label: "Ir a Datos y Respaldos", tag: "Vista", run: () => switchView("datos") },
       { label: "+ Nuevo movimiento", tag: "Acción", run: () => openModal() },
+      { label: "Movimientos del día (capturas múltiples)", tag: "IA", run: () => openBatchModal() },
       { label: "⇄ Transferir entre cuentas", tag: "Acción", run: () => openTransferModal() },
       { label: "Alternar modo privacidad", tag: "Acción", run: () => document.getElementById("btn-privacy").click() },
       { label: "Alternar tema claro / oscuro", tag: "Acción", run: () => document.getElementById("btn-theme").click() },
@@ -1067,6 +1068,259 @@
     renderBitcoin();
     showToast(`Saldo BTC ${mes} guardado`, snap);
     pushToSheets("saveBitcoin", { data: entry });
+  });
+
+  // Batch "Movimientos del día" modal (multiple screenshots, excludes transfers, detects duplicates)
+  const modalBatch = document.getElementById("modal-batch");
+  const batchDropzone = document.getElementById("batch-dropzone");
+  const batchFileInput = document.getElementById("batch-file-input");
+  const batchStatus = document.getElementById("batch-status");
+  const batchResults = document.getElementById("batch-results");
+  const batchSummary = document.getElementById("batch-summary");
+  const batchTbody = document.getElementById("batch-tbody");
+  const btnBatchImport = document.getElementById("btn-batch-import");
+  let batchItems = [];
+
+  const openBatchModal = () => {
+    batchItems = [];
+    batchStatus.hidden = true;
+    batchResults.hidden = true;
+    batchFileInput.value = "";
+    btnBatchImport.disabled = true;
+    btnBatchImport.textContent = "Importar seleccionados (0)";
+    modalBatch.hidden = false;
+  };
+  const closeBatch = () => (modalBatch.hidden = true);
+
+  document.getElementById("btn-batch-mov").addEventListener("click", openBatchModal);
+  document.getElementById("batch-close").addEventListener("click", closeBatch);
+  document.getElementById("batch-cancel").addEventListener("click", closeBatch);
+  modalBatch.addEventListener("click", (e) => {
+    if (e.target === modalBatch) closeBatch();
+  });
+
+  const normalizeKey = (s) =>
+    String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+
+  const isDuplicateMov = (item, existingList) => {
+    const amt = Math.round(Number(item.importe || 0) * 100);
+    const subKey = normalizeKey(item.subcategoria + " " + (item.detalle || ""));
+    return existingList.some((ex) => {
+      if (ex.tipo === "Transferencia") return false;
+      const exAmt = Math.round(Number(ex.importe || 0) * 100);
+      if (exAmt !== amt) return false;
+      if (ex.fecha === item.fecha) return true;
+      const exKey = normalizeKey(ex.subcategoria + " " + (ex.detalle || ""));
+      if (subKey && exKey && (subKey.includes(exKey) || exKey.includes(subKey))) return true;
+      return false;
+    });
+  };
+
+  const buildBatchPrompt = () =>
+    `Analizá estas capturas de "últimos movimientos" de billeteras/bancos de Argentina (puede haber una o varias imágenes superpuestas). ` +
+    `Extraé TODOS los movimientos reales visibles: gastos/compras, rendimientos, reintegros/devoluciones e ingresos.\n` +
+    `REGLAS OBLIGATORIAS:\n` +
+    `1. EXCLUÍ COMPLETAMENTE todas las transferencias (enviadas o recibidas, propias o a terceros). NO las incluyas en el JSON.\n` +
+    `2. Si un mismo movimiento aparece repetido en dos capturas, incluilo UNA sola vez.\n` +
+    `3. Ignorá pagos rechazados o cancelados.\n` +
+    `4. Si no se ve el año, usá 2026.\n` +
+    `Respondé ÚNICAMENTE con un array JSON válido (sin markdown ni texto extra) con objetos de esta forma:\n` +
+    `[{"fecha":"YYYY-MM-DD","hora":"HH:MM o null","tipo":"Ingreso"|"Egreso"|"Reintegro","categoria":uno de [${state.catalogos.categorias.map((c) => `"${c}"`).join(", ")}],"subcategoria":"comercio/rubro corto","detalle":"descripción breve con hora si se ve","cuenta":uno de [${state.catalogos.cuentas.map((c) => `"${c}"`).join(", ")}],"importe":1234.56}]`;
+
+  const updateBatchBtnCount = () => {
+    const count = batchItems.filter((it) => it.selected).length;
+    btnBatchImport.disabled = count === 0;
+    btnBatchImport.textContent = `Importar seleccionados (${count})`;
+  };
+
+  const renderBatchTable = () => {
+    const totalNuevos = batchItems.filter((it) => !it.dup).length;
+    const totalDups = batchItems.filter((it) => it.dup).length;
+    batchSummary.innerHTML = `
+      <span>Detectados: <strong>${batchItems.length}</strong> (sin transferencias)</span>
+      <span>Nuevos: <strong class="pos">${totalNuevos}</strong></span>
+      <span>Duplicados omitidos: <strong class="neg">${totalDups}</strong></span>
+    `;
+    batchTbody.innerHTML = batchItems
+      .map(
+        (it, i) => `<tr class="${it.dup ? "dup-row" : ""}">
+          <td><input type="checkbox" data-batch-chk="${i}" ${it.selected ? "checked" : ""} /></td>
+          <td><span class="pill ${it.dup ? "warn" : "ok"}">${it.dup ? "Duplicado" : "Nuevo"}</span></td>
+          <td>${escapeHtml(isoToDisplay(it.fecha))}</td>
+          <td><span class="pill ${it.tipo === "Egreso" ? "info" : "ok"}">${escapeHtml(it.tipo)}</span></td>
+          <td><strong>${escapeHtml(it.subcategoria)}</strong><div class="kv-note">${escapeHtml(it.detalle || "")}</div></td>
+          <td>${escapeHtml(it.cuenta)}</td>
+          <td class="num money">${fmtARS(it.importe)}</td>
+        </tr>`
+      )
+      .join("");
+    batchTbody.querySelectorAll("[data-batch-chk]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        batchItems[Number(chk.dataset.batchChk)].selected = chk.checked;
+        updateBatchBtnCount();
+      });
+    });
+    batchResults.hidden = false;
+    updateBatchBtnCount();
+  };
+
+  const readFileAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(new Error("Error leyendo imagen"));
+      r.readAsDataURL(file);
+    });
+
+  const analyzeBatchFiles = async (files) => {
+    const cfg = getAiCfg();
+    if (!cfg || !cfg.key) {
+      showToast("Configurá tu API Key en Datos → Lector de capturas");
+      return;
+    }
+    const imgs = [...files].filter((f) => f.type.startsWith("image/"));
+    if (!imgs.length) return;
+
+    batchStatus.hidden = false;
+    batchResults.hidden = true;
+    batchStatus.textContent = `Analizando ${imgs.length} captura(s) con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
+
+    try {
+      const encoded = await Promise.all(
+        imgs.map(async (f) => {
+          const dataUrl = await readFileAsDataUrl(f);
+          return { mimeType: f.type || "image/jpeg", base64: dataUrl.split(",")[1] };
+        })
+      );
+
+      let rawText = "";
+      if (cfg.provider === "anthropic") {
+        const content = [
+          ...encoded.map((im) => ({
+            type: "image",
+            source: { type: "base64", media_type: im.mimeType, data: im.base64 },
+          })),
+          { type: "text", text: buildBatchPrompt() },
+        ];
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": cfg.key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
+          },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 1800,
+            messages: [{ role: "user", content }],
+          }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        rawText = data.content?.map((c) => c.text || "").join("") || "";
+      } else {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const parts = [
+          { text: buildBatchPrompt() },
+          ...encoded.map((im) => ({ inline_data: { mime_type: im.mimeType, data: im.base64 } })),
+        ];
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts }] }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
+
+      const match = rawText.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error("La IA no devolvió una lista válida");
+      const arr = JSON.parse(match[0]);
+
+      // Filter out any transfers just in case + deduplicate against existing & inside batch
+      const seenBatch = [];
+      batchItems = [];
+      for (const raw of arr) {
+        if (!raw || raw.importe == null || Number(raw.importe) <= 0) continue;
+        if (String(raw.tipo || "").toLowerCase().includes("transfer")) continue;
+        const item = {
+          fecha: raw.fecha || "2026-12-19",
+          tipo: ["Ingreso", "Egreso", "Reintegro"].includes(raw.tipo) ? raw.tipo : "Egreso",
+          categoria: state.catalogos.categorias.includes(raw.categoria) ? raw.categoria : "Otros Gastos",
+          subcategoria: String(raw.subcategoria || "Movimiento").trim(),
+          detalle:
+            raw.hora && !String(raw.detalle || "").includes(raw.hora)
+              ? `${String(raw.detalle || "").trim()} (${raw.hora})`.trim()
+              : String(raw.detalle || "").trim(),
+          cuenta: state.catalogos.cuentas.includes(raw.cuenta) ? raw.cuenta : "Por confirmar",
+          importe: Math.round(Number(raw.importe) * 100) / 100,
+        };
+        const dupInBatch = isDuplicateMov(item, seenBatch);
+        if (dupInBatch) continue;
+        seenBatch.push(item);
+        const dupInHistory = isDuplicateMov(item, state.movimientos);
+        batchItems.push({ ...item, dup: dupInHistory, selected: !dupInHistory });
+      }
+
+      if (!batchItems.length) {
+        batchStatus.textContent = "No se detectaron movimientos nuevos (se excluyeron transferencias).";
+        return;
+      }
+      batchStatus.textContent = `Listo · revisá antes de importar (${imgs.length} captura/s leídas).`;
+      renderBatchTable();
+    } catch (err) {
+      batchStatus.textContent = `Error: ${err.message}`;
+      showToast("No se pudieron leer las capturas");
+    }
+  };
+
+  batchDropzone.addEventListener("click", () => batchFileInput.click());
+  batchFileInput.addEventListener("change", (e) => {
+    if (e.target.files?.length) analyzeBatchFiles(e.target.files);
+  });
+  batchDropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    batchDropzone.classList.add("drag");
+  });
+  batchDropzone.addEventListener("dragleave", () => batchDropzone.classList.remove("drag"));
+  batchDropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    batchDropzone.classList.remove("drag");
+    if (e.dataTransfer?.files?.length) analyzeBatchFiles(e.dataTransfer.files);
+  });
+
+  btnBatchImport.addEventListener("click", async () => {
+    const chosen = batchItems.filter((it) => it.selected);
+    if (!chosen.length) return;
+    const snap = clone(state);
+    const created = chosen.map((it, i) => ({
+      id: `b${Date.now()}_${i}`,
+      fecha: it.fecha,
+      fechaDisplay: isoToDisplay(it.fecha),
+      mes: isoToMes(it.fecha),
+      tipo: it.tipo,
+      categoria: it.categoria,
+      subcategoria: it.subcategoria,
+      detalle: it.detalle,
+      cuenta: it.cuenta,
+      importe: it.importe,
+      estado: "Confirmado",
+      custom: true,
+    }));
+    state.movimientos.push(...created);
+    saveState();
+    closeBatch();
+    renderAll();
+    showToast(`Importados ${created.length} movimiento(s)`, snap);
+    for (const entry of created) {
+      await pushToSheets("addMovimiento", { data: entry });
+    }
   });
 
   // Transfer modal
