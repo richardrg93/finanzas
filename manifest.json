@@ -4,8 +4,8 @@
   "description": "Control financiero personal conciliado en ARS con sincronización a Google Sheets",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
+  "background_color": "#153B64",
+  "theme_color": "#153B64",
   "lang": "es-AR",
   "icons": [
     {

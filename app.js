@@ -24,8 +24,8 @@
   };
 
   const DONUT_PALETTE = [
-    "#ef4444", "#f59e0b", "#4f46e5", "#0ea5e9", "#10b981",
-    "#8b5cf6", "#ec4899", "#14b8a6", "#64748b", "#f97316",
+    "#153B64", "#2496A7", "#2DB3A3", "#446075", "#1E8276",
+    "#2B6CB0", "#38B2AC", "#5A7D95", "#0F766E", "#64748B",
   ];
 
   const MONTH_ORDER = [
@@ -345,7 +345,7 @@
       const dots = ds
         .map((p, i) => {
           const tip = `<strong>${p.label}/2026</strong><br>Acum.: ${fmtARS(p.total)}<br>Día: ${p.delta >= 0 ? "+" : ""}${fmtARS(p.delta)}`;
-          return `<circle class="chart-dot" cx="${xOf(i).toFixed(1)}" cy="${yOf(p.total).toFixed(1)}" r="4" fill="#4f46e5" stroke="#fff" stroke-width="1.5" data-tip="${tip.replace(/"/g, "&quot;")}" />`;
+          return `<circle class="chart-dot" cx="${xOf(i).toFixed(1)}" cy="${yOf(p.total).toFixed(1)}" r="4" fill="#2496A7" stroke="#fff" stroke-width="1.5" data-tip="${tip.replace(/"/g, "&quot;")}" />`;
         })
         .join("");
       const xLabels = ds
@@ -356,9 +356,9 @@
         })
         .join("");
       evoBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
-        <defs><linearGradient id="evoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4f46e5" stop-opacity="0.28"/><stop offset="100%" stop-color="#4f46e5" stop-opacity="0.02"/></linearGradient></defs>
+        <defs><linearGradient id="evoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2DB3A3" stop-opacity="0.30"/><stop offset="100%" stop-color="#2DB3A3" stop-opacity="0.02"/></linearGradient></defs>
         <polygon points="${areaPts}" fill="url(#evoGrad)" />
-        <polyline points="${pts}" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        <polyline points="${pts}" fill="none" stroke="#2496A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
         ${dots}${xLabels}
       </svg>`;
       bindTooltips(evoBox);
@@ -399,8 +399,8 @@
         const diff = p.ing - p.comp;
         const tip = `<strong>${p.mes}</strong><br>Entrada: ${fmtARS(p.ing)}<br>Compromisos: ${fmtARS(p.comp)}<br>Saldo: ${fmtARS(diff)}`;
         return `
-          <rect class="chart-bar" x="${cx - bw - 3}" y="${padT + chartH - hIng}" width="${bw}" height="${hIng}" rx="6" fill="#10b981" data-tip="${tip.replace(/"/g, "&quot;")}"/>
-          <rect class="chart-bar" x="${cx + 3}" y="${padT + chartH - hComp}" width="${bw}" height="${hComp}" rx="6" fill="#4f46e5" data-tip="${tip.replace(/"/g, "&quot;")}"/>
+          <rect class="chart-bar" x="${cx - bw - 3}" y="${padT + chartH - hIng}" width="${bw}" height="${hIng}" rx="6" fill="#2DB3A3" data-tip="${tip.replace(/"/g, "&quot;")}"/>
+          <rect class="chart-bar" x="${cx + 3}" y="${padT + chartH - hComp}" width="${bw}" height="${hComp}" rx="6" fill="#153B64" data-tip="${tip.replace(/"/g, "&quot;")}"/>
           <text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor" opacity="0.75">${p.mes}</text>
         `;
       })
@@ -410,8 +410,8 @@
     proyBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
       <line x1="${padL}" y1="${padT + chartH}" x2="${W - padL}" y2="${padT + chartH}" stroke="currentColor" opacity="0.14" />
       ${barsSvg}
-      <rect x="14" y="4" width="10" height="10" rx="2" fill="#10b981"/><text x="28" y="13" font-size="11" fill="currentColor" opacity="0.8">Disponible / Sueldo sim.</text>
-      <rect x="186" y="4" width="10" height="10" rx="2" fill="#4f46e5"/><text x="200" y="13" font-size="11" fill="currentColor" opacity="0.8">Compromisos</text>
+      <rect x="14" y="4" width="10" height="10" rx="2" fill="#2DB3A3"/><text x="28" y="13" font-size="11" fill="currentColor" opacity="0.8">Disponible / Sueldo sim.</text>
+      <rect x="186" y="4" width="10" height="10" rx="2" fill="#153B64"/><text x="200" y="13" font-size="11" fill="currentColor" opacity="0.8">Compromisos</text>
     </svg>`;
     bindTooltips(proyBox);
 
@@ -615,17 +615,14 @@
     if (movCards) {
       movCards.innerHTML = list
         .map(
-          (m) => `<div class="m-card">
+          (m) => `<div class="m-card" data-more-mov="${escapeHtml(m.id)}">
             <div class="m-card-top">
               <span class="m-card-title">${escapeHtml(m.subcategoria)}</span>
               <span class="m-card-amt money ${m.tipo === "Egreso" ? "" : "pos"}">${fmtARS(m.importe)}</span>
             </div>
             <div class="m-card-bot">
               <span class="m-card-meta">${escapeHtml(m.fechaDisplay)} · ${escapeHtml(m.cuenta)}</span>
-              <div class="m-card-actions">
-                <span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>
-                <button class="btn-more" data-more-mov="${escapeHtml(m.id)}">Ver más</button>
-              </div>
+              <span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>
             </div>
           </div>`
         )
@@ -681,17 +678,14 @@
     if (compCards) {
       compCards.innerHTML = list
         .map(
-          (x) => `<div class="m-card">
+          (x) => `<div class="m-card" data-more-comp="${escapeHtml(x.id)}">
             <div class="m-card-top">
               <span class="m-card-title">${escapeHtml(x.acreedor)}</span>
               <span class="m-card-amt money">${fmtARS(x.importe)}</span>
             </div>
             <div class="m-card-bot">
               <span class="m-card-meta">${escapeHtml(x.mes)} · ${escapeHtml(x.concepto)}</span>
-              <div class="m-card-actions">
-                <button class="pill clickable ${statusPillClass(x.estado)}" data-toggle-comp="${escapeHtml(x.id)}">${escapeHtml(x.estado)}</button>
-                <button class="btn-more" data-more-comp="${escapeHtml(x.id)}">Ver más</button>
-              </div>
+              <button class="pill clickable ${statusPillClass(x.estado)}" data-toggle-comp="${escapeHtml(x.id)}">${escapeHtml(x.estado)}</button>
             </div>
           </div>`
         )
@@ -734,17 +728,14 @@
       deuCards.innerHTML = state.deudas
         .map((d, idx) => {
           const pct = c.totalDeudas ? (d.saldo / c.totalDeudas) * 100 : 0;
-          return `<div class="m-card">
+          return `<div class="m-card" data-more-deuda="${idx}">
             <div class="m-card-top">
               <span class="m-card-title">${escapeHtml(d.acreedor)}</span>
               <span class="m-card-amt money">${fmtARS(d.saldo)}</span>
             </div>
             <div class="m-card-bot">
               <span class="m-card-meta">${escapeHtml(d.concepto)} · ${fmtPct(pct)}</span>
-              <div class="m-card-actions">
-                <span class="pill ${statusPillClass(d.estado)}">${escapeHtml(d.estado)}</span>
-                <button class="btn-more" data-more-deuda="${idx}">Ver más</button>
-              </div>
+              <span class="pill ${statusPillClass(d.estado)}">${escapeHtml(d.estado)}</span>
             </div>
           </div>`;
         })
@@ -1045,6 +1036,7 @@
 
     const toggleComp = e.target.closest("[data-toggle-comp]");
     if (toggleComp) {
+      e.stopPropagation();
       const item = state.compromisos.find((x) => x.id === toggleComp.dataset.toggleComp);
       if (item) {
         const snap = clone(state);
