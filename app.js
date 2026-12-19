@@ -3050,7 +3050,7 @@
             messages: [{ role: "user", content: prompt }],
           }),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
@@ -3060,7 +3060,7 @@
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
         const data = await res.json();
         rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       }
@@ -3071,7 +3071,9 @@
       aiCmdPreviewText.textContent = pendingAiAction.resumen || JSON.stringify(pendingAiAction);
       aiCmdPreview.hidden = false;
     } catch (err) {
-      showToast(friendlyAiError(err.message));
+      const msg = err.message || "No se pudo analizar el pedido.";
+      setFieldError(aiCmdInput, msg);
+      showToast(msg);
     } finally {
       aiCmdRun.disabled = false;
       aiCmdRun.textContent = "Analizar pedido";
@@ -3096,6 +3098,7 @@
         cuenta: state.catalogos.cuentas.includes(a.cuenta) ? a.cuenta : "Por confirmar",
         importe: Number(a.importe || 0),
         estado: "Confirmado",
+        createdAt: new Date().toISOString(),
         custom: true,
       };
       state.movimientos.push(entry);
@@ -3147,6 +3150,7 @@
         cuenta: `${src.nombre} → ${dst.nombre}`,
         importe: amt,
         estado: "Confirmado",
+        createdAt: new Date().toISOString(),
         custom: true,
       };
       state.movimientos.push(mov);
