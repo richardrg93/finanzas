@@ -372,12 +372,11 @@
           return `<circle class="chart-dot" cx="${xOf(i).toFixed(1)}" cy="${yOf(p.total).toFixed(1)}" r="4" fill="#2496A7" stroke="#fff" stroke-width="1.5" data-tip="${tip.replace(/"/g, "&quot;")}" />`;
         })
         .join("");
+      const tickStep = Math.max(Math.ceil(ds.length / 5), 2);
       const xLabels = ds
-        .filter((_, i) => i === 0 || i === ds.length - 1 || i % Math.ceil(ds.length / 5) === 0)
-        .map((p) => {
-          const i = ds.indexOf(p);
-          return `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.6">${p.label}</text>`;
-        })
+        .map((p, i) => ({ p, i }))
+        .filter(({ i }) => i === 0 || i === ds.length - 1 || (i % tickStep === 0 && ds.length - 1 - i >= 2))
+        .map(({ p, i }) => `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.6">${p.label}</text>`)
         .join("");
       evoBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
         <polygon points="${areaPts}" fill="rgba(45, 179, 163, 0.14)" />
@@ -527,9 +526,12 @@
       )
       .join("");
 
-    // Alertas
-    document.getElementById("chip-alertas").textContent = `${state.alertas.length} activas`;
-    document.getElementById("alertas-list").innerHTML = state.alertas.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
+    // Alertas (ocultar tarjeta si no hay alertas activas)
+    const alertCard = document.querySelector(".alert-banner-card");
+    const alertas = state.alertas || [];
+    if (alertCard) alertCard.hidden = alertas.length === 0;
+    document.getElementById("chip-alertas").textContent = `${alertas.length} activas`;
+    document.getElementById("alertas-list").innerHTML = alertas.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
 
     // Bitcoin (separado del balance ARS)
     renderBitcoin();

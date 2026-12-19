@@ -1222,6 +1222,8 @@ body.dark .btc-chip { color: #fbbf24; }
   font-size: 13px;
   color: var(--text-2);
 }
+.ai-drop-content[hidden],
+.ai-preview[hidden] { display: none !important; }
 .ai-preview {
   display: flex;
   align-items: center;
