@@ -2242,31 +2242,86 @@
     new Promise((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => resolve(String(r.result));
-      r.onerror = () => reject(new Error("Error leyendo imagen"));
+      r.onerror = () => reject(new Error("No se pudo leer el archivo de imagen."));
       r.readAsDataURL(file);
     });
+
+  // Redimensiona y comprime capturas pesadas a JPEG (máx. 1600px) para evitar errores de tamaño / 413
+  const compressImageToDataUrl = async (file, maxSide = 1600, quality = 0.82) => {
+    const type = (file.type || "").toLowerCase();
+    if (!type.startsWith("image/")) {
+      throw new Error(`Formato no soportado (${file.name || "archivo"}). Subí una imagen PNG, JPG o WebP.`);
+    }
+    if (type.includes("heic") || type.includes("heif")) {
+      throw new Error("Formato HEIC no soportado por el navegador. Convertila o sacá una captura JPG/PNG.");
+    }
+    const rawUrl = await readFileAsDataUrl(file);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxSide / Math.max(w, h, 1));
+        const cw = Math.max(1, Math.round(w * scale));
+        const ch = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        const compressed = canvas.toDataURL("image/jpeg", quality);
+        resolve({ dataUrl: compressed, mimeType: "image/jpeg", base64: compressed.split(",")[1] });
+      };
+      img.onerror = () => {
+        resolve({ dataUrl: rawUrl, mimeType: file.type || "image/jpeg", base64: rawUrl.split(",")[1] });
+      };
+      img.src = rawUrl;
+    });
+  };
+
+  // Extrae el error real de la API de Gemini o Claude y lo traduce a español claro
+  const formatAiHttpError = async (res, provider) => {
+    let detail = "";
+    try {
+      const body = await res.json();
+      detail = body?.error?.message || body?.message || "";
+    } catch (_) {
+      try { detail = (await res.text()).slice(0, 180); } catch (__) {}
+    }
+    const name = provider === "anthropic" ? "Claude" : "Gemini";
+    if (res.status === 413) return `Imagen demasiado pesada para ${name} (HTTP 413). Probá con menos capturas juntas.`;
+    if (res.status === 401 || res.status === 403) return `API Key de ${name} inválida o sin permisos (HTTP ${res.status}).${detail ? ` ${detail}` : ""}`;
+    if (res.status === 404) return `El modelo de ${name} no está disponible (HTTP 404).${detail ? ` ${detail}` : ""}`;
+    if (res.status === 429) return `Se alcanzó el límite de consultas/cuota de ${name} (HTTP 429). Esperá unos minutos.${detail ? ` ${detail}` : ""}`;
+    if (res.status === 400) return `Solicitud o imagen inválida para ${name} (HTTP 400).${detail ? ` ${detail}` : ""}`;
+    return `Error de ${name} (HTTP ${res.status}).${detail ? ` ${detail}` : ""}`;
+  };
 
   const analyzeBatchFiles = async (files) => {
     const cfg = getAiCfg();
     if (!cfg || !cfg.key) {
+      batchStatus.hidden = false;
+      batchStatus.textContent = "Configurá tu API Key en Datos → Lector de capturas con IA.";
       showToast("Configurá tu API Key en Datos → Lector de capturas");
       return;
     }
-    const imgs = [...files].filter((f) => f.type.startsWith("image/"));
-    if (!imgs.length) return;
+    const imgs = [...files].filter((f) => (f.type || "").startsWith("image/"));
+    if (!imgs.length) {
+      batchStatus.hidden = false;
+      batchStatus.textContent = "El archivo seleccionado no es una imagen válida (usá PNG, JPG o WebP).";
+      showToast("Subí una imagen válida");
+      return;
+    }
 
     batchStatus.hidden = false;
     batchResults.hidden = true;
     if (batchEmptyGuide) batchEmptyGuide.hidden = false;
-    batchStatus.textContent = `Analizando ${imgs.length} captura(s) con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
+    batchStatus.textContent = `Comprimiendo y analizando ${imgs.length} captura(s) con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
 
     try {
-      const encoded = await Promise.all(
-        imgs.map(async (f) => {
-          const dataUrl = await readFileAsDataUrl(f);
-          return { mimeType: f.type || "image/jpeg", base64: dataUrl.split(",")[1] };
-        })
-      );
+      const encoded = await Promise.all(imgs.map((f) => compressImageToDataUrl(f)));
 
       let rawText = "";
       if (cfg.provider === "anthropic") {
@@ -2291,7 +2346,7 @@
             messages: [{ role: "user", content }],
           }),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
@@ -2305,7 +2360,7 @@
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ contents: [{ parts }] }),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
         const data = await res.json();
         rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       }
@@ -2346,8 +2401,8 @@
       batchStatus.textContent = `Listo · revisá antes de importar (${imgs.length} captura/s leídas).`;
       renderBatchTable();
     } catch (err) {
-      batchStatus.textContent = `Error: ${err.message}`;
-      showToast("No se pudieron leer las capturas");
+      batchStatus.textContent = err.message || "Error leyendo las capturas.";
+      showToast(err.message || "No se pudieron leer las capturas");
     }
   };
 
@@ -2385,12 +2440,33 @@
       custom: true,
     }));
     state.movimientos.push(...created);
+
+    // Actualizar saldos de las cuentas afectadas (Egreso resta, Ingreso/Reintegro suma)
+    const touchedAccounts = new Set();
+    created.forEach((en) => {
+      if (en.tipo === "Transferencia") return;
+      const idx = state.cuentas.findIndex((c) => c.nombre === en.cuenta);
+      if (idx >= 0) {
+        const delta = en.tipo === "Egreso" ? -Number(en.importe || 0) : Number(en.importe || 0);
+        state.cuentas[idx].saldo = Math.round((Number(state.cuentas[idx].saldo || 0) + delta) * 100) / 100;
+        touchedAccounts.add(idx);
+      }
+    });
+
     saveState();
     closeBatch();
     renderAll();
-    showToast(`Importados ${created.length} movimiento(s)`, snap);
+    showToast(
+      touchedAccounts.size
+        ? `Importados ${created.length} movimiento(s) · saldos actualizados`
+        : `Importados ${created.length} movimiento(s)`,
+      snap
+    );
     for (const entry of created) {
       await pushToSheets("addMovimiento", { data: entry });
+    }
+    for (const idx of touchedAccounts) {
+      await pushToSheets("updateCuenta", { index: idx, saldo: state.cuentas[idx].saldo });
     }
   });
 
@@ -2600,65 +2676,61 @@
       showToast("Configurá tu API Key en Datos → Lector de capturas");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = String(reader.result);
-      const base64 = dataUrl.split(",")[1];
-      const mimeType = file.type || "image/jpeg";
+    aiDropContent.hidden = true;
+    aiPreview.hidden = false;
+    aiPreviewStatus.textContent = `Comprimiendo y analizando con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
 
-      aiDropContent.hidden = true;
-      aiPreview.hidden = false;
+    try {
+      const { dataUrl, mimeType, base64 } = await compressImageToDataUrl(file);
       aiPreviewImg.src = dataUrl;
-      aiPreviewStatus.textContent = `Analizando con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
 
-      try {
-        let rawText = "";
-        if (cfg.provider === "anthropic") {
-          const res = await fetch("https://api.anthropic.com/v1/messages", {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "x-api-key": cfg.key,
-              "anthropic-version": "2023-06-01",
-              "anthropic-dangerous-direct-browser-access": "true",
-            },
-            body: JSON.stringify({
-              model: "claude-sonnet-4-20250514",
-              max_tokens: 400,
-              messages: [
-                {
-                  role: "user",
-                  content: [
-                    { type: "image", source: { type: "base64", media_type: mimeType, data: base64 } },
-                    { type: "text", text: buildReceiptPrompt() },
-                  ],
-                },
-              ],
-            }),
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          rawText = data.content?.map((c) => c.text || "").join("") || "";
-        } else {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    { text: buildReceiptPrompt() },
-                    { inline_data: { mime_type: mimeType, data: base64 } },
-                  ],
-                },
-              ],
-            }),
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        }
+      let rawText = "";
+      if (cfg.provider === "anthropic") {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": cfg.key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
+          },
+          body: JSON.stringify({
+            model: "claude-sonnet-4-20250514",
+            max_tokens: 400,
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "image", source: { type: "base64", media_type: mimeType, data: base64 } },
+                  { type: "text", text: buildReceiptPrompt() },
+                ],
+              },
+            ],
+          }),
+        });
+        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
+        const data = await res.json();
+        rawText = data.content?.map((c) => c.text || "").join("") || "";
+      } else {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { text: buildReceiptPrompt() },
+                  { inline_data: { mime_type: mimeType, data: base64 } },
+                ],
+              },
+            ],
+          }),
+        });
+        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
+        const data = await res.json();
+        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
 
         const match = rawText.match(/\{[\s\S]*\}/);
         if (!match) throw new Error("Sin JSON válido en la respuesta");
@@ -2691,11 +2763,9 @@
         aiPreviewStatus.textContent = "Listo · revisá los datos y guardá";
         showToast("Comprobante leído con IA");
       } catch (err) {
-        aiPreviewStatus.textContent = `Error: ${err.message}`;
-        showToast("No se pudo leer la captura");
+        aiPreviewStatus.textContent = err.message || "Error al leer la imagen.";
+        showToast(err.message || "No se pudo leer la captura");
       }
-    };
-    reader.readAsDataURL(file);
   };
 
   aiDropzone.addEventListener("click", () => aiFileInput.click());
@@ -3016,11 +3086,30 @@
         custom: true,
       };
       state.movimientos.push(entry);
+      // Actualizar saldo de cuenta automáticamente desde Asistente IA
+      let aiCtIdx = -1;
+      let aiCtSaldo = 0;
+      if (entry.tipo !== "Transferencia" && entry.importe > 0) {
+        aiCtIdx = state.cuentas.findIndex((c) => c.nombre === entry.cuenta);
+        if (aiCtIdx >= 0) {
+          const delta = entry.tipo === "Egreso" ? -entry.importe : entry.importe;
+          state.cuentas[aiCtIdx].saldo = Math.round((Number(state.cuentas[aiCtIdx].saldo || 0) + delta) * 100) / 100;
+          aiCtSaldo = state.cuentas[aiCtIdx].saldo;
+        }
+      }
       saveState();
       renderAll();
       closeAiCmd();
-      showToast(`Registrado: ${entry.subcategoria}`, snap);
+      showToast(
+        aiCtIdx >= 0
+          ? `Registrado: ${entry.subcategoria} · ${entry.cuenta}: ${fmtARS(aiCtSaldo)}`
+          : `Registrado: ${entry.subcategoria}`,
+        snap
+      );
       await pushToSheets("addMovimiento", { data: entry });
+      if (aiCtIdx >= 0) {
+        await pushToSheets("updateCuenta", { index: aiCtIdx, saldo: aiCtSaldo });
+      }
     } else if (a.action === "transferir") {
       const iOri = state.cuentas.findIndex((c) => c.nombre.toLowerCase() === String(a.origen || "").toLowerCase());
       const iDes = state.cuentas.findIndex((c) => c.nombre.toLowerCase() === String(a.destino || "").toLowerCase());
