@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="styles.css?v=39" />
 </head>
 <body>
   <div class="app-shell">
@@ -60,11 +60,6 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="corte-pill">Corte conciliado · <strong id="corte-date">19/12/2026</strong></div>
-        <a class="sheet-link" id="sheet-link" href="#" target="_blank" rel="noopener">
-          <svg class="ico-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-          Google Sheets v2
-        </a>
         <div class="sidebar-toggles">
           <button class="btn-ghost-dark" id="btn-theme" title="Cambiar tema">
             <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -96,17 +91,10 @@
           </button>
           <div>
             <h1 id="page-title">Dashboard</h1>
-            <p class="page-sub" id="page-sub">Resumen financiero conciliado en pesos argentinos (ARS)</p>
-            <div class="sync-mobile-sub" id="sync-last-mobile" hidden></div>
+            <p class="page-sub" id="page-sub">Resumen financiero personal en pesos argentinos (ARS)</p>
           </div>
         </div>
         <div class="topbar-actions">
-          <span class="sync-meta hide-sm" id="sync-last-label" hidden></span>
-          <span class="chip warn" id="sync-queue-badge" hidden>0 pend.</span>
-          <button class="btn btn-icon-pill" id="btn-sync-now" title="Sincronizar con Google Sheets" hidden>
-            <svg class="ico-sm" id="ico-sync" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            <span class="hide-sm" id="sync-btn-label">Sincronizar</span>
-          </button>
           <button class="btn btn-icon-pill" id="btn-privacy" title="Ocultar / mostrar todos los montos">
             <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             <span class="hide-sm">Privacidad</span>
@@ -407,7 +395,6 @@
                   <input type="file" id="input-import-json" accept="application/json" hidden />
                 </label>
                 <button class="btn" id="btn-export-csv"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Movimientos CSV</span></button>
-                <button class="btn btn-danger" id="btn-reset"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>Restaurar 19/12</span></button>
               </div>
             </div>
 
@@ -424,38 +411,7 @@
               <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg><span>Cuenta en la nube (Supabase)</span></h2>
               <span class="chip neutral" id="sb-status-chip">Sin sesión</span>
             </div>
-            <p class="muted-p">Base de datos Postgres multi-usuario con seguridad RLS: cada persona que se registra ve únicamente sus propios datos.</p>
-            <div class="btn-group">
-              <button type="button" class="btn btn-primary" id="btn-sb-migrate"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg><span>Subir mis datos actuales a Supabase</span></button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span>Sincronización PC ↔ Celular (Google Sheets)</span></h2>
-              <span class="chip neutral" id="sync-status-chip">Solo local</span>
-            </div>
-            <p class="muted-p">Conectá tu <strong>Google Apps Script</strong> (archivo <code>Code.gs</code>) para que PC y celular compartan en tiempo real tu <strong>Google Sheets v2</strong>. <span id="sync-last-datos"></span></p>
-            <div class="form-grid" style="margin-top:12px">
-              <label>
-                <span>URL de la Web App (Apps Script)</span>
-                <input type="url" id="sync-url" class="input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
-              </label>
-              <label>
-                <span>Token secreto</span>
-                <div class="pw-wrap">
-                  <input type="password" id="sync-token" class="input" placeholder="Tu SECRET_TOKEN" autocomplete="off" />
-                  <button type="button" class="btn-pw-toggle" data-toggle-pw="sync-token" title="Mostrar / ocultar" aria-label="Mostrar u ocultar token">
-                    <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
-                </div>
-              </label>
-            </div>
-            <div class="btn-group">
-              <button type="button" class="btn btn-primary" id="btn-save-sync">Conectar y traer datos</button>
-              <button type="button" class="btn" id="btn-copy-setup-link" title="Genera un link con tu config en el #hash para abrir en el celular">Copiar link de config</button>
-              <button type="button" class="btn" id="btn-clear-sync">Desconectar</button>
-            </div>
+            <p class="muted-p">Tus datos se sincronizan en tiempo real entre computadora y celular con seguridad por usuario (RLS).</p>
           </div>
 
           <div class="card">
@@ -488,23 +444,6 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Bitácora de conciliación</span></h2>
-            </div>
-            <div class="table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Hito</th>
-                    <th>Resumen</th>
-                  </tr>
-                </thead>
-                <tbody id="bitacora-tbody"></tbody>
-              </table>
-            </div>
-          </div>
         </section>
       </main>
       <footer class="app-footer">
@@ -968,7 +907,6 @@
               <button type="button" class="btn btn-primary lp-cta-lg" id="landing-hero-signup">Crear cuenta gratis</button>
               <button type="button" class="btn lp-cta-lg lp-btn-outline" id="landing-hero-login">Ya tengo cuenta</button>
             </div>
-            <button type="button" class="btn-link lp-local-link" id="landing-skip-local">Continuar en modo local / Google Sheets</button>
           </div>
           <div class="lp-hero-visual">
             <div class="lp-mock-card">
@@ -1068,7 +1006,6 @@
           <button type="button" class="btn-link" id="auth-forgot">¿Olvidaste tu contraseña?</button>
           <button type="button" class="btn-link" id="auth-toggle-mode">¿No tenés cuenta? Crear cuenta</button>
           <button type="button" class="btn-link auth-back-landing" id="auth-back-landing" style="color:var(--muted)">← Volver al inicio</button>
-          <button type="button" class="btn-link" id="auth-skip-local" style="color:var(--muted)">Continuar en modo local / Sheets</button>
         </div>
       </div>
     </div>
@@ -1079,9 +1016,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=37"></script>
-  <script src="auth-sync.js?v=37"></script>
-  <script src="data.js?v=37"></script>
-  <script src="app.js?v=37"></script>
+  <script src="supabase-config.js?v=39"></script>
+  <script src="auth-sync.js?v=39"></script>
+  <script src="data.js?v=39"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>

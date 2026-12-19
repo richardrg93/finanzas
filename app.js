@@ -837,17 +837,22 @@
       <div class="kv-row"><span>Cuota BP desde junio 2027</span><span class="kv-val money">${fmtARS(963569.09)}</span></div>
       <div class="kv-row"><span>Diferencia histórica (12/12)</span><span class="kv-val money">${fmtARS(state.meta.diferenciaHistorica)}</span></div>
     `;
-    document.getElementById("bitacora-tbody").innerHTML = state.bitacora
-      .map(
-        (b) => `<tr><td><strong>${escapeHtml(b.fecha)}</strong></td><td>${escapeHtml(b.hito)}</td><td class="muted-cell" style="max-width:none">${escapeHtml(b.resumen)}</td></tr>`
-      )
-      .join("");
+    const bitBody = document.getElementById("bitacora-tbody");
+    if (bitBody) {
+      bitBody.innerHTML = (state.bitacora || [])
+        .map(
+          (b) => `<tr><td><strong>${escapeHtml(b.fecha)}</strong></td><td>${escapeHtml(b.hito)}</td><td class="muted-cell" style="max-width:none">${escapeHtml(b.resumen)}</td></tr>`
+        )
+        .join("");
+    }
   };
 
   const renderAll = () => {
     const c = calc();
-    document.getElementById("corte-date").textContent = state.meta.corte;
-    document.getElementById("sheet-link").href = state.meta.sheetUrl;
+    const corteEl = document.getElementById("corte-date");
+    if (corteEl) corteEl.textContent = state.meta.corte;
+    const sheetEl = document.getElementById("sheet-link");
+    if (sheetEl && state.meta.sheetUrl) sheetEl.href = state.meta.sheetUrl;
     renderDashboard(c);
     renderMovimientos();
     renderCompromisos(c);
@@ -2385,7 +2390,8 @@
     showToast("CSV exportado");
   });
 
-  document.getElementById("btn-reset").addEventListener("click", () => {
+  const btnReset = document.getElementById("btn-reset");
+  if (btnReset) btnReset.addEventListener("click", () => {
     openConfirmModal(
       "Restaurar corte 19/12/2026",
       "Se restaurarán los datos originales y se perderán los cambios guardados solo en este navegador.",
@@ -2667,6 +2673,7 @@
     const tokEl = document.getElementById("sync-token");
     const qLen = getQueue().length;
 
+    if (!chip || !urlEl || !tokEl) return;
     if (qBadge) {
       qBadge.hidden = qLen === 0;
       qBadge.textContent = `${qLen} pend.`;
@@ -2843,7 +2850,8 @@
     }
   };
 
-  document.getElementById("btn-copy-setup-link").addEventListener("click", async () => {
+  const btnCopySetup = document.getElementById("btn-copy-setup-link");
+  if (btnCopySetup) btnCopySetup.addEventListener("click", async () => {
     const cfg = getSyncCfg();
     const ai = getAiCfg();
     if (!cfg || !cfg.url || !cfg.token) {
@@ -2867,7 +2875,8 @@
     }
   });
 
-  document.getElementById("btn-save-sync").addEventListener("click", async () => {
+  const btnSaveSync = document.getElementById("btn-save-sync");
+  if (btnSaveSync) btnSaveSync.addEventListener("click", async () => {
     const url = document.getElementById("sync-url").value.trim();
     const token = document.getElementById("sync-token").value.trim();
     if (!url || !token) {
@@ -2878,13 +2887,15 @@
     refreshSyncUI();
     await pullFromSheets(false);
   });
-  document.getElementById("btn-clear-sync").addEventListener("click", () => {
+  const btnClearSync = document.getElementById("btn-clear-sync");
+  if (btnClearSync) btnClearSync.addEventListener("click", () => {
     localStorage.removeItem(SYNC_KEY);
     localStorage.removeItem(LAST_SYNC_KEY);
     refreshSyncUI();
     showToast("Sincronización desconectada");
   });
-  document.getElementById("btn-sync-now").addEventListener("click", () => pullFromSheets(false));
+  const btnSyncNow = document.getElementById("btn-sync-now");
+  if (btnSyncNow) btnSyncNow.addEventListener("click", () => pullFromSheets(false));
 
   // Auto-sync when returning to tab or unlocking phone (throttled 15s)
   document.addEventListener("visibilitychange", () => {
