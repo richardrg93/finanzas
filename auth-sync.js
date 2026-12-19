@@ -31,13 +31,14 @@
 
   async function pullAll() {
     if (!currentUser) return null;
-    const [rC, rM, rK, rD, rB, rS] = await Promise.all([
+    const [rC, rM, rK, rD, rB, rS, rI] = await Promise.all([
       client.from("cuentas").select("*").order("orden", { ascending: true }),
       client.from("movimientos").select("*").order("fecha", { ascending: false }),
       client.from("compromisos").select("*").order("mes", { ascending: true }),
       client.from("deudas").select("*").order("created_at", { ascending: true }),
       client.from("bitcoin_saldos").select("*").order("mes", { ascending: false }),
       client.from("user_settings").select("*").maybeSingle(),
+      client.from("inversiones").select("*").order("fecha", { ascending: false }),
     ]);
     if (rC.error) throw rC.error;
 
@@ -79,6 +80,11 @@
           ars: b.ars != null ? Number(b.ars) : null, nota: b.nota || "",
         })),
       },
+      inversiones: (rI?.data || []).map((it) => ({
+        id: it.id, sbId: it.id, fecha: it.fecha, fechaDisplay: isoToDmy(it.fecha),
+        tipo: it.tipo, activo: it.activo, cantidad: Number(it.cantidad || 0),
+        montoArs: Number(it.monto_ars || 0), plataforma: it.plataforma || "Lemon", nota: it.nota || "",
+      })),
       settings: rS.data || null,
     };
   }
@@ -208,6 +214,20 @@
       }
       if (action === "deleteBitcoin") {
         const { error } = await client.from("bitcoin_saldos").delete().eq("user_id", uid).eq("mes", payload.mes);
+        if (error) throw error;
+      }
+      if (action === "addInversion") {
+        const it = payload.data;
+        const { data, error } = await client.from("inversiones").insert({
+          user_id: uid, fecha: dmyToIso(it.fecha) || new Date().toISOString().slice(0, 10),
+          tipo: it.tipo, activo: it.activo, cantidad: Number(it.cantidad || 0),
+          monto_ars: Number(it.montoArs || 0), plataforma: it.plataforma || "Lemon", nota: it.nota || "",
+        }).select().single();
+        if (error) throw error;
+        return data;
+      }
+      if (action === "deleteInversion" && payload.sbId) {
+        const { error } = await client.from("inversiones").delete().eq("id", payload.sbId);
         if (error) throw error;
       }
       return true;

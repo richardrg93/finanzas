@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=43" />
+  <link rel="stylesheet" href="styles.css?v=44" />
 </head>
 <body>
   <div class="app-shell">
@@ -48,6 +48,10 @@
         <button class="nav-item" data-view="deudas">
           <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           <span>Deudas</span>
+        </button>
+        <button class="nav-item" data-view="inversiones">
+          <svg class="ico" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          <span>Inversiones</span>
         </button>
         <button class="nav-item" data-view="analisis">
           <svg class="ico" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
@@ -366,6 +370,73 @@
           </div>
         </section>
 
+        <!-- INVERSIONES -->
+        <section class="view" id="view-inversiones">
+          <div class="kpi-grid kpi-grid-3" id="inv-kpi-grid"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg><span>Activos en cartera</span></h2>
+                <span class="card-desc">Calculado a partir de compras, ventas y reintegros (separado del disponible ARS)</span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-inv-refresh-btc" title="Actualizar cotización BTC/ARS">
+                <svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                <span>Cotización</span>
+              </button>
+            </div>
+            <div id="inv-activos-grid" class="wallets-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg><span>Operaciones (Compra / Venta / Reintegro)</span></h2>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-inv">
+                <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Nueva operación</span>
+              </button>
+            </div>
+            <div class="filters-bar">
+              <input type="search" id="inv-search" class="input" placeholder="Buscar activo, plataforma o nota..." />
+              <select id="inv-filter-tipo" class="input">
+                <option value="">Todos los tipos</option>
+                <option value="Compra">Compra</option>
+                <option value="Venta">Venta</option>
+                <option value="Reintegro">Reintegro (cashback)</option>
+              </select>
+              <select id="inv-filter-activo" class="input">
+                <option value="">Todos los activos</option>
+                <option value="BTC">BTC</option>
+                <option value="USDT">USDT</option>
+                <option value="ETH">ETH</option>
+                <option value="SOL">SOL</option>
+                <option value="CEDEAR">CEDEAR</option>
+                <option value="FCI">FCI</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+            <div class="summary-strip" id="inv-summary"></div>
+            <div class="table-wrap desktop-table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Activo</th>
+                    <th class="num">Cantidad</th>
+                    <th class="num">Monto ARS</th>
+                    <th>Plataforma</th>
+                    <th>Nota</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="inv-tbody"></tbody>
+              </table>
+            </div>
+            <div class="mobile-cards" id="inv-cards"></div>
+          </div>
+        </section>
+
         <!-- ANÁLISIS -->
         <section class="view" id="view-analisis">
           <div class="mes-toolbar">
@@ -681,6 +752,63 @@
         <div class="modal-actions full">
           <button type="button" class="btn" id="transfer-cancel">Cancelar</button>
           <button type="submit" class="btn btn-primary">Confirmar transferencia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PANEL LATERAL: Nueva operación de inversión / reintegro cripto -->
+  <div class="modal-backdrop" id="modal-inv" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span><span>Nueva operación / reintegro</span></h3>
+        <button class="btn-icon" id="inv-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-inv" class="form-grid" novalidate>
+        <label>
+          <span>Fecha</span>
+          <input type="date" id="i-fecha" class="input" required />
+        </label>
+        <label>
+          <span>Tipo</span>
+          <select id="i-tipo" class="input" required>
+            <option value="Reintegro">Reintegro (cashback BTC)</option>
+            <option value="Compra">Compra</option>
+            <option value="Venta">Venta</option>
+          </select>
+        </label>
+        <label>
+          <span>Activo</span>
+          <select id="i-activo" class="input" required>
+            <option value="BTC">BTC (Bitcoin)</option>
+            <option value="USDT">USDT</option>
+            <option value="ETH">ETH</option>
+            <option value="SOL">SOL</option>
+            <option value="CEDEAR">CEDEAR</option>
+            <option value="FCI">FCI</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </label>
+        <label>
+          <span>Plataforma</span>
+          <input type="text" id="i-plataforma" class="input" value="Lemon" placeholder="Ej: Lemon" />
+        </label>
+        <label class="full">
+          <span>Cantidad (ej. 0.00001250 BTC)</span>
+          <input type="number" id="i-cantidad" class="input" step="0.00000001" min="0.00000001" placeholder="0.00000000" required />
+        </label>
+        <label class="full">
+          <span>Monto en ARS (opcional en reintegros)</span>
+          <input type="number" id="i-monto-ars" class="input" step="0.01" min="0" placeholder="0.00" />
+        </label>
+        <label class="full">
+          <span>Nota (opcional)</span>
+          <input type="text" id="i-nota" class="input" placeholder="Ej: Cashback compra supermercado Lemon Card" />
+        </label>
+        <div class="kv-note full">Las operaciones de inversión y reintegros cripto no modifican tu saldo disponible en ARS.</div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="inv-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar operación</button>
         </div>
       </form>
     </div>
@@ -1049,9 +1177,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=43"></script>
-  <script src="auth-sync.js?v=43"></script>
-  <script src="data.js?v=43"></script>
-  <script src="app.js?v=43"></script>
+  <script src="supabase-config.js?v=44"></script>
+  <script src="auth-sync.js?v=44"></script>
+  <script src="data.js?v=44"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>

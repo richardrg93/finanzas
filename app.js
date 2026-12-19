@@ -453,17 +453,16 @@
         })
         .join("") +
       (() => {
-        const btcHist = [...(state.bitcoin?.historial || [])].sort((a, b) => (b.mes || "").localeCompare(a.mes || ""));
-        const latest = btcHist[0];
-        const qty = latest ? Number(latest.btc || 0) : 0;
-        const estArs = liveBtcArs > 0 && qty > 0 ? qty * liveBtcArs : latest?.ars ? Number(latest.ars) : 0;
+        const calcBtc = getEffectiveBtc();
+        const qty = calcBtc.qty;
+        const estArs = liveBtcArs > 0 && qty > 0 ? qty * liveBtcArs : calcBtc.refArs;
         const mainText = estArs > 0 ? fmtARS(estArs) : qty > 0 ? `${qty.toFixed(6)} BTC` : "$ 0,00";
         const subText = liveBtcArs > 0
           ? qty > 0
             ? `${qty.toFixed(6)} BTC · vivo`
             : `1 BTC ≈ ${fmtARS(liveBtcArs)}`
-          : "Cargar saldo BTC";
-        return `<div class="wallet-card btc-wallet" data-open-btc="1" style="cursor:pointer" title="Cargar / actualizar saldo Bitcoin (separado de ARS)">
+          : calcBtc.source === "ops" ? `${qty.toFixed(6)} BTC` : "Cargar saldo BTC";
+        return `<div class="wallet-card btc-wallet" data-open-btc="1" style="cursor:pointer" title="Ver o cargar operaciones Bitcoin (separado de ARS)">
           <div class="wallet-top">
             <span class="wallet-name"><span class="wallet-dot" style="background:#f59e0b"></span>Lemon Bitcoin</span>
             <button class="kv-edit" data-open-btc="1" title="Editar saldo BTC">✎</button>
@@ -670,6 +669,17 @@
     if (cachedRate && Number(cachedRate.ars) > 0) liveBtcArs = Number(cachedRate.ars);
   } catch (_) {}
 
+  const getEffectiveBtc = () => {
+    const ops = (state.inversiones || []).filter((it) => String(it.activo || "").toUpperCase() === "BTC");
+    if (ops.length > 0) {
+      const qty = ops.reduce((s, it) => s + (it.tipo === "Venta" ? -Number(it.cantidad || 0) : Number(it.cantidad || 0)), 0);
+      return { qty: Math.max(qty, 0), refArs: 0, source: "ops" };
+    }
+    const hist = [...(state.bitcoin?.historial || [])].sort((a, b) => (b.mes || "").localeCompare(a.mes || ""));
+    const latest = hist[0];
+    return { qty: latest ? Number(latest.btc || 0) : 0, refArs: latest?.ars ? Number(latest.ars) : 0, source: "hist" };
+  };
+
   const fetchBtcArsRate = async (force = false) => {
     try {
       const cached = JSON.parse(localStorage.getItem(BTC_RATE_KEY) || "null");
@@ -685,10 +695,10 @@
         liveBtcArs = rate;
         localStorage.setItem(BTC_RATE_KEY, JSON.stringify({ ars: rate, ts: Date.now() }));
         renderBitcoin();
+        renderInversiones();
         const btcWalletEl = document.getElementById("btc-wallet-ars");
         const btcWalletSub = document.getElementById("btc-wallet-sub");
-        const hist = [...(state.bitcoin?.historial || [])].sort((a, b) => (b.mes || "").localeCompare(a.mes || ""));
-        const latestBtc = hist[0] ? Number(hist[0].btc || 0) : 0;
+        const latestBtc = getEffectiveBtc().qty;
         if (btcWalletEl) {
           btcWalletEl.textContent = latestBtc > 0 ? fmtARS(latestBtc * rate) : "$ 0,00";
         }
@@ -955,6 +965,123 @@
     }
   };
 
+  const renderInversiones = () => {
+    const kpiEl = document.getElementById("inv-kpi-grid");
+    const gridEl = document.getElementById("inv-activos-grid");
+    const tbody = document.getElementById("inv-tbody");
+    const cardsEl = document.getElementById("inv-cards");
+    const sumEl = document.getElementById("inv-summary");
+    if (!kpiEl || !gridEl || !tbody) return;
+    if (!state.inversiones) state.inversiones = [];
+
+    const allOps = state.inversiones;
+    const btcInfo = getEffectiveBtc();
+    const btcArsVal = liveBtcArs > 0 && btcInfo.qty > 0 ? btcInfo.qty * liveBtcArs : btcInfo.refArs;
+    const comprasArs = allOps.filter((x) => x.tipo === "Compra").reduce((s, x) => s + Number(x.montoArs || 0), 0);
+    const ventasArs = allOps.filter((x) => x.tipo === "Venta").reduce((s, x) => s + Number(x.montoArs || 0), 0);
+    const reintBtc = allOps
+      .filter((x) => x.tipo === "Reintegro" && String(x.activo || "").toUpperCase() === "BTC")
+      .reduce((s, x) => s + Number(x.cantidad || 0), 0);
+    const reintArs = liveBtcArs > 0 ? reintBtc * liveBtcArs : allOps.filter((x) => x.tipo === "Reintegro").reduce((s, x) => s + Number(x.montoArs || 0), 0);
+
+    kpiEl.innerHTML = `
+      <div class="kpi amber">
+        <div class="kpi-label">Bitcoin acumulado</div>
+        <div class="kpi-value money">${btcInfo.qty.toFixed(8)} BTC</div>
+        <div class="kpi-sub">${btcArsVal > 0 ? `≈ ${fmtARS(btcArsVal)} (cotiz. actual)` : btcInfo.source === "ops" ? "Calculado desde operaciones" : "Cargá tu primera operación"}</div>
+      </div>
+      <div class="kpi indigo">
+        <div class="kpi-label">Invertido neto (ARS)</div>
+        <div class="kpi-value money">${fmtARS(comprasArs - ventasArs)}</div>
+        <div class="kpi-sub">Compras ${fmtARS(comprasArs)} · Ventas ${fmtARS(ventasArs)}</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-label">Reintegros cripto (Lemon)</div>
+        <div class="kpi-value money">${reintBtc.toFixed(8)} BTC</div>
+        <div class="kpi-sub">${reintArs > 0 ? `≈ ${fmtARS(reintArs)} ganados en cashback` : "Cashback separado de ARS"}</div>
+      </div>
+    `;
+
+    // Holdings por activo
+    const byAsset = {};
+    allOps.forEach((op) => {
+      const k = op.activo || "Otro";
+      if (!byAsset[k]) byAsset[k] = { qty: 0, ops: 0 };
+      byAsset[k].qty += op.tipo === "Venta" ? -Number(op.cantidad || 0) : Number(op.cantidad || 0);
+      byAsset[k].ops += 1;
+    });
+    const assetKeys = Object.keys(byAsset);
+    gridEl.innerHTML = assetKeys.length
+      ? assetKeys
+          .map((k) => {
+            const a = byAsset[k];
+            const isBtc = k.toUpperCase() === "BTC";
+            const est = isBtc && liveBtcArs > 0 && a.qty > 0 ? fmtARS(a.qty * liveBtcArs) : "";
+            return `<div class="wallet-card ${isBtc ? "btc-wallet" : ""}">
+              <div class="wallet-top">
+                <span class="wallet-name"><span class="wallet-dot" style="background:${isBtc ? "#f59e0b" : "#2496A7"}"></span>${escapeHtml(k)}</span>
+                <span class="kv-note">${a.ops} op.</span>
+              </div>
+              <div class="wallet-bal money">${a.qty.toFixed(isBtc ? 8 : 4)}</div>
+              ${est ? `<div class="wallet-btc-sub">≈ ${est}</div>` : `<div class="wallet-btc-sub">En cartera</div>`}
+            </div>`;
+          })
+          .join("")
+      : `<div class="empty-state" style="grid-column:1/-1">Todavía no registraste operaciones. Tocá <strong>Nueva operación</strong> para sumar tus compras, ventas o reintegros en BTC con Lemon.</div>`;
+
+    // Filtered list
+    const q = (document.getElementById("inv-search")?.value || "").trim().toLowerCase();
+    const fTipo = document.getElementById("inv-filter-tipo")?.value || "";
+    const fAct = document.getElementById("inv-filter-activo")?.value || "";
+    const list = allOps
+      .filter((it) => {
+        if (fTipo && it.tipo !== fTipo) return false;
+        if (fAct && it.activo !== fAct) return false;
+        if (q && !`${it.activo} ${it.plataforma} ${it.nota} ${it.fechaDisplay}`.toLowerCase().includes(q)) return false;
+        return true;
+      })
+      .sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
+
+    if (sumEl) {
+      sumEl.innerHTML = `<span>Mostrando <strong>${list.length}</strong> operaciones</span><span>Compras: <strong>${list.filter((x) => x.tipo === "Compra").length}</strong></span><span>Ventas: <strong>${list.filter((x) => x.tipo === "Venta").length}</strong></span><span>Reintegros: <strong class="pos">${list.filter((x) => x.tipo === "Reintegro").length}</strong></span>`;
+    }
+
+    const tipoPill = (t) => (t === "Reintegro" ? "ok" : t === "Compra" ? "info" : "warn");
+    tbody.innerHTML = list.length
+      ? list
+          .map(
+            (it) => `<tr>
+              <td>${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))}</td>
+              <td><span class="pill ${tipoPill(it.tipo)}">${escapeHtml(it.tipo)}</span></td>
+              <td><strong>${escapeHtml(it.activo)}</strong></td>
+              <td class="num money ${it.tipo === "Venta" ? "neg" : "pos"}">${it.tipo === "Venta" ? "-" : "+"}${Number(it.cantidad).toFixed(it.activo === "BTC" ? 8 : 4)}</td>
+              <td class="num money">${Number(it.montoArs || 0) > 0 ? fmtARS(it.montoArs) : "—"}</td>
+              <td>${escapeHtml(it.plataforma || "Lemon")}</td>
+              <td class="muted-cell">${escapeHtml(it.nota || "")}</td>
+              <td><button class="btn-icon" data-del-inv="${escapeHtml(it.id)}" title="Eliminar">✕</button></td>
+            </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin operaciones registradas.</td></tr>`;
+
+    if (cardsEl) {
+      cardsEl.innerHTML = list
+        .map(
+          (it) => `<div class="m-card" data-del-inv="${escapeHtml(it.id)}">
+            <div class="m-card-top">
+              <span class="m-card-title">${escapeHtml(it.activo)} · ${escapeHtml(it.plataforma || "Lemon")}</span>
+              <span class="m-card-amt money ${it.tipo === "Venta" ? "neg" : "pos"}">${it.tipo === "Venta" ? "-" : "+"}${Number(it.cantidad).toFixed(it.activo === "BTC" ? 8 : 4)}</span>
+            </div>
+            <div class="m-card-bot">
+              <span class="m-card-meta">${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))}${it.nota ? ` · ${escapeHtml(it.nota)}` : ""}</span>
+              <span class="pill ${tipoPill(it.tipo)}">${escapeHtml(it.tipo)}</span>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
+  };
+
   const renderAnalisis = (c) => {
     document.getElementById("an-vida-total").textContent = `Total: ${fmtARS(c.vida)}`;
     const entries = Object.entries(c.vidaCats).sort((a, b) => b[1] - a[1]);
@@ -1062,6 +1189,7 @@
     renderMovimientos();
     renderCompromisos(c);
     renderDeudas(c);
+    renderInversiones();
     renderAnalisis(c);
     renderDatos();
   };
@@ -1072,6 +1200,7 @@
     movimientos: ["Movimientos", "Historial de ingresos, egresos y reintegros con filtros"],
     compromisos: ["Compromisos", "Calendario mensual de pagos (clic en estado para cambiar)"],
     deudas: ["Deudas", "Endeudamiento consolidado por bloque"],
+    inversiones: ["Inversiones", "Compras, ventas y reintegros cripto (cashback BTC)"],
     analisis: ["Análisis", "Distribución real de gastos de vida vs. deuda"],
     datos: ["Datos y Control", "Respaldos JSON/CSV, parámetros y bitácora"],
   };
@@ -1535,6 +1664,7 @@
       { label: "Ir a Movimientos", tag: "Vista", run: () => switchView("movimientos") },
       { label: "Ir a Compromisos", tag: "Vista", run: () => switchView("compromisos") },
       { label: "Ir a Deudas", tag: "Vista", run: () => switchView("deudas") },
+      { label: "Ir a Inversiones (BTC / Lemon)", tag: "Vista", run: () => switchView("inversiones") },
       { label: "Ir a Análisis", tag: "Vista", run: () => switchView("analisis") },
       { label: "Ir a Datos y Respaldos", tag: "Vista", run: () => switchView("datos") },
       { label: "+ Nuevo movimiento", tag: "Acción", run: () => openModal() },
@@ -1604,6 +1734,88 @@
     document.getElementById(id).addEventListener("input", () => renderCompromisos(calc()));
     document.getElementById(id).addEventListener("change", () => renderCompromisos(calc()));
   });
+
+  ["inv-search", "inv-filter-tipo", "inv-filter-activo"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("input", renderInversiones);
+    if (el) el.addEventListener("change", renderInversiones);
+  });
+
+  // Panel lateral: Nueva operación de inversión / reintegro cripto
+  const modalInv = document.getElementById("modal-inv");
+  const openInvModal = () => {
+    if (!modalInv) return;
+    const f = document.getElementById("form-inv");
+    clearFormErrors(f);
+    document.getElementById("i-fecha").value = localTodayIso();
+    document.getElementById("i-tipo").value = "Reintegro";
+    document.getElementById("i-activo").value = "BTC";
+    document.getElementById("i-plataforma").value = "Lemon";
+    document.getElementById("i-cantidad").value = "";
+    document.getElementById("i-monto-ars").value = "";
+    document.getElementById("i-nota").value = "";
+    modalInv.hidden = false;
+    setTimeout(() => document.getElementById("i-cantidad").focus(), 40);
+  };
+  const closeInv = () => { if (modalInv) modalInv.hidden = true; };
+  const btnNewInv = document.getElementById("btn-new-inv");
+  if (btnNewInv) btnNewInv.addEventListener("click", openInvModal);
+  const invClose = document.getElementById("inv-close");
+  if (invClose) invClose.addEventListener("click", closeInv);
+  const invCancel = document.getElementById("inv-cancel");
+  if (invCancel) invCancel.addEventListener("click", closeInv);
+  if (modalInv) modalInv.addEventListener("click", (e) => { if (e.target === modalInv) closeInv(); });
+  const btnRefreshBtc = document.getElementById("btn-inv-refresh-btc");
+  if (btnRefreshBtc) btnRefreshBtc.addEventListener("click", async () => {
+    await fetchBtcArsRate(true);
+    showToast(liveBtcArs > 0 ? `BTC actualizado: ${fmtARS(liveBtcArs)}` : "No se pudo actualizar la cotización");
+  });
+
+  const formInv = document.getElementById("form-inv");
+  if (formInv) {
+    formInv.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearFormErrors(formInv);
+      const fechaEl = document.getElementById("i-fecha");
+      const qtyEl = document.getElementById("i-cantidad");
+      const arsEl = document.getElementById("i-monto-ars");
+      const fecha = fechaEl.value;
+      const cantidad = parseFloat(qtyEl.value);
+      const arsRaw = arsEl.value.trim();
+      const montoArs = arsRaw ? parseFloat(arsRaw) : 0;
+      let bad = false;
+      if (!fecha) { setFieldError(fechaEl, "Seleccioná la fecha."); bad = true; }
+      if (!qtyEl.value.trim() || Number.isNaN(cantidad) || cantidad <= 0) {
+        setFieldError(qtyEl, "Ingresá una cantidad mayor a 0.");
+        bad = true;
+      }
+      if (arsRaw && (Number.isNaN(montoArs) || montoArs < 0)) {
+        setFieldError(arsEl, "El monto en ARS no puede ser negativo.");
+        bad = true;
+      }
+      if (bad) return focusFirstError(formInv);
+
+      if (!state.inversiones) state.inversiones = [];
+      const snap = clone(state);
+      const entry = {
+        id: `inv${Date.now()}`,
+        fecha,
+        fechaDisplay: isoToDisplay(fecha),
+        tipo: document.getElementById("i-tipo").value,
+        activo: document.getElementById("i-activo").value,
+        cantidad,
+        montoArs,
+        plataforma: document.getElementById("i-plataforma").value.trim() || "Lemon",
+        nota: document.getElementById("i-nota").value.trim(),
+      };
+      state.inversiones.push(entry);
+      saveState();
+      closeInv();
+      renderAll();
+      showToast(`${entry.tipo} registrado: ${entry.cantidad} ${entry.activo}`, snap);
+      await pushToSheets("addInversion", { data: entry });
+    });
+  }
 
   // Delegated clicks
   document.addEventListener("click", (e) => {
@@ -1833,6 +2045,22 @@
             showToast("Deuda actualizada", snap);
             pushToSheets("updateDeuda", { row: d.row || idx + 2, saldo: val, sbId: d.sbId });
           });
+        });
+      }
+      return;
+    }
+
+    const delInv = e.target.closest("[data-del-inv]");
+    if (delInv) {
+      const target = (state.inversiones || []).find((x) => x.id === delInv.dataset.delInv);
+      if (target) {
+        openConfirmModal("Eliminar operación", `¿Querés eliminar ${target.tipo} de ${target.cantidad} ${target.activo}?`, () => {
+          const snap = clone(state);
+          state.inversiones = (state.inversiones || []).filter((x) => x.id !== target.id);
+          saveState();
+          renderAll();
+          showToast("Operación eliminada", snap);
+          pushToSheets("deleteInversion", { sbId: target.sbId });
         });
       }
       return;
@@ -3200,6 +3428,7 @@
         state.compromisos = sbData.compromisos;
         state.deudas = sbData.deudas;
         state.bitcoin = sbData.bitcoin;
+        state.inversiones = sbData.inversiones || [];
         if (sbData.settings) {
           state.meta.sueldoReferencia = Number(sbData.settings.sueldo_referencia || state.meta.sueldoReferencia);
           state.meta.diferenciaHistorica = Number(sbData.settings.diferencia_historica || 0);
@@ -3216,6 +3445,7 @@
         state.compromisos = [];
         state.deudas = [];
         state.bitcoin = { historial: [] };
+        state.inversiones = [];
         state.alertas = [];
         saveState();
         populateFilters();

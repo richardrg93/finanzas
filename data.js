@@ -10,6 +10,7 @@ window.FINANZAS_BASELINE = {
     revision: "clean-supabase",
   },
   bitcoin: { historial: [] },
+  inversiones: [],
   cuentas: [
     { nombre: "Banco Provincia", saldo: 0, estado: "Confirmado", nota: "" },
     { nombre: "Lemon", saldo: 0, estado: "Confirmado", nota: "" },

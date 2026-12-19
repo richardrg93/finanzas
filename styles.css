@@ -417,6 +417,7 @@ body.dark .action-dropdown button:hover {
 }
 
 /* KPIs */
+.kpi-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
