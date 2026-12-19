@@ -852,7 +852,7 @@
     datos: ["Datos y Control", "Respaldos JSON/CSV, parámetros y bitácora"],
   };
 
-  const switchView = (view) => {
+  const switchView = (view, fromHistory = false) => {
     document.querySelectorAll(".nav-item, #bottom-nav button").forEach((b) =>
       b.classList.toggle("active", b.dataset.view === view)
     );
@@ -863,6 +863,13 @@
     document.getElementById("page-sub").textContent = TITLES[view][1];
     document.getElementById("sidebar").classList.remove("open");
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!fromHistory) {
+      if (view === "dashboard") {
+        if (history.state && history.state.synaux === "view") history.replaceState({ synaux: "root" }, "");
+      } else {
+        history.pushState({ synaux: "view", view }, "");
+      }
+    }
   };
 
   document.getElementById("nav").addEventListener("click", (e) => {
@@ -2717,6 +2724,72 @@
       input.type = input.type === "password" ? "text" : "password";
     });
   });
+
+  // Mobile hardware Back / swipe-back navigation (History API)
+  const getOpenModals = () => [...document.querySelectorAll(".modal-backdrop")].filter((el) => !el.hidden);
+  let pushedModalDepth = 0;
+  let ignorePop = false;
+
+  const initMobileBackNav = () => {
+    if (!history.state) history.replaceState({ synaux: "root" }, "");
+
+    // Automatically push/pop history whenever ANY modal/drawer opens or closes
+    const obs = new MutationObserver((mutations) => {
+      if (ignorePop) return;
+      for (const m of mutations) {
+        if (m.type !== "attributes" || m.attributeName !== "hidden") continue;
+        const el = m.target;
+        if (!el.hidden) {
+          history.pushState({ synaux: "modal", id: el.id }, "");
+          pushedModalDepth++;
+        } else if (pushedModalDepth > 0 && history.state && history.state.synaux === "modal" && history.state.id === el.id) {
+          pushedModalDepth--;
+          ignorePop = true;
+          history.back();
+          setTimeout(() => { ignorePop = false; }, 50);
+        }
+      }
+    });
+    document.querySelectorAll(".modal-backdrop").forEach((el) => {
+      obs.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+    });
+
+    window.addEventListener("popstate", (e) => {
+      if (ignorePop) return;
+      // 1. Close action dropdown or mobile sidebar first
+      const dd = document.getElementById("action-dropdown");
+      if (dd && !dd.hidden) {
+        dd.hidden = true;
+        return;
+      }
+      const sb = document.getElementById("sidebar");
+      if (sb && sb.classList.contains("open")) {
+        sb.classList.remove("open");
+        return;
+      }
+      // 2. Close topmost open modal/drawer
+      const open = getOpenModals();
+      if (open.length > 0) {
+        ignorePop = true;
+        open[open.length - 1].hidden = true;
+        pushedModalDepth = Math.max(0, pushedModalDepth - 1);
+        setTimeout(() => { ignorePop = false; }, 50);
+        return;
+      }
+      // 3. Navigate back to previous view or Dashboard
+      const st = e.state;
+      if (st && st.synaux === "view" && st.view) {
+        switchView(st.view, true);
+      } else {
+        const activeView = document.querySelector(".view.active");
+        if (activeView && activeView.id !== "view-dashboard") {
+          switchView("dashboard", true);
+        }
+      }
+    });
+  };
+
+  initMobileBackNav();
 
   const didImport = applyMagicSetupHash();
   refreshSyncUI();
