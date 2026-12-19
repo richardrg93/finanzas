@@ -1511,9 +1511,20 @@
     const cfg = getSyncCfg();
     if (!cfg || !cfg.url || !cfg.token) return false;
     try {
-      const sep = cfg.url.includes("?") ? "&" : "?";
-      const res = await fetch(`${cfg.url}${sep}token=${encodeURIComponent(cfg.token)}`);
-      const data = await res.json();
+      const cleanUrl = cfg.url.trim();
+      const sep = cleanUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${cleanUrl}${sep}token=${encodeURIComponent(cfg.token.trim())}`, {
+        method: "GET",
+        redirect: "follow",
+        cache: "no-store",
+      });
+      const text = await res.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        throw new Error("Apps Script devolvió HTML (revisá 'Cualquier usuario' o Nueva versión)");
+      }
       if (!data.ok) throw new Error(data.error || "Error al leer Sheets");
       state.cuentas = data.cuentas;
       state.movimientos = data.movimientos;
@@ -1563,6 +1574,16 @@
     showToast("Sincronización desconectada");
   });
   document.getElementById("btn-sync-now").addEventListener("click", () => pullFromSheets(false));
+
+  // Password reveal eye toggles
+  document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.getElementById(btn.dataset.togglePw);
+      if (!input) return;
+      input.type = input.type === "password" ? "text" : "password";
+    });
+  });
+
   refreshSyncUI();
 
   populateFilters();

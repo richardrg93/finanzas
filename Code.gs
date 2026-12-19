@@ -11,7 +11,8 @@
  */
 
 const SECRET_TOKEN = "CAMBIAR_ESTA_CLAVE_POR_LA_TUYA";
-const SS = SpreadsheetApp.getActiveSpreadsheet();
+const SPREADSHEET_ID = "1gcRZMQ0OBuQk_uJjBCi1sEUfmTz0gFREztQpbMp5ZhA";
+const SS = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
 
 function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
@@ -136,9 +137,13 @@ function readAllState() {
 }
 
 function doGet(e) {
-  const token = e && e.parameter ? e.parameter.token : "";
-  if (!checkToken(token)) return jsonOut({ ok: false, error: "Token inválido" });
-  return jsonOut(readAllState());
+  try {
+    const token = e && e.parameter ? e.parameter.token : "";
+    if (!checkToken(token)) return jsonOut({ ok: false, error: "Token inválido" });
+    return jsonOut(readAllState());
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err) });
+  }
 }
 
 function doPost(e) {

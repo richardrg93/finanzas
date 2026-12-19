@@ -395,7 +395,12 @@
               </label>
               <label>
                 <span>Token secreto</span>
-                <input type="password" id="sync-token" class="input" placeholder="Tu SECRET_TOKEN" autocomplete="off" />
+                <div class="pw-wrap">
+                  <input type="password" id="sync-token" class="input" placeholder="Tu SECRET_TOKEN" autocomplete="off" />
+                  <button type="button" class="btn-pw-toggle" data-toggle-pw="sync-token" title="Mostrar / ocultar" aria-label="Mostrar u ocultar token">
+                    <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </label>
             </div>
             <div class="btn-group">
@@ -420,7 +425,12 @@
               </label>
               <label>
                 <span>API Key</span>
-                <input type="password" id="ai-key" class="input" placeholder="sk-ant-... o AIza..." autocomplete="off" />
+                <div class="pw-wrap">
+                  <input type="password" id="ai-key" class="input" placeholder="sk-ant-... o AIza..." autocomplete="off" />
+                  <button type="button" class="btn-pw-toggle" data-toggle-pw="ai-key" title="Mostrar / ocultar" aria-label="Mostrar u ocultar API Key">
+                    <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
               </label>
             </div>
             <div class="btn-group">
@@ -658,7 +668,7 @@
   <div class="chart-tooltip" id="chart-tooltip" hidden></div>
   <div class="toast-container" id="toast-container"></div>
 
-  <script src="data.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="data.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

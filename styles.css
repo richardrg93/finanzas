@@ -534,6 +534,22 @@ body.privacy .money:hover {
   font-family: inherit;
 }
 .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pw-wrap { position: relative; display: flex; align-items: center; }
+.pw-wrap .input { width: 100%; padding-right: 38px; }
+.btn-pw-toggle {
+  position: absolute;
+  right: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-pw-toggle:hover { background: var(--surface-2); color: var(--text); }
 .filters-bar input[type="search"] { flex: 1; min-width: 200px; }
 
 .summary-strip {
