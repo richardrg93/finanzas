@@ -14,10 +14,6 @@ window.FINANZAS_BASELINE = {
   tarjetasConsumos: [],
   cuentas: [
     { nombre: "Banco Provincia", saldo: 0, estado: "Confirmado", nota: "" },
-    { nombre: "Lemon", saldo: 0, estado: "Confirmado", nota: "" },
-    { nombre: "Personal Pay", saldo: 0, estado: "Confirmado", nota: "" },
-    { nombre: "BCSL", saldo: 0, estado: "Confirmado", nota: "" },
-    { nombre: "Cuenta DNI", saldo: 0, estado: "Confirmado", nota: "" },
     { nombre: "Mercado Pago", saldo: 0, estado: "Confirmado", nota: "" },
   ],
   catalogos: {

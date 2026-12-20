@@ -26,7 +26,7 @@
   };
 
   const DEFAULT_ACCOUNTS = [
-    "Banco Provincia", "Lemon", "Personal Pay", "BCSL", "Cuenta DNI", "Mercado Pago",
+    "Banco Provincia", "Mercado Pago",
   ];
 
   async function pullAll() {
@@ -246,6 +246,10 @@
       }
       if (action === "updateCuenta" && payload.sbId) {
         const { error } = await client.from("cuentas").update({ saldo: Number(payload.saldo), updated_at: new Date().toISOString() }).eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "deleteCuenta" && payload.sbId) {
+        const { error } = await client.from("cuentas").delete().eq("id", payload.sbId);
         if (error) throw error;
       }
       if (action === "transferir") {

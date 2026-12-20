@@ -507,18 +507,18 @@
       evoBox.innerHTML = `<div class="empty-state">${ds.length === 1 ? "Hay un solo día con movimientos en " : "Todavía no hay movimientos en "}${escapeHtml(mesLong(activeMes))}.</div>`;
     }
 
-    // Flujo del mes activo
+    // Flujo del mes activo (oculta filas en $0 que el usuario no cargó)
     document.getElementById("flujo-dic").innerHTML = `
-      <div class="kv-row"><div class="kv-name"><span>Sueldo + Trabajos</span><span class="kv-note">Ingreso laboral</span></div><span class="kv-val money">${fmtARS(c.sueldoTrabajos)}</span></div>
-      <div class="kv-row"><div class="kv-name"><span>Aguinaldo (SAC)</span><span class="kv-note">Extraordinario</span></div><span class="kv-val money">${fmtARS(c.sac)}</span></div>
-      <div class="kv-row"><div class="kv-name"><span>Rendimientos</span><span class="kv-note">Financiero</span></div><span class="kv-val money">${fmtARS(c.rendimientos)}</span></div>
+      ${c.sueldoTrabajos ? `<div class="kv-row"><div class="kv-name"><span>Sueldo + Trabajos</span><span class="kv-note">Ingreso laboral</span></div><span class="kv-val money">${fmtARS(c.sueldoTrabajos)}</span></div>` : ""}
+      ${c.sac ? `<div class="kv-row"><div class="kv-name"><span>Aguinaldo (SAC)</span><span class="kv-note">Extraordinario</span></div><span class="kv-val money">${fmtARS(c.sac)}</span></div>` : ""}
+      ${c.rendimientos ? `<div class="kv-row"><div class="kv-name"><span>Rendimientos</span><span class="kv-note">Financiero</span></div><span class="kv-val money">${fmtARS(c.rendimientos)}</span></div>` : ""}
       ${c.otrosIng ? `<div class="kv-row"><span>Otros ingresos</span><span class="kv-val money">${fmtARS(c.otrosIng)}</span></div>` : ""}
       <div class="kv-row subtotal"><span>Total Ingresos</span><span class="kv-val money">${fmtARS(c.totalIng)}</span></div>
-      <div class="kv-row"><div class="kv-name"><span>Reintegros</span><span class="kv-note">Devoluciones (separados)</span></div><span class="kv-val pos money">+${fmtARS(c.reintegros)}</span></div>
+      ${c.reintegros ? `<div class="kv-row"><div class="kv-name"><span>Reintegros</span><span class="kv-note">Devoluciones (separados)</span></div><span class="kv-val pos money">+${fmtARS(c.reintegros)}</span></div>` : ""}
       <div class="kv-row"><span>Gastos de vida (sin deuda)</span><span class="kv-val money">${fmtARS(c.vida)}</span></div>
-      <div class="kv-row"><div class="kv-name"><span>Pagos de deuda realizados</span><span class="kv-note">BP + MP + mora</span></div><span class="kv-val money">${fmtARS(c.deudaPagada)}</span></div>
+      ${c.deudaPagada ? `<div class="kv-row"><div class="kv-name"><span>Pagos de deuda realizados</span><span class="kv-note">Cuotas / mora</span></div><span class="kv-val money">${fmtARS(c.deudaPagada)}</span></div>` : ""}
       <div class="kv-row subtotal"><span>Total Egresos Brutos</span><span class="kv-val money">${fmtARS(c.totalEgrBrutos)}</span></div>
-      <div class="kv-row"><span class="kv-note">Gastos Netos (Egr − Reint)</span><span class="kv-val money">${fmtARS(c.gastosNetos)}</span></div>
+      ${c.reintegros ? `<div class="kv-row"><span class="kv-note">Gastos Netos (Egr − Reint)</span><span class="kv-val money">${fmtARS(c.gastosNetos)}</span></div>` : ""}
       <div class="kv-row result"><span>Resultado Neto ${escapeHtml(mesLongCap(activeMes))}</span><span class="kv-val money">${fmtARS(c.resultadoNeto)}</span></div>
     `;
 
@@ -620,8 +620,11 @@
     const subViv = (alqDic ? alqDic.importe : 0) + absas.reduce((s, x) => s + x.importe, 0);
     const subPers = guidoPers ? guidoPers.importe : 0;
 
-    document.getElementById("guido-card").innerHTML = guidoUnpaid.length
-      ? `
+    // Guido consolidado (oculto si se quitó la tarjeta personal del Dashboard)
+    const guidoCardEl = document.getElementById("guido-card");
+    if (guidoCardEl) {
+      guidoCardEl.innerHTML = guidoUnpaid.length
+        ? `
       ${alqDic ? `<div class="kv-row"><span>Alquiler ${escapeHtml(mesNombre(activeMes))}</span><span class="kv-val"><span class="money">${fmtARS(alqDic.importe)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(alqDic.id)}">Pagar</button></span></div>` : ""}
       ${absas.map((a) => `<div class="kv-row"><span>ABSA ${escapeHtml(a.concepto)}</span><span class="kv-val"><span class="money">${fmtARS(a.importe)}</span> <button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(a.id)}">Pagar</button></span></div>`).join("")}
       <div class="kv-row subtotal"><span>Subtotal vivienda</span><span class="kv-val money">${fmtARS(subViv)}</span></div>
@@ -630,11 +633,12 @@
         <span>Total a transferir</span>
         <span class="kv-val"><span class="money">${fmtARS(subViv + subPers)}</span> <button type="button" class="btn-pay-mini" id="btn-pay-guido-all">Pagar todo</button></span>
       </div>
-      <div class="kv-note" style="margin-top:8px">Ya incluido en Compromisos de ${escapeHtml(mesNombre(activeMes))}.</div>
+      <div class="kv-note" style="margin-top:8px">Ya incluido en Pagos de ${escapeHtml(mesNombre(activeMes))}.</div>
     `
-      : guidoComp.length
-        ? `<div class="kv-row result"><span>Todo lo de Guido de ${escapeHtml(mesNombre(activeMes))} está pagado</span><span>✓</span></div>`
-        : `<p class="muted-p">Sin conceptos de Guido (alquiler, ABSA o deuda personal) en ${escapeHtml(mesLong(activeMes))}.</p>`;
+        : guidoComp.length
+          ? `<div class="kv-row result"><span>Todo lo de Guido de ${escapeHtml(mesNombre(activeMes))} está pagado</span><span>✓</span></div>`
+          : `<p class="muted-p">Sin conceptos de Guido en ${escapeHtml(mesLong(activeMes))}.</p>`;
+    }
 
     // Donut deudas
     document.getElementById("chip-total-deuda").textContent = fmtARS(c.totalDeudas);
@@ -1353,6 +1357,17 @@
   };
 
   const renderDatos = () => {
+    const dcList = document.getElementById("datos-cuentas-list");
+    if (dcList) {
+      dcList.innerHTML = (state.cuentas || [])
+        .map(
+          (ct, idx) => `<span class="chip neutral" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px">
+            <strong>${escapeHtml(ct.nombre)}</strong>
+            <button type="button" class="btn-icon" data-del-cuenta="${idx}" title="Eliminar cuenta" style="padding:0 2px;font-size:12px">✕</button>
+          </span>`
+        )
+        .join("");
+    }
     document.getElementById("params-list").innerHTML = `
       <div class="kv-row"><span>Sueldo neto mensual referencia</span><span class="kv-val money">${fmtARS(state.meta.sueldoReferencia)}</span></div>
       <div class="kv-row"><span>Alquiler actual (hasta feb 2027)</span><span class="kv-val money">${fmtARS(250000)}</span></div>
@@ -1428,7 +1443,7 @@
   const TITLES = {
     dashboard: ["Dashboard", "Resumen financiero conciliado en pesos argentinos (ARS)"],
     movimientos: ["Movimientos", "Historial de ingresos, egresos y reintegros con filtros"],
-    compromisos: ["Compromisos", "Calendario mensual de pagos (clic en estado para cambiar)"],
+    compromisos: ["Pagos", "Calendario mensual de pagos (clic en estado para cambiar)"],
     deudas: ["Deudas", "Endeudamiento consolidado por bloque"],
     tarjetas: ["Tarjetas", "Gastos con tarjeta en curso y cierre de resúmenes"],
     inversiones: ["Inversiones", "Compras, ventas y reintegros cripto (cashback BTC)"],
@@ -2118,6 +2133,8 @@
     document.getElementById("cn-acreedor").value = "";
     document.getElementById("cn-bloque").value = "Tarjeta";
     document.getElementById("cn-concepto").value = "";
+    const cnCuotas = document.getElementById("cn-cuotas");
+    if (cnCuotas) cnCuotas.value = "1";
     document.getElementById("cn-importe").value = "";
     document.getElementById("cn-estado").value = "Pendiente";
     document.getElementById("cn-obs").value = "";
@@ -2157,26 +2174,45 @@
       if (bad) return focusFirstError(formCompNew);
 
       const vtoIso = document.getElementById("cn-vto").value;
+      const cuotasCount = Math.min(36, Math.max(1, parseInt(document.getElementById("cn-cuotas")?.value || "1", 10) || 1));
+      const baseMes = isoToMes(`${mesIso}-01`);
       const snap = clone(state);
-      const newComp = {
-        id: `c${Date.now()}`,
-        mes: isoToMes(`${mesIso}-01`),
-        vencimiento: vtoIso ? isoToDisplay(vtoIso) : "",
-        acreedor,
-        concepto,
-        importe,
-        estado: document.getElementById("cn-estado").value,
-        tipoMonto: "Confirmado",
-        bloque: document.getElementById("cn-bloque").value,
-        observaciones: document.getElementById("cn-obs").value.trim(),
-      };
-      state.compromisos.push(newComp);
+      const created = [];
+      for (let i = 0; i < cuotasCount; i++) {
+        let vtoDisplay = "";
+        if (vtoIso) {
+          const [vy, vm, vd] = vtoIso.split("-").map(Number);
+          const dt = new Date(vy, vm - 1 + i, vd);
+          vtoDisplay = isoToDisplay(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
+        }
+        const entry = {
+          id: `c${Date.now()}_${i}`,
+          mes: addMeses(baseMes, i),
+          vencimiento: vtoDisplay,
+          acreedor,
+          concepto: cuotasCount > 1 ? `${concepto} (cuota ${i + 1}/${cuotasCount})` : concepto,
+          importe,
+          estado: document.getElementById("cn-estado").value,
+          tipoMonto: "Confirmado",
+          bloque: document.getElementById("cn-bloque").value,
+          observaciones: document.getElementById("cn-obs").value.trim(),
+        };
+        created.push(entry);
+        state.compromisos.push(entry);
+      }
       saveState();
       closeCompNew();
       populateFilters();
       renderAll();
-      showToast(`Compromiso agregado: ${acreedor} (${fmtARS(importe)})`, snap);
-      await pushToSheets("addCompromiso", { data: newComp });
+      showToast(
+        cuotasCount > 1
+          ? `${cuotasCount} cuotas agregadas para ${acreedor} (${fmtARS(importe)} c/u)`
+          : `Pago agregado: ${acreedor} (${fmtARS(importe)})`,
+        snap
+      );
+      for (const entry of created) {
+        await pushToSheets("addCompromiso", { data: entry });
+      }
     });
   }
 
@@ -2686,6 +2722,25 @@
             showToast("Deuda actualizada", snap);
             pushToSheets("updateDeuda", { row: d.row || idx + 2, saldo: val, sbId: d.sbId });
           });
+        });
+      }
+      return;
+    }
+
+    const delCuenta = e.target.closest("[data-del-cuenta]");
+    if (delCuenta) {
+      const idx = Number(delCuenta.dataset.delCuenta);
+      const ct = state.cuentas[idx];
+      if (ct) {
+        openConfirmModal("Eliminar cuenta", `¿Querés eliminar la cuenta "${ct.nombre}" de tus cuentas?`, () => {
+          const snap = clone(state);
+          state.cuentas.splice(idx, 1);
+          state.catalogos.cuentas = state.catalogos.cuentas.filter((n) => n !== ct.nombre);
+          saveState();
+          populateFilters();
+          renderAll();
+          showToast(`Cuenta eliminada: ${ct.nombre}`, snap);
+          if (ct.sbId) pushToSheets("deleteCuenta", { sbId: ct.sbId });
         });
       }
       return;
@@ -3333,6 +3388,8 @@
     if (submitBtn) submitBtn.textContent = "Guardar cambios";
     if (chipsBox) chipsBox.hidden = true;
     if (moreOpts) moreOpts.open = true;
+    const fTipoWrap = document.getElementById("f-tipo-wrap");
+    if (fTipoWrap) fTipoWrap.hidden = false;
 
     fTipo.innerHTML = ["Ingreso", "Egreso", "Reintegro"].map((x) => `<option value="${x}">${x}</option>`).join("");
     fTipo.value = m.tipo;
@@ -3348,6 +3405,8 @@
     const updEl = document.getElementById("f-update-bal");
     if (updEl) updEl.checked = true;
     resetAiDropzone();
+    const aiAllowed = canUseAi();
+    if (aiDropzone) aiDropzone.hidden = !aiAllowed;
     modal.hidden = false;
     setTimeout(() => document.getElementById("f-importe").select(), 40);
   };
@@ -3370,7 +3429,9 @@
     if (moreOpts) moreOpts.open = false;
 
     // Filtrar tipos y categorías según intención (Gasto rápido vs Ingreso / Reintegro)
+    const fTipoWrap = document.getElementById("f-tipo-wrap");
     if (mMode === "ingreso") {
+      if (fTipoWrap) fTipoWrap.hidden = false;
       if (titleEl) titleEl.textContent = "Ingreso / Reintegro";
       if (subLabelEl) subLabelEl.textContent = "¿De qué fue? (Concepto)";
       if (submitBtn) submitBtn.textContent = "Guardar ingreso";
@@ -3380,6 +3441,7 @@
       fCat.innerHTML = ING_CATS.map((x) => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("");
       fCat.value = "Sueldo";
     } else {
+      if (fTipoWrap) fTipoWrap.hidden = true; // Redundante en Gasto rápido: siempre es Egreso
       if (titleEl) titleEl.textContent = "Gasto rápido";
       if (subLabelEl) subLabelEl.textContent = "¿Qué fue? (Comercio / servicio)";
       if (submitBtn) submitBtn.textContent = "Guardar gasto";
@@ -3440,6 +3502,8 @@
     }
 
     resetAiDropzone();
+    const aiAllowed = canUseAi();
+    if (aiDropzone) aiDropzone.hidden = !aiAllowed;
     modal.hidden = false;
     setTimeout(() => document.getElementById("f-importe").focus(), 40);
   };
@@ -3472,6 +3536,11 @@
       chip.className = "chip neutral";
       keyInput.value = "";
     }
+    const aiOn = canUseAi();
+    const btnAiCmd = document.getElementById("btn-ai-cmd");
+    if (btnAiCmd) btnAiCmd.hidden = !aiOn;
+    const btnBatchMov = document.getElementById("btn-batch-mov");
+    if (btnBatchMov) btnBatchMov.hidden = !aiOn;
   };
   document.getElementById("btn-save-ai").addEventListener("click", () => {
     const provider = document.getElementById("ai-provider").value;
