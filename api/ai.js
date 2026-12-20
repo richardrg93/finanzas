@@ -50,22 +50,30 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: "Falta el contenido a analizar." });
   }
 
-  // 3. Llamar a Gemini desde el servidor (la clave nunca sale al navegador)
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-    const gemRes = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts }] }),
-    });
-    const data = await gemRes.json().catch(() => ({}));
-    if (!gemRes.ok) {
-      const detail = data?.error?.message || `HTTP ${gemRes.status}`;
-      return res.status(gemRes.status).json({ error: detail });
+  // 3. Llamar a Gemini desde el servidor con fallback automático ante picos de demanda (503/429/404)
+  const models = [GEMINI_MODEL, "gemini-3.5-flash-lite"].filter((m, i, a) => m && a.indexOf(m) === i);
+  let lastStatus = 502;
+  let lastDetail = "No se pudo consultar Gemini.";
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const gemRes = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts }] }),
+      });
+      const data = await gemRes.json().catch(() => ({}));
+      if (gemRes.ok) {
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        return res.status(200).json({ text, model });
+      }
+      lastStatus = gemRes.status;
+      lastDetail = data?.error?.message || `HTTP ${gemRes.status}`;
+      if (![404, 429, 500, 503].includes(gemRes.status)) break;
+    } catch (err) {
+      lastStatus = 502;
+      lastDetail = `Error al consultar Gemini: ${err.message}`;
     }
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    return res.status(200).json({ text });
-  } catch (err) {
-    return res.status(502).json({ error: `Error al consultar Gemini: ${err.message}` });
   }
+  return res.status(lastStatus).json({ error: lastDetail });
 };

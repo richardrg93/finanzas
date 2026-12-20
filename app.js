@@ -2969,15 +2969,23 @@
   };
   const callGeminiOrProxy = async (parts, cfg) => {
     if (cfg && cfg.key) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts }] }),
-      });
-      if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
-      const data = await res.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+      let lastErr = null;
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts }] }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        }
+        lastErr = new Error(await formatAiHttpError(res, cfg.provider));
+        if (![404, 429, 500, 503].includes(res.status)) break;
+      }
+      throw lastErr || new Error("No se pudo consultar Gemini.");
     }
     const jwt = window.SYNAUX_SB && window.SYNAUX_SB.getAccessToken ? await window.SYNAUX_SB.getAccessToken() : "";
     if (!jwt) throw new Error("Iniciá sesión o configurá tu API Key en Datos → Lector de capturas con IA.");
