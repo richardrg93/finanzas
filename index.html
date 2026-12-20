@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=61" />
+  <link rel="stylesheet" href="styles.css?v=62" />
 </head>
 <body>
   <div class="app-shell">
@@ -142,6 +142,18 @@
       <main class="content">
         <!-- DASHBOARD -->
         <section class="view active" id="view-dashboard">
+          <div class="card" id="onboarding-card" hidden>
+            <div class="card-head">
+              <div>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg><span>¡Bienvenido a Synaux Finanzas!</span></h2>
+                <span class="card-desc">Para empezar, cargá tus saldos reales en <strong>Datos → Mis cuentas y billeteras</strong> (y elegí tu cuenta principal con ★) o registrá tu primer gasto.</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-sm" id="btn-onb-datos">Configurar cuentas</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-onb-gasto">Primer gasto</button>
+              </div>
+            </div>
+          </div>
           <div class="mes-toolbar">
             <span class="mes-toolbar-label">Mes activo</span>
             <div class="mes-toolbar-controls">
@@ -248,19 +260,6 @@
             </div>
           </div>
 
-          <div class="card btc-card">
-            <div class="card-head">
-              <div>
-                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg><span>Bitcoin (BTC) — seguimiento mensual</span></h2>
-                <span class="card-desc">Separado del disponible en ARS y del balance histórico</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px">
-                <button class="btn btn-sm" id="btn-add-btc"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Cargar saldo BTC</span></button>
-                <span class="chip btc-chip">Cripto</span>
-              </div>
-            </div>
-            <div id="btc-panel"></div>
-          </div>
         </section>
 
         <!-- MOVIMIENTOS -->
@@ -435,8 +434,8 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg><span>Activos en cartera</span></h2>
-                <span class="card-desc">Calculado a partir de compras, ventas y reintegros (separado del disponible ARS)</span>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg><span>Criptomonedas en cartera</span></h2>
+                <span class="card-desc">Separado del disponible ARS (calculado desde compras, ventas y reintegros)</span>
               </div>
               <button type="button" class="btn btn-sm" id="btn-inv-refresh-btc" title="Actualizar cotización BTC/ARS">
                 <svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -444,6 +443,30 @@
               </button>
             </div>
             <div id="inv-activos-grid" class="wallets-grid"></div>
+          </div>
+
+          <div class="card" id="inv-acciones-card" hidden>
+            <div class="card-head">
+              <div>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg><span>Acciones / CEDEAR / FCI</span></h2>
+                <span class="card-desc">Inversiones bursátiles separadas de criptomonedas</span>
+              </div>
+            </div>
+            <div id="inv-acciones-grid" class="wallets-grid"></div>
+          </div>
+
+          <div class="card btc-card">
+            <div class="card-head">
+              <div>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg><span>Bitcoin (BTC) — historial mensual</span></h2>
+                <span class="card-desc">Seguimiento mensual manual opcional (separado del disponible ARS)</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <button class="btn btn-sm" id="btn-add-btc"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Cargar saldo BTC</span></button>
+                <span class="chip btc-chip">Cripto</span>
+              </div>
+            </div>
+            <div id="btc-panel"></div>
           </div>
 
           <div class="card">
@@ -642,7 +665,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v61 · Pesos argentinos (ARS)</span>
+          <span>v62 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -1038,6 +1061,13 @@
         <button class="btn-icon" id="inv-close" aria-label="Cerrar">✕</button>
       </div>
       <form id="form-inv" class="form-grid" novalidate>
+        <label class="full">
+          <span>Clase de inversión</span>
+          <select id="i-clase" class="input" required>
+            <option value="cripto">Criptomoneda (BTC, USDT, ETH...)</option>
+            <option value="accion">Acción / CEDEAR / FCI (ej. Coca-Cola)</option>
+          </select>
+        </label>
         <label>
           <span>Fecha</span>
           <input type="date" id="i-fecha" class="input" required />
@@ -1050,28 +1080,29 @@
             <option value="Venta">Venta</option>
           </select>
         </label>
-        <label>
-          <span>Activo</span>
+        <label id="i-cripto-wrap">
+          <span>Criptomoneda</span>
           <select id="i-activo" class="input" required>
             <option value="BTC">BTC (Bitcoin)</option>
             <option value="USDT">USDT</option>
             <option value="ETH">ETH</option>
             <option value="SOL">SOL</option>
-            <option value="CEDEAR">CEDEAR</option>
-            <option value="FCI">FCI</option>
-            <option value="Otro">Otro</option>
           </select>
         </label>
+        <label id="i-accion-wrap" hidden>
+          <span>Acción / Ticker</span>
+          <input type="text" id="i-accion-nombre" class="input" placeholder="Ej: KO (Coca-Cola), AAPL, FCI" />
+        </label>
         <label>
-          <span>Plataforma</span>
-          <input type="text" id="i-plataforma" class="input" value="Lemon" placeholder="Ej: Lemon" />
+          <span>Plataforma / Broker</span>
+          <input type="text" id="i-plataforma" class="input" value="Lemon" placeholder="Ej: Lemon, Balanz, IOL" />
         </label>
         <label class="full">
-          <span>Cantidad (ej. 0.00001250 BTC)</span>
+          <span id="i-cantidad-label">Cantidad (ej. 0.00001250 BTC)</span>
           <input type="number" id="i-cantidad" class="input" step="0.00000001" min="0.00000001" placeholder="0.00000000" required />
         </label>
         <label class="full">
-          <span>Monto en ARS (opcional en reintegros)</span>
+          <span id="i-ars-label">Monto en ARS (opcional en reintegros)</span>
           <input type="number" id="i-monto-ars" class="input" step="0.01" min="0" placeholder="0.00" />
         </label>
         <label class="full">
@@ -1454,9 +1485,9 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=61"></script>
-  <script src="auth-sync.js?v=61"></script>
-  <script src="data.js?v=61"></script>
-  <script src="app.js?v=61"></script>
+  <script src="supabase-config.js?v=62"></script>
+  <script src="auth-sync.js?v=62"></script>
+  <script src="data.js?v=62"></script>
+  <script src="app.js?v=62"></script>
 </body>
 </html>

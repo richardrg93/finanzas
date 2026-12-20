@@ -455,13 +455,11 @@
       (() => {
         const calcBtc = getEffectiveBtc();
         const qty = calcBtc.qty;
-        const estArs = liveBtcArs > 0 && qty > 0 ? qty * liveBtcArs : calcBtc.refArs;
-        const mainText = estArs > 0 ? fmtARS(estArs) : qty > 0 ? `${qty.toFixed(6)} BTC` : "$ 0,00";
-        const subText = liveBtcArs > 0
-          ? qty > 0
-            ? `${qty.toFixed(6)} BTC · vivo`
-            : `1 BTC ≈ ${fmtARS(liveBtcArs)}`
-          : calcBtc.source === "ops" ? `${qty.toFixed(6)} BTC` : "Cargar saldo BTC";
+        // No mostrar Lemon Bitcoin fijo en el Dashboard si el usuario no cargó BTC todavía
+        if (qty <= 0) return "";
+        const estArs = liveBtcArs > 0 ? qty * liveBtcArs : calcBtc.refArs;
+        const mainText = estArs > 0 ? fmtARS(estArs) : `${qty.toFixed(6)} BTC`;
+        const subText = liveBtcArs > 0 ? `${qty.toFixed(6)} BTC · vivo` : `${qty.toFixed(6)} BTC`;
         return `<div class="wallet-card btc-wallet" data-open-btc="1" style="cursor:pointer" title="Ver o cargar operaciones Bitcoin (separado de ARS)">
           <div class="wallet-top">
             <span class="wallet-name"><span class="wallet-dot" style="background:#f59e0b"></span>Lemon Bitcoin</span>
@@ -694,6 +692,12 @@
     if (alertCard) alertCard.hidden = alertas.length === 0;
     document.getElementById("chip-alertas").textContent = `${alertas.length} ${alertas.length === 1 ? "activa" : "activas"}`;
     document.getElementById("alertas-list").innerHTML = alertas.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
+
+    // Onboarding card for brand-new users (no movements, no balance, no pagos)
+    const onbCard = document.getElementById("onboarding-card");
+    if (onbCard) {
+      onbCard.hidden = !(state.movimientos.length === 0 && c.totalDisponible === 0 && state.compromisos.length === 0);
+    }
 
     // Bitcoin (separado del balance ARS)
     renderBitcoin();
@@ -1171,19 +1175,23 @@
       </div>
     `;
 
-    // Holdings por activo
-    const byAsset = {};
+    // Holdings separados por tipo: Criptomonedas vs Acciones / CEDEAR / FCI
+    const CRYPTO_SET = new Set(["BTC", "USDT", "ETH", "SOL", "USDC", "DAI", "BNB", "ADA"]);
+    const cryptoMap = {};
+    const stockMap = {};
     allOps.forEach((op) => {
-      const k = op.activo || "Otro";
-      if (!byAsset[k]) byAsset[k] = { qty: 0, ops: 0 };
-      byAsset[k].qty += op.tipo === "Venta" ? -Number(op.cantidad || 0) : Number(op.cantidad || 0);
-      byAsset[k].ops += 1;
+      const k = String(op.activo || "Otro").trim();
+      const targetMap = CRYPTO_SET.has(k.toUpperCase()) ? cryptoMap : stockMap;
+      if (!targetMap[k]) targetMap[k] = { qty: 0, ars: 0, ops: 0 };
+      targetMap[k].qty += op.tipo === "Venta" ? -Number(op.cantidad || 0) : Number(op.cantidad || 0);
+      targetMap[k].ars += op.tipo === "Venta" ? -Number(op.montoArs || 0) : Number(op.montoArs || 0);
+      targetMap[k].ops += 1;
     });
-    const assetKeys = Object.keys(byAsset);
-    gridEl.innerHTML = assetKeys.length
-      ? assetKeys
+    const cryptoKeys = Object.keys(cryptoMap);
+    gridEl.innerHTML = cryptoKeys.length
+      ? cryptoKeys
           .map((k) => {
-            const a = byAsset[k];
+            const a = cryptoMap[k];
             const isBtc = k.toUpperCase() === "BTC";
             const est = isBtc && liveBtcArs > 0 && a.qty > 0 ? fmtARS(a.qty * liveBtcArs) : "";
             return `<div class="wallet-card ${isBtc ? "btc-wallet" : ""}">
@@ -1196,7 +1204,27 @@
             </div>`;
           })
           .join("")
-      : `<div class="empty-state" style="grid-column:1/-1">Todavía no registraste operaciones. Tocá <strong>Nueva operación</strong> para sumar tus compras, ventas o reintegros en BTC con Lemon.</div>`;
+      : `<div class="empty-state" style="grid-column:1/-1">Todavía no cargaste criptomonedas. Tocá <strong>Nueva operación</strong> para sumar tus compras, ventas o reintegros cripto.</div>`;
+
+    const stockCard = document.getElementById("inv-acciones-card");
+    const stockGrid = document.getElementById("inv-acciones-grid");
+    const stockKeys = Object.keys(stockMap);
+    if (stockCard && stockGrid) {
+      stockCard.hidden = stockKeys.length === 0;
+      stockGrid.innerHTML = stockKeys
+        .map((k) => {
+          const a = stockMap[k];
+          return `<div class="wallet-card">
+            <div class="wallet-top">
+              <span class="wallet-name"><span class="wallet-dot" style="background:#153B64"></span>${escapeHtml(k)}</span>
+              <span class="kv-note">${a.ops} op.</span>
+            </div>
+            <div class="wallet-bal money">${a.ars > 0 ? fmtARS(a.ars) : a.qty.toFixed(2)}</div>
+            <div class="wallet-btc-sub">${a.qty.toFixed(2)} nominales</div>
+          </div>`;
+        })
+        .join("");
+    }
 
     // Filtered list
     const q = (document.getElementById("inv-search")?.value || "").trim().toLowerCase();
@@ -1359,12 +1387,18 @@
   const renderDatos = () => {
     const dcList = document.getElementById("datos-cuentas-list");
     if (dcList) {
+      let defCuenta = "";
+      try { defCuenta = localStorage.getItem("synaux_last_cuenta") || ""; } catch (_) {}
       dcList.innerHTML = (state.cuentas || [])
         .map(
-          (ct, idx) => `<span class="chip neutral" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px">
-            <strong>${escapeHtml(ct.nombre)}</strong>
-            <button type="button" class="btn-icon" data-del-cuenta="${idx}" title="Eliminar cuenta" style="padding:0 2px;font-size:12px">✕</button>
-          </span>`
+          (ct, idx) => {
+            const isDef = ct.nombre === defCuenta;
+            return `<span class="chip ${isDef ? "" : "neutral"}" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px">
+              <button type="button" class="btn-icon" data-default-cuenta="${escapeHtml(ct.nombre)}" title="${isDef ? "Cuenta principal por defecto" : "Marcar como cuenta principal"}" style="padding:0 2px;font-size:13px;color:${isDef ? "#f59e0b" : "inherit"}">${isDef ? "★" : "☆"}</button>
+              <strong>${escapeHtml(ct.nombre)}</strong>
+              <button type="button" class="btn-icon" data-del-cuenta="${idx}" title="Eliminar cuenta" style="padding:0 2px;font-size:12px">✕</button>
+            </span>`;
+          }
         )
         .join("");
     }
@@ -2367,14 +2401,54 @@
   });
 
   // Panel lateral: Nueva operación de inversión / reintegro cripto
+  const btnOnbDatos = document.getElementById("btn-onb-datos");
+  if (btnOnbDatos) btnOnbDatos.addEventListener("click", () => switchView("datos"));
+  const btnOnbGasto = document.getElementById("btn-onb-gasto");
+  if (btnOnbGasto) btnOnbGasto.addEventListener("click", () => openModal("egreso"));
+
   const modalInv = document.getElementById("modal-inv");
+  const syncInvClaseUI = () => {
+    const clase = document.getElementById("i-clase")?.value || "cripto";
+    const cWrap = document.getElementById("i-cripto-wrap");
+    const aWrap = document.getElementById("i-accion-wrap");
+    const qLbl = document.getElementById("i-cantidad-label");
+    const arsLbl = document.getElementById("i-ars-label");
+    const platEl = document.getElementById("i-plataforma");
+    const tipoEl = document.getElementById("i-tipo");
+    if (clase === "accion") {
+      if (cWrap) cWrap.hidden = true;
+      if (aWrap) aWrap.hidden = false;
+      if (qLbl) qLbl.textContent = "Cantidad de acciones / nominales";
+      if (arsLbl) arsLbl.textContent = "Monto invertido (ARS)";
+      if (platEl && platEl.value === "Lemon") platEl.value = "";
+      if (tipoEl) {
+        tipoEl.innerHTML = `<option value="Compra">Compra</option><option value="Venta">Venta</option>`;
+      }
+    } else {
+      if (cWrap) cWrap.hidden = false;
+      if (aWrap) aWrap.hidden = true;
+      if (qLbl) qLbl.textContent = "Cantidad (ej. 0.00001250 BTC)";
+      if (arsLbl) arsLbl.textContent = "Monto en ARS (opcional en reintegros)";
+      if (platEl && !platEl.value) platEl.value = "Lemon";
+      if (tipoEl) {
+        tipoEl.innerHTML = `<option value="Reintegro">Reintegro (cashback BTC)</option><option value="Compra">Compra</option><option value="Venta">Venta</option>`;
+      }
+    }
+  };
+  const iClaseEl = document.getElementById("i-clase");
+  if (iClaseEl) iClaseEl.addEventListener("change", syncInvClaseUI);
+
   const openInvModal = () => {
     if (!modalInv) return;
     const f = document.getElementById("form-inv");
     clearFormErrors(f);
+    if (iClaseEl) iClaseEl.value = "cripto";
+    syncInvClaseUI();
     document.getElementById("i-fecha").value = localTodayIso();
     document.getElementById("i-tipo").value = "Reintegro";
     document.getElementById("i-activo").value = "BTC";
+    const accEl = document.getElementById("i-accion-nombre");
+    if (accEl) accEl.value = "";
     document.getElementById("i-plataforma").value = "Lemon";
     document.getElementById("i-cantidad").value = "";
     document.getElementById("i-monto-ars").value = "";
@@ -2418,6 +2492,13 @@
         setFieldError(arsEl, "El monto en ARS no puede ser negativo.");
         bad = true;
       }
+      const clase = document.getElementById("i-clase")?.value || "cripto";
+      const accEl = document.getElementById("i-accion-nombre");
+      const activoName = clase === "accion" ? (accEl?.value || "").trim() : document.getElementById("i-activo").value;
+      if (clase === "accion" && !activoName) {
+        setFieldError(accEl, "Ingresá el nombre o ticker (ej. Coca-Cola / KO).");
+        bad = true;
+      }
       if (bad) return focusFirstError(formInv);
 
       if (!state.inversiones) state.inversiones = [];
@@ -2427,10 +2508,10 @@
         fecha,
         fechaDisplay: isoToDisplay(fecha),
         tipo: document.getElementById("i-tipo").value,
-        activo: document.getElementById("i-activo").value,
+        activo: activoName,
         cantidad,
         montoArs,
-        plataforma: document.getElementById("i-plataforma").value.trim() || "Lemon",
+        plataforma: document.getElementById("i-plataforma").value.trim() || (clase === "accion" ? "Broker" : "Lemon"),
         nota: document.getElementById("i-nota").value.trim(),
       };
       state.inversiones.push(entry);
@@ -2724,6 +2805,15 @@
           });
         });
       }
+      return;
+    }
+
+    const defCuentaBtn = e.target.closest("[data-default-cuenta]");
+    if (defCuentaBtn) {
+      const name = defCuentaBtn.dataset.defaultCuenta;
+      try { localStorage.setItem("synaux_last_cuenta", name); } catch (_) {}
+      renderDatos();
+      showToast(`Cuenta principal: ${name}`);
       return;
     }
 
