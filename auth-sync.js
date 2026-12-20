@@ -592,6 +592,14 @@
     enabled: true,
     isSignedIn: () => Boolean(currentUser),
     getUser: () => currentUser,
+    getAccessToken: async () => {
+      try {
+        const { data } = await client.auth.getSession();
+        return data?.session?.access_token || "";
+      } catch (_) {
+        return "";
+      }
+    },
     pullAll,
     pushAction,
     flushQueue,

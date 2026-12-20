@@ -2962,12 +2962,44 @@
     return `Error de ${name} (HTTP ${res.status}).${detail ? ` ${detail}` : ""}`;
   };
 
+  // Helper: usa proxy seguro en Vercel (/api/ai) si el usuario inició sesión sin clave local
+  const canUseAi = () => {
+    const cfg = getAiCfg();
+    return Boolean((cfg && cfg.key) || (window.SYNAUX_SB && window.SYNAUX_SB.isSignedIn()));
+  };
+  const callGeminiOrProxy = async (parts, cfg) => {
+    if (cfg && cfg.key) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts }] }),
+      });
+      if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    }
+    const jwt = window.SYNAUX_SB && window.SYNAUX_SB.getAccessToken ? await window.SYNAUX_SB.getAccessToken() : "";
+    if (!jwt) throw new Error("Iniciá sesión o configurá tu API Key en Datos → Lector de capturas con IA.");
+    const res = await fetch("/api/ai", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        Authorization: `Bearer ${jwt}`,
+      },
+      body: JSON.stringify({ parts }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Error del servidor IA (HTTP ${res.status}).`);
+    return data.text || "";
+  };
+
   const analyzeBatchFiles = async (files) => {
     const cfg = getAiCfg();
-    if (!cfg || !cfg.key) {
+    if (!canUseAi()) {
       batchStatus.hidden = false;
-      batchStatus.textContent = "Configurá tu API Key en Datos → Lector de capturas con IA.";
-      showToast("Configurá tu API Key en Datos → Lector de capturas");
+      batchStatus.textContent = "Iniciá sesión o configurá tu API Key en Datos → Lector de capturas con IA.";
+      showToast("Iniciá sesión o configurá tu API Key");
       return;
     }
     const imgs = [...files].filter((f) => (f.type || "").startsWith("image/"));
@@ -2981,13 +3013,13 @@
     batchStatus.hidden = false;
     batchResults.hidden = true;
     if (batchEmptyGuide) batchEmptyGuide.hidden = false;
-    batchStatus.textContent = `Comprimiendo y analizando ${imgs.length} captura(s) con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
+    batchStatus.textContent = `Comprimiendo y analizando ${imgs.length} captura(s) con ${cfg && cfg.key && cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
 
     try {
       const encoded = await Promise.all(imgs.map((f) => compressImageToDataUrl(f)));
 
       let rawText = "";
-      if (cfg.provider === "anthropic") {
+      if (cfg && cfg.key && cfg.provider === "anthropic") {
         const content = [
           ...encoded.map((im) => ({
             type: "image",
@@ -3013,19 +3045,11 @@
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
         const parts = [
           { text: buildBatchPrompt() },
           ...encoded.map((im) => ({ inline_data: { mime_type: im.mimeType, data: im.base64 } })),
         ];
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts }] }),
-        });
-        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
-        const data = await res.json();
-        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        rawText = await callGeminiOrProxy(parts, cfg);
       }
 
       const match = rawText.match(/\[[\s\S]*\]/);
@@ -3425,10 +3449,14 @@
     const prov = document.getElementById("ai-provider");
     const keyInput = document.getElementById("ai-key");
     if (cfg && cfg.key) {
-      chip.textContent = cfg.provider === "anthropic" ? "Claude listo" : "Gemini listo";
+      chip.textContent = cfg.provider === "anthropic" ? "Claude listo (local)" : "Gemini listo (local)";
       chip.className = "chip";
       prov.value = cfg.provider;
       keyInput.value = cfg.key;
+    } else if (window.SYNAUX_SB && window.SYNAUX_SB.isSignedIn()) {
+      chip.textContent = "Activo en servidor (sin clave local)";
+      chip.className = "chip";
+      keyInput.value = "";
     } else {
       chip.textContent = "Sin configurar";
       chip.className = "chip neutral";
@@ -3470,20 +3498,20 @@
 
   const analyzeReceiptFile = async (file) => {
     const cfg = getAiCfg();
-    if (!cfg || !cfg.key) {
-      showToast("Configurá tu API Key en Datos → Lector de capturas");
+    if (!canUseAi()) {
+      showToast("Iniciá sesión o configurá tu API Key en Datos → Lector de capturas");
       return;
     }
     aiDropContent.hidden = true;
     aiPreview.hidden = false;
-    aiPreviewStatus.textContent = `Comprimiendo y analizando con ${cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
+    aiPreviewStatus.textContent = `Comprimiendo y analizando con ${cfg && cfg.key && cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
 
     try {
       const { dataUrl, mimeType, base64 } = await compressImageToDataUrl(file);
       aiPreviewImg.src = dataUrl;
 
       let rawText = "";
-      if (cfg.provider === "anthropic") {
+      if (cfg && cfg.key && cfg.provider === "anthropic") {
         const res = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: {
@@ -3510,24 +3538,11 @@
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: buildReceiptPrompt() },
-                  { inline_data: { mime_type: mimeType, data: base64 } },
-                ],
-              },
-            ],
-          }),
-        });
-        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
-        const data = await res.json();
-        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parts = [
+          { text: buildReceiptPrompt() },
+          { inline_data: { mime_type: mimeType, data: base64 } },
+        ];
+        rawText = await callGeminiOrProxy(parts, cfg);
       }
 
         const match = rawText.match(/\{[\s\S]*\}/);
@@ -3760,6 +3775,7 @@
         saveState();
         populateFilters();
         renderAll();
+        refreshAiStatus();
         showToast("Respaldo importado", snap);
       } catch (_) {
         showToast("Error al leer el archivo JSON");
@@ -3851,8 +3867,8 @@
       return focusFirstError(form);
     }
     const cfg = getAiCfg();
-    if (!cfg || !cfg.key) {
-      setFieldError(aiCmdInput, "Configurá tu API Key en Datos → Lector de capturas con IA.");
+    if (!canUseAi()) {
+      setFieldError(aiCmdInput, "Iniciá sesión o configurá tu API Key en Datos → Lector de capturas con IA.");
       return focusFirstError(form);
     }
 
@@ -3883,7 +3899,7 @@
 
     try {
       let rawText = "";
-      if (cfg.provider === "anthropic") {
+      if (cfg && cfg.key && cfg.provider === "anthropic") {
         const res = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: {
@@ -3902,15 +3918,7 @@
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-        });
-        if (!res.ok) throw new Error(await formatAiHttpError(res, cfg.provider));
-        const data = await res.json();
-        rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        rawText = await callGeminiOrProxy([{ text: prompt }], cfg);
       }
 
       const match = rawText.match(/\{[\s\S]*\}/);
@@ -4198,6 +4206,7 @@
         saveState();
         populateFilters();
         renderAll();
+        refreshAiStatus();
         if (!silent) showToast("Datos cargados desde Supabase");
       } else {
         // Brand-new user gets clean empty workspace (Richard can click "Subir mis datos actuales" in Datos)
@@ -4217,6 +4226,7 @@
         saveState();
         populateFilters();
         renderAll();
+        refreshAiStatus();
         showToast("Cuenta lista · empezá cargando tus datos");
       }
     } catch (err) {
