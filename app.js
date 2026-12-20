@@ -3004,7 +3004,7 @@
             "anthropic-dangerous-direct-browser-access": "true",
           },
           body: JSON.stringify({
-            model: "claude-sonnet-4-20250514",
+            model: "claude-sonnet-5-5",
             max_tokens: 1800,
             messages: [{ role: "user", content }],
           }),
@@ -3013,7 +3013,7 @@
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
         const parts = [
           { text: buildBatchPrompt() },
           ...encoded.map((im) => ({ inline_data: { mime_type: im.mimeType, data: im.base64 } })),
@@ -3493,7 +3493,7 @@
             "anthropic-dangerous-direct-browser-access": "true",
           },
           body: JSON.stringify({
-            model: "claude-sonnet-4-20250514",
+            model: "claude-sonnet-5-5",
             max_tokens: 400,
             messages: [
               {
@@ -3510,7 +3510,7 @@
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
         const res = await fetch(url, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -3893,7 +3893,7 @@
             "anthropic-dangerous-direct-browser-access": "true",
           },
           body: JSON.stringify({
-            model: "claude-sonnet-4-20250514",
+            model: "claude-sonnet-5-5",
             max_tokens: 350,
             messages: [{ role: "user", content: prompt }],
           }),
@@ -3902,7 +3902,7 @@
         const data = await res.json();
         rawText = data.content?.map((c) => c.text || "").join("") || "";
       } else {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.key)}`;
         const res = await fetch(url, {
           method: "POST",
           headers: { "content-type": "application/json" },
