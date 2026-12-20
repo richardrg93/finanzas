@@ -495,11 +495,19 @@
         .filter(({ i }) => i === 0 || i === ds.length - 1 || (i % tickStep === 0 && ds.length - 1 - i >= 2))
         .map(({ p, i }) => `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.6">${p.label}</text>`)
         .join("");
+      const maxPt = ds.reduce((a, b) => (b.total > a.total ? b : a), ds[0]);
+      const minPt = ds.reduce((a, b) => (b.total < a.total ? b : a), ds[0]);
+      const lastPt = ds[ds.length - 1];
       evoBox.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
         <polygon points="${areaPts}" fill="rgba(45, 179, 163, 0.14)" />
         <polyline points="${pts}" fill="none" stroke="#2496A7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
         ${dots}${xLabels}
-      </svg>`;
+      </svg>
+      <div class="chart-stats">
+        <div class="chart-stat"><div class="chart-stat-lbl">Máximo (${escapeHtml(maxPt.label)})</div><div class="chart-stat-val money">${fmtARS(maxPt.total)}</div></div>
+        <div class="chart-stat"><div class="chart-stat-lbl">Mínimo (${escapeHtml(minPt.label)})</div><div class="chart-stat-val money">${fmtARS(minPt.total)}</div></div>
+        <div class="chart-stat"><div class="chart-stat-lbl">Acumulado mes</div><div class="chart-stat-val money ${lastPt.total >= 0 ? "pos" : "neg"}">${fmtARS(lastPt.total)}</div></div>
+      </div>`;
       bindTooltips(evoBox);
     } else {
       evoBox.innerHTML = `<div class="empty-state">${ds.length === 1 ? "Hay un solo día con movimientos en " : "Todavía no hay movimientos en "}${escapeHtml(mesLong(activeMes))}.</div>`;
@@ -898,6 +906,77 @@
         )
         .join("");
     }
+
+    // Grouped view (Por fecha / Por tipo desplegable) con botones Editar/Eliminar visibles
+    const movGrp = document.getElementById("mov-grouped");
+    if (movGrp) {
+      const mode = window.__movViewMode || "fecha";
+      const renderRow = (m) => {
+        const amtCls = m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "pos" : "";
+        return `<div class="grp-row ${m.id === lastEditedId ? "flash-row" : ""}" data-more-mov="${escapeHtml(m.id)}">
+          <div class="grp-row-main">
+            <div class="grp-row-title">
+              <span>${escapeHtml(prettyLabel(m.subcategoria))}</span>
+              ${m.estado !== "Confirmado" ? `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>` : ""}
+            </div>
+            <div class="grp-row-meta">${mode === "tipo" ? `${escapeHtml(m.fechaDisplay)} · ` : ""}${escapeHtml(m.cuenta)} · ${escapeHtml(m.categoria)}${m.detalle ? ` · ${escapeHtml(m.detalle)}` : ""}</div>
+          </div>
+          <div class="grp-row-right">
+            <span class="grp-row-amt money ${amtCls}">${movAmtFmt(m)}</span>
+            ${m.tipo !== "Transferencia" ? `<button type="button" class="act-btn" data-edit-mov="${escapeHtml(m.id)}" title="Editar" aria-label="Editar">✎</button>` : ""}
+            ${m.custom || m.row ? `<button type="button" class="act-btn danger" data-del-mov="${escapeHtml(m.id)}" title="Eliminar" aria-label="Eliminar">✕</button>` : ""}
+          </div>
+        </div>`;
+      };
+
+      if (!list.length) {
+        movGrp.innerHTML = `<div class="empty-state">No hay movimientos para este filtro.</div>`;
+      } else if (mode === "tipo") {
+        const order = ["Egreso", "Ingreso", "Reintegro", "Transferencia"];
+        const groups = {};
+        list.forEach((m) => {
+          const k = m.tipo || "Egreso";
+          if (!groups[k]) groups[k] = [];
+          groups[k].push(m);
+        });
+        movGrp.innerHTML = order
+          .filter((k) => groups[k]?.length)
+          .map((k, idx) => {
+            const arr = groups[k];
+            const sum = arr.reduce((s, x) => s + Number(x.importe || 0), 0);
+            const label = k === "Egreso" ? "Egresos" : k === "Ingreso" ? "Ingresos" : k === "Reintegro" ? "Reintegros" : "Transferencias";
+            return `<details class="grp-block" ${idx < 2 ? "open" : ""}>
+              <summary class="grp-head">
+                <span class="grp-head-left"><span>${label}</span><span class="grp-count">${arr.length}</span></span>
+                <strong class="money ${k === "Ingreso" || k === "Reintegro" ? "pos" : ""}">${fmtARS(sum)}</strong>
+              </summary>
+              <div class="grp-rows">${arr.map(renderRow).join("")}</div>
+            </details>`;
+          })
+          .join("");
+      } else {
+        const byDate = [];
+        const map = {};
+        list.forEach((m) => {
+          const key = m.fechaDisplay || m.fecha || "Sin fecha";
+          if (!map[key]) { map[key] = []; byDate.push(key); }
+          map[key].push(m);
+        });
+        movGrp.innerHTML = byDate
+          .map((day) => {
+            const arr = map[day];
+            const net = arr.reduce((s, x) => s + (x.tipo === "Egreso" ? -x.importe : x.tipo === "Ingreso" || x.tipo === "Reintegro" ? x.importe : 0), 0);
+            return `<div class="grp-block">
+              <div class="grp-head" style="cursor:default">
+                <span class="grp-head-left"><span>${escapeHtml(day)}</span><span class="grp-count">${arr.length}</span></span>
+                <strong class="money ${net > 0 ? "pos" : net < 0 ? "neg" : ""}">${net > 0 ? "+" : ""}${fmtARS(net)}</strong>
+              </div>
+              <div class="grp-rows">${arr.map(renderRow).join("")}</div>
+            </div>`;
+          })
+          .join("");
+      }
+    }
   };
 
   const renderCompromisos = (c) => {
@@ -924,10 +1003,79 @@
     const totalPend = list.filter((x) => x.estado !== "Pagado").reduce((s, x) => s + x.importe, 0);
     const totalPag = list.filter((x) => x.estado === "Pagado").reduce((s, x) => s + x.importe, 0);
     document.getElementById("comp-summary").innerHTML = `
-      <span>Mostrando <strong>${list.length}</strong> compromisos</span>
+      <span>Mostrando <strong>${list.length}</strong> pagos</span>
       <span>Pendiente / prog.: <strong class="neg money">${fmtARS(totalPend)}</strong></span>
       <span>Pagado: <strong class="pos money">${fmtARS(totalPag)}</strong></span>
     `;
+
+    // Grouped view (Por estado desplegable / Por mes) para Pagos
+    const compGrp = document.getElementById("comp-grouped");
+    if (compGrp) {
+      const mode = window.__compViewMode || "estado";
+      const renderCompRow = (x) => `<div class="grp-row" data-more-comp="${escapeHtml(x.id)}">
+        <div class="grp-row-main">
+          <div class="grp-row-title">
+            <span>${escapeHtml(x.acreedor)} — ${escapeHtml(x.concepto)}</span>
+            <span class="chip neutral">${escapeHtml(x.bloque)}</span>
+          </div>
+          <div class="grp-row-meta">${escapeHtml(x.mes)}${x.vencimiento ? ` · Vto. ${escapeHtml(x.vencimiento)}` : ""}${x.observaciones ? ` · ${escapeHtml(x.observaciones)}` : ""}</div>
+        </div>
+        <div class="grp-row-right">
+          <span class="grp-row-amt money">${fmtARS(x.importe)}</span>
+          ${x.estado !== "Pagado"
+            ? `<button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(x.id)}">Pagar</button>`
+            : `<button type="button" class="pill ok clickable" data-toggle-comp="${escapeHtml(x.id)}">Pagado</button>`}
+        </div>
+      </div>`;
+
+      if (!list.length) {
+        compGrp.innerHTML = `<div class="empty-state">No hay pagos para este filtro.</div>`;
+      } else if (mode === "mes") {
+        const byMes = {};
+        const order = [];
+        list.forEach((x) => {
+          const k = x.mes || "Sin mes";
+          if (!byMes[k]) { byMes[k] = []; order.push(k); }
+          byMes[k].push(x);
+        });
+        order.sort((a, b) => mesSortVal(a) - mesSortVal(b));
+        compGrp.innerHTML = order
+          .map((m) => {
+            const arr = byMes[m];
+            const pend = arr.filter((x) => x.estado !== "Pagado").reduce((s, x) => s + x.importe, 0);
+            return `<details class="grp-block" ${pend > 0 ? "open" : ""}>
+              <summary class="grp-head">
+                <span class="grp-head-left"><span>${escapeHtml(m)}</span><span class="grp-count">${arr.length}</span></span>
+                <strong class="money ${pend > 0 ? "" : "pos"}">${pend > 0 ? fmtARS(pend) : "Al día ✓"}</strong>
+              </summary>
+              <div class="grp-rows">${arr.map(renderCompRow).join("")}</div>
+            </details>`;
+          })
+          .join("");
+      } else {
+        const estOrder = ["Vencido", "Pendiente", "Por confirmar", "Programado", "Pagado"];
+        const byEst = {};
+        list.forEach((x) => {
+          const k = estOrder.includes(x.estado) ? x.estado : "Pendiente";
+          if (!byEst[k]) byEst[k] = [];
+          byEst[k].push(x);
+        });
+        compGrp.innerHTML = estOrder
+          .filter((k) => byEst[k]?.length)
+          .map((k) => {
+            const arr = byEst[k];
+            const sum = arr.reduce((s, x) => s + Number(x.importe || 0), 0);
+            return `<details class="grp-block" ${k !== "Pagado" ? "open" : ""}>
+              <summary class="grp-head">
+                <span class="grp-head-left"><span class="pill ${statusPillClass(k)}">${k}</span><span class="grp-count">${arr.length}</span></span>
+                <strong class="money">${fmtARS(sum)}</strong>
+              </summary>
+              <div class="grp-rows">${arr.map(renderCompRow).join("")}</div>
+            </details>`;
+          })
+          .join("");
+      }
+    }
 
     document.getElementById("comp-tbody").innerHTML = list
       .map(
@@ -2523,6 +2671,28 @@
     });
   }
 
+  // View toggles (Movimientos: Por fecha / Por tipo · Pagos: Por estado / Por mes)
+  const movToggle = document.getElementById("mov-view-toggle");
+  if (movToggle) {
+    movToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-mov-mode]");
+      if (!btn) return;
+      window.__movViewMode = btn.dataset.movMode;
+      movToggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderMovimientos();
+    });
+  }
+  const compToggle = document.getElementById("comp-view-toggle");
+  if (compToggle) {
+    compToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-comp-mode]");
+      if (!btn) return;
+      window.__compViewMode = btn.dataset.compMode;
+      compToggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderCompromisos(calc());
+    });
+  }
+
   // Delegated clicks
   document.addEventListener("click", (e) => {
     const mesBtn = e.target.closest("[data-pick-mes]");
@@ -2613,6 +2783,7 @@
 
     const editMovBtn = e.target.closest("[data-edit-mov]");
     if (editMovBtn) {
+      e.stopPropagation();
       const target = state.movimientos.find((x) => x.id === editMovBtn.dataset.editMov);
       if (target) openEditMovModal(target);
       return;
@@ -2620,6 +2791,7 @@
 
     const delMov = e.target.closest("[data-del-mov]");
     if (delMov) {
+      e.stopPropagation();
       const target = state.movimientos.find((x) => x.id === delMov.dataset.delMov);
       if (!target) return;
       const canRevert = target.tipo !== "Transferencia" && state.cuentas.some((c) => c.nombre === target.cuenta);

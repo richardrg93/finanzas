@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=62" />
+  <link rel="stylesheet" href="styles.css?v=63" />
 </head>
 <body>
   <div class="app-shell">
@@ -272,8 +272,15 @@
               <select id="mov-filter-cuenta" class="input"><option value="">Todas las cuentas</option></select>
               <select id="mov-filter-estado" class="input"><option value="">Todos los estados</option></select>
             </div>
-            <div class="summary-strip" id="mov-summary"></div>
-            <div class="table-wrap desktop-table-wrap">
+            <div class="summary-strip" id="mov-summary" style="justify-content:space-between;align-items:center"></div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+              <div class="view-toggle" id="mov-view-toggle">
+                <button type="button" class="active" data-mov-mode="fecha">Por fecha</button>
+                <button type="button" data-mov-mode="tipo">Por tipo</button>
+              </div>
+            </div>
+            <div id="mov-grouped"></div>
+            <div class="table-wrap desktop-table-wrap" hidden>
               <table class="table">
                 <thead>
                   <tr>
@@ -291,7 +298,7 @@
                 <tbody id="mov-tbody"></tbody>
               </table>
             </div>
-            <div class="mobile-cards" id="mov-cards"></div>
+            <div class="mobile-cards" id="mov-cards" hidden></div>
           </div>
         </section>
 
@@ -317,7 +324,14 @@
               <select id="comp-filter-bloque" class="input"><option value="">Todos los bloques</option></select>
             </div>
             <div class="summary-strip" id="comp-summary"></div>
-            <div class="table-wrap desktop-table-wrap">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+              <div class="view-toggle" id="comp-view-toggle">
+                <button type="button" class="active" data-comp-mode="estado">Por estado</button>
+                <button type="button" data-comp-mode="mes">Por mes</button>
+              </div>
+            </div>
+            <div id="comp-grouped"></div>
+            <div class="table-wrap desktop-table-wrap" hidden>
               <table class="table">
                 <thead>
                   <tr>
@@ -334,7 +348,7 @@
                 <tbody id="comp-tbody"></tbody>
               </table>
             </div>
-            <div class="mobile-cards" id="comp-cards"></div>
+            <div class="mobile-cards" id="comp-cards" hidden></div>
           </div>
         </section>
 
@@ -630,18 +644,20 @@
 
           <div class="card">
             <div class="card-head">
-              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Lector de capturas con IA</span></h2>
-              <span class="chip neutral" id="ai-status-chip">Sin configurar</span>
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Asistente IA</span></h2>
+              <span class="chip neutral" id="ai-status-chip">Activo en servidor</span>
             </div>
-            <p class="muted-p">Conectá tu clave de <strong>Anthropic (Claude)</strong> o <strong>Google Gemini</strong> para leer comprobantes desde <em>+ Nuevo movimiento</em>. Se guarda solo en este navegador y no se incluye en respaldos JSON.</p>
-            <div class="form-grid" style="margin-top:12px">
-              <label>
-                <span>Proveedor</span>
-                <select id="ai-provider" class="input">
-                  <option value="anthropic">Anthropic (Claude)</option>
-                  <option value="gemini">Google Gemini</option>
-                </select>
-              </label>
+            <p class="muted-p">La lectura de capturas y el asistente de texto ya funcionan directo desde el servidor (sin necesidad de cargar ninguna clave).</p>
+            <details class="more-opts" style="margin-top:10px">
+              <summary>Avanzado · Usar mi propia API Key (opcional)</summary>
+              <div class="form-grid" style="margin-top:12px">
+                <label>
+                  <span>Proveedor</span>
+                  <select id="ai-provider" class="input">
+                    <option value="anthropic">Anthropic (Claude)</option>
+                    <option value="gemini">Google Gemini</option>
+                  </select>
+                </label>
               <label>
                 <span>API Key</span>
                 <div class="pw-wrap">
@@ -656,6 +672,7 @@
               <button type="button" class="btn btn-primary" id="btn-save-ai">Guardar clave</button>
               <button type="button" class="btn" id="btn-clear-ai">Borrar clave</button>
             </div>
+            </details>
           </div>
 
         </section>
@@ -665,7 +682,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v62 · Pesos argentinos (ARS)</span>
+          <span>v63 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -1485,9 +1502,10 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=62"></script>
-  <script src="auth-sync.js?v=62"></script>
-  <script src="data.js?v=62"></script>
-  <script src="app.js?v=62"></script>
+  <script src="supabase-config.js?v=63"></script>
+  <script src="auth-sync.js?v=63"></script>
+  <script src="datepicker.js?v=63"></script>
+  <script src="data.js?v=63"></script>
+  <script src="app.js?v=63"></script>
 </body>
 </html>

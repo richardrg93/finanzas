@@ -1,5 +1,5 @@
-const CACHE_NAME = "synaux-finanzas-v62";
-const ASSETS = ["./index.html", "./styles.css", "./data.js", "./supabase-config.js", "./auth-sync.js", "./app.js", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "synaux-finanzas-v63";
+const ASSETS = ["./index.html", "./styles.css", "./data.js", "./supabase-config.js", "./auth-sync.js", "./datepicker.js", "./app.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
