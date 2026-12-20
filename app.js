@@ -2944,7 +2944,7 @@
     });
   };
 
-  // Extrae el error real de la API de Gemini o Claude y lo traduce a español claro
+  // Extrae el error de Gemini o Claude y lo muestra siempre en español claro (el detalle técnico va a consola)
   const formatAiHttpError = async (res, provider) => {
     let detail = "";
     try {
@@ -2954,12 +2954,14 @@
       try { detail = (await res.text()).slice(0, 180); } catch (__) {}
     }
     const name = provider === "anthropic" ? "Claude" : "Gemini";
-    if (res.status === 413) return `Imagen demasiado pesada para ${name} (HTTP 413). Probá con menos capturas juntas.`;
-    if (res.status === 401 || res.status === 403) return `API Key de ${name} inválida o sin permisos (HTTP ${res.status}).${detail ? ` ${detail}` : ""}`;
-    if (res.status === 404) return `El modelo de ${name} no está disponible (HTTP 404).${detail ? ` ${detail}` : ""}`;
-    if (res.status === 429) return `Se alcanzó el límite de consultas/cuota de ${name} (HTTP 429). Esperá unos minutos.${detail ? ` ${detail}` : ""}`;
-    if (res.status === 400) return `Solicitud o imagen inválida para ${name} (HTTP 400).${detail ? ` ${detail}` : ""}`;
-    return `Error de ${name} (HTTP ${res.status}).${detail ? ` ${detail}` : ""}`;
+    if (detail) console.error(`Error ${name} (HTTP ${res.status}):`, detail);
+    if (res.status === 413) return `La imagen es demasiado pesada para ${name}. Probá con menos capturas juntas.`;
+    if (res.status === 401 || res.status === 403) return `La API Key de ${name} no es válida o no tiene permisos.`;
+    if (res.status === 404) return `El modelo de ${name} no está disponible en este momento.`;
+    if (res.status === 429) return `Se alcanzó el límite temporal de consultas de ${name}. Esperá unos minutos y volvé a intentar.`;
+    if (res.status === 503) return `El servicio de ${name} está momentáneamente saturado. Probá de nuevo en unos segundos.`;
+    if (res.status === 400) return `La imagen o el pedido no tienen un formato válido para ${name}.`;
+    return `No se pudo analizar con ${name} en este momento. Intentá de nuevo.`;
   };
 
   // Helper: usa proxy seguro en Vercel (/api/ai) si el usuario inició sesión sin clave local

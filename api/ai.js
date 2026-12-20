@@ -75,5 +75,18 @@ module.exports = async (req, res) => {
       lastDetail = `Error al consultar Gemini: ${err.message}`;
     }
   }
-  return res.status(lastStatus).json({ error: lastDetail });
+  console.error("Gemini proxy error:", lastStatus, lastDetail);
+  const spanishMsg =
+    lastStatus === 503
+      ? "El servicio de IA está momentáneamente saturado. Probá de nuevo en unos segundos."
+      : lastStatus === 429
+        ? "Se alcanzó el límite temporal de consultas de la IA. Esperá un momento y volvé a intentar."
+        : lastStatus === 401 || lastStatus === 403
+          ? "La clave de IA del servidor no es válida o no tiene permisos."
+          : lastStatus === 404
+            ? "El modelo de IA configurado no está disponible en este momento."
+            : lastStatus === 400
+              ? "La imagen o el pedido no tienen un formato válido para analizar."
+              : "No se pudo analizar con IA en este momento. Intentá de nuevo.";
+  return res.status(lastStatus).json({ error: spanishMsg });
 };
