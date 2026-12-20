@@ -963,16 +963,16 @@
           map[key].push(m);
         });
         movGrp.innerHTML = byDate
-          .map((day) => {
+          .map((day, idx) => {
             const arr = map[day];
             const net = arr.reduce((s, x) => s + (x.tipo === "Egreso" ? -x.importe : x.tipo === "Ingreso" || x.tipo === "Reintegro" ? x.importe : 0), 0);
-            return `<div class="grp-block">
-              <div class="grp-head" style="cursor:default">
+            return `<details class="grp-block" ${idx < 3 ? "open" : ""}>
+              <summary class="grp-head">
                 <span class="grp-head-left"><span>${escapeHtml(day)}</span><span class="grp-count">${arr.length}</span></span>
                 <strong class="money ${net > 0 ? "pos" : net < 0 ? "neg" : ""}">${net > 0 ? "+" : ""}${fmtARS(net)}</strong>
-              </div>
+              </summary>
               <div class="grp-rows">${arr.map(renderRow).join("")}</div>
-            </div>`;
+            </details>`;
           })
           .join("");
       }
