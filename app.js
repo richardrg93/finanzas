@@ -1083,7 +1083,11 @@
           </div>
           <div class="grp-row-right">
             <span class="grp-row-amt money">${fmtARS(d.saldo)}</span>
+            ${Number(d.saldo || 0) > 0 && !/saldad|cancelad|pagad/i.test(d.estado || "")
+              ? `<button type="button" class="btn-pay-mini" data-pay-deuda="${idx}">Pagar</button>`
+              : ""}
             <button type="button" class="act-btn" data-edit-deuda="${idx}" title="Editar saldo" aria-label="Editar saldo">✎</button>
+            <button type="button" class="act-btn danger" data-del-deuda="${idx}" title="Eliminar deuda" aria-label="Eliminar deuda">✕</button>
           </div>
         </div>`;
       };
@@ -1868,6 +1872,127 @@
       saveState();
     }
   });
+
+  // Pagar deuda / préstamo (total o parcial)
+  const modalPayDeuda = document.getElementById("modal-pay-deuda");
+  let activePayDeudaIdx = -1;
+
+  const setPdMode = (mode) => {
+    const d = state.deudas[activePayDeudaIdx];
+    const btnTot = document.getElementById("pd-mode-total");
+    const btnPar = document.getElementById("pd-mode-parcial");
+    const impEl = document.getElementById("pd-importe");
+    btnTot.classList.toggle("btn-primary", mode === "total");
+    btnPar.classList.toggle("btn-primary", mode === "parcial");
+    if (d && mode === "total") {
+      impEl.value = Number(d.saldo || 0).toFixed(2);
+    } else if (mode === "parcial") {
+      impEl.value = d && d.cuota ? Number(Math.min(d.cuota, d.saldo)).toFixed(2) : "";
+      impEl.focus();
+    }
+  };
+
+  const openPayDeudaModal = (idx) => {
+    const d = state.deudas[idx];
+    if (!d || !modalPayDeuda) return;
+    activePayDeudaIdx = idx;
+    document.getElementById("pd-sub").textContent = `${d.acreedor} — ${d.concepto} · Saldo actual: ${fmtARS(d.saldo)}`;
+    document.getElementById("pd-fecha").value = localTodayIso();
+    document.getElementById("pd-nota").value = "";
+    const ctaSel = document.getElementById("pd-cuenta");
+    ctaSel.innerHTML = state.cuentas
+      .map((ct) => `<option value="${escapeHtml(ct.nombre)}">${escapeHtml(ct.nombre)} (${fmtARS(ct.saldo)})</option>`)
+      .join("");
+    let best = state.cuentas[0];
+    state.cuentas.forEach((ct) => { if (ct.saldo > best.saldo) best = ct; });
+    if (best) ctaSel.value = best.nombre;
+    document.getElementById("pd-create-mov").checked = true;
+    document.getElementById("pd-deduct-bal").checked = true;
+    setPdMode("total");
+    modalPayDeuda.hidden = false;
+  };
+  const closePayDeuda = () => { if (modalPayDeuda) modalPayDeuda.hidden = true; };
+
+  if (modalPayDeuda) {
+    document.getElementById("pd-close").addEventListener("click", closePayDeuda);
+    document.getElementById("pd-cancel").addEventListener("click", closePayDeuda);
+    document.getElementById("pd-mode-total").addEventListener("click", () => setPdMode("total"));
+    document.getElementById("pd-mode-parcial").addEventListener("click", () => setPdMode("parcial"));
+    modalPayDeuda.addEventListener("click", (e) => { if (e.target === modalPayDeuda) closePayDeuda(); });
+
+    document.getElementById("form-pay-deuda").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const d = state.deudas[activePayDeudaIdx];
+      if (!d) return;
+      const form = e.currentTarget;
+      clearFormErrors(form);
+      const impEl = document.getElementById("pd-importe");
+      const fechaEl = document.getElementById("pd-fecha");
+      const ctaEl = document.getElementById("pd-cuenta");
+      const nota = document.getElementById("pd-nota").value.trim();
+      const importe = parseFloat(impEl.value);
+      const fecha = fechaEl.value;
+      const cuentaName = ctaEl.value;
+      const createMov = document.getElementById("pd-create-mov").checked;
+      const deductBal = document.getElementById("pd-deduct-bal").checked;
+
+      let bad = false;
+      if (!impEl.value.trim() || Number.isNaN(importe) || importe <= 0) {
+        setFieldError(impEl, "Ingresá un importe mayor a 0.");
+        bad = true;
+      }
+      if (!fecha) { setFieldError(fechaEl, "Elegí la fecha de pago."); bad = true; }
+      if (!cuentaName) { setFieldError(ctaEl, "Elegí la cuenta de origen."); bad = true; }
+      if (bad) return focusFirstError(form);
+
+      const snap = clone(state);
+      const newSaldo = Math.max(0, Math.round((Number(d.saldo || 0) - importe) * 100) / 100);
+      const isTotal = newSaldo <= 0.01;
+      const newEstado = isTotal ? "Saldada" : (d.estado || "Activo");
+
+      d.saldo = isTotal ? 0 : newSaldo;
+      d.estado = newEstado;
+
+      let newEntry = null;
+      if (createMov) {
+        newEntry = {
+          id: `pd${Date.now()}`,
+          fecha,
+          fechaDisplay: isoToDisplay(fecha),
+          mes: isoToMes(fecha),
+          tipo: "Egreso",
+          categoria: bloqueToCat(d.bloque),
+          subcategoria: d.acreedor,
+          detalle: nota || `${d.concepto} (${isTotal ? "pago total" : "pago parcial"} de deuda)`,
+          cuenta: cuentaName,
+          importe,
+          estado: "Confirmado",
+          custom: true,
+        };
+        state.movimientos.push(newEntry);
+      }
+
+      let updatedCtIdx = -1;
+      let updatedCtSaldo = 0;
+      if (deductBal) {
+        updatedCtIdx = state.cuentas.findIndex((c) => c.nombre === cuentaName);
+        if (updatedCtIdx >= 0) {
+          state.cuentas[updatedCtIdx].saldo = Math.round((state.cuentas[updatedCtIdx].saldo - importe) * 100) / 100;
+          updatedCtSaldo = state.cuentas[updatedCtIdx].saldo;
+        }
+      }
+
+      saveState();
+      closePayDeuda();
+      renderAll();
+      showToast(isTotal ? `Deuda saldada: ${d.acreedor} (${fmtARS(importe)})` : `Pago parcial: ${d.acreedor} (${fmtARS(importe)} · queda ${fmtARS(d.saldo)})`, snap);
+
+      const rowNum = d.row || activePayDeudaIdx + 2;
+      await pushToSheets("updateDeuda", { row: rowNum, saldo: d.saldo, estado: d.estado, sbId: d.sbId });
+      if (newEntry) await pushToSheets("addMovimiento", { data: newEntry });
+      if (updatedCtIdx >= 0) await pushToSheets("updateCuenta", { index: updatedCtIdx, saldo: updatedCtSaldo });
+    });
+  }
 
   // Safe "Registrar pago / Cambiar estado" Modal (prevents accidental 1-click flips)
   const modalPay = document.getElementById("modal-pay");
@@ -2844,6 +2969,31 @@
         showToast(`${ct.nombre} actualizado`, snap);
         pushToSheets("updateCuenta", { index: idx, saldo: val });
       });
+      return;
+    }
+
+    const payDeu = e.target.closest("[data-pay-deuda]");
+    if (payDeu) {
+      e.stopPropagation();
+      openPayDeudaModal(Number(payDeu.dataset.payDeuda));
+      return;
+    }
+
+    const delDeu = e.target.closest("[data-del-deuda]");
+    if (delDeu) {
+      e.stopPropagation();
+      const idx = Number(delDeu.dataset.delDeuda);
+      const d = state.deudas[idx];
+      if (d) {
+        openConfirmModal("Eliminar deuda", `¿Querés eliminar "${d.acreedor} — ${d.concepto}" (${fmtARS(d.saldo)})?`, () => {
+          const snap = clone(state);
+          state.deudas.splice(idx, 1);
+          saveState();
+          renderAll();
+          showToast("Deuda eliminada", snap);
+          if (d.sbId) pushToSheets("deleteDeuda", { sbId: d.sbId });
+        });
+      }
       return;
     }
 

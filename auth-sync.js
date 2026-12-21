@@ -272,7 +272,14 @@
         if (error) throw error;
       }
       if (action === "updateDeuda" && payload.sbId) {
-        const { error } = await client.from("deudas").update({ saldo: Number(payload.saldo) }).eq("id", payload.sbId);
+        const patch = {};
+        if (payload.saldo != null) patch.saldo = Number(payload.saldo);
+        if (payload.estado) patch.estado = String(payload.estado);
+        const { error } = await client.from("deudas").update(patch).eq("id", payload.sbId);
+        if (error) throw error;
+      }
+      if (action === "deleteDeuda" && payload.sbId) {
+        const { error } = await client.from("deudas").delete().eq("id", payload.sbId);
         if (error) throw error;
       }
       if (action === "addDeuda") {

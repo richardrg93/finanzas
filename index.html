@@ -616,7 +616,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v63 · Pesos argentinos (ARS)</span>
+          <span>v68 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -1056,6 +1056,51 @@
     </div>
   </div>
 
+  <!-- MODAL: Pagar deuda / préstamo (total o parcial) -->
+  <div class="modal-backdrop" id="modal-pay-deuda" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span>Pagar deuda / préstamo</span></h3>
+        <button class="btn-icon" id="pd-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="muted-p" id="pd-sub"></p>
+      <form id="form-pay-deuda" class="form-grid" style="margin-top:10px" novalidate>
+        <div class="full" style="display:flex;gap:8px">
+          <button type="button" class="btn btn-sm" id="pd-mode-total" style="flex:1;justify-content:center">Pago total</button>
+          <button type="button" class="btn btn-sm" id="pd-mode-parcial" style="flex:1;justify-content:center">Pago parcial</button>
+        </div>
+        <label>
+          <span>Importe a pagar (ARS)</span>
+          <input type="number" id="pd-importe" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <label>
+          <span>Fecha de pago</span>
+          <input type="date" id="pd-fecha" class="input" required />
+        </label>
+        <label class="full">
+          <span>Cuenta de origen</span>
+          <select id="pd-cuenta" class="input" required></select>
+        </label>
+        <label class="full">
+          <span>Nota / detalle (opcional)</span>
+          <input type="text" id="pd-nota" class="input" placeholder="Ej: Entrega parcial, cancelación total..." />
+        </label>
+        <label class="check-row full">
+          <input type="checkbox" id="pd-create-mov" checked />
+          <span>Registrar egreso en Movimientos</span>
+        </label>
+        <label class="check-row full">
+          <input type="checkbox" id="pd-deduct-bal" checked />
+          <span>Descontar del saldo de la cuenta</span>
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="pd-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="pd-submit">Confirmar pago</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Registrar saldo Bitcoin -->
   <div class="modal-backdrop" id="modal-btc" hidden>
     <div class="modal modal-sm">
@@ -1424,9 +1469,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=63"></script>
-  <script src="auth-sync.js?v=63"></script>
-  <script src="datepicker.js?v=63"></script>
+  <script src="auth-sync.js?v=68"></script>
+  <script src="datepicker.js?v=66"></script>
   <script src="data.js?v=63"></script>
-  <script src="app.js?v=67"></script>
+  <script src="app.js?v=68"></script>
 </body>
 </html>
