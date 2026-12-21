@@ -1782,9 +1782,7 @@
     document.getElementById("d-acreedor").value = "";
     document.getElementById("d-concepto").value = "";
     document.getElementById("d-saldo").value = "";
-    document.getElementById("d-estado").value = "Pendiente";
     document.getElementById("d-cuota").value = "";
-    document.getElementById("d-tna").value = "";
     document.getElementById("d-vto").value = "";
     document.getElementById("d-obs").value = "";
     modalDeuda.hidden = false;
@@ -1806,12 +1804,10 @@
     const conEl = document.getElementById("d-concepto");
     const salEl = document.getElementById("d-saldo");
     const cuoEl = document.getElementById("d-cuota");
-    const tnaEl = document.getElementById("d-tna");
     const saldo = parseFloat(salEl.value);
     const acreedor = acrEl.value.trim();
     const concepto = conEl.value.trim();
     const cuotaRaw = cuoEl.value.trim();
-    const tnaRaw = tnaEl.value.trim();
     let bad = false;
     if (!acreedor) { setFieldError(acrEl, "Ingresá el nombre del acreedor o persona."); bad = true; }
     if (!concepto) { setFieldError(conEl, "Ingresá un concepto."); bad = true; }
@@ -1821,10 +1817,6 @@
     }
     if (cuotaRaw && (Number.isNaN(parseFloat(cuotaRaw)) || parseFloat(cuotaRaw) < 0)) {
       setFieldError(cuoEl, "La cuota no puede ser negativa.");
-      bad = true;
-    }
-    if (tnaRaw && (Number.isNaN(parseFloat(tnaRaw)) || parseFloat(tnaRaw) < 0 || parseFloat(tnaRaw) > 500)) {
-      setFieldError(tnaEl, "Ingresá una TNA entre 0% y 500%.");
       bad = true;
     }
     if (bad) return focusFirstError(form);
@@ -1840,10 +1832,10 @@
       concepto,
       importeOriginal: saldo,
       saldo,
-      tna: tnaRaw ? parseFloat(tnaRaw) : null,
+      tna: null,
       cuota: cuotaRaw ? parseFloat(cuotaRaw) : null,
       vencimiento: vtoIso ? isoToDisplay(vtoIso) : "",
-      estado: document.getElementById("d-estado").value,
+      estado: "Pendiente",
       observaciones: obs,
     };
 
