@@ -3152,7 +3152,6 @@
             ["Mes de pago", escapeHtml(x.mes)],
             ["Vencimiento", escapeHtml(x.vencimiento || "—")],
             ["Bloque", escapeHtml(x.bloque)],
-            ["Tipo monto", escapeHtml(x.tipoMonto || "—")],
             ["Estado", `<span class="pill ${statusPillClass(x.estado)}">${escapeHtml(x.estado)}</span>`],
             ["Importe", `<strong class="money">${fmtARS(x.importe)}</strong>`],
             ["Observaciones", escapeHtml(x.observaciones || "—")],
