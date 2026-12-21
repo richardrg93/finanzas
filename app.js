@@ -2002,14 +2002,26 @@
   const syncPayExtraVisibility = () => {
     const isPaying = document.getElementById("pay-estado").value === "Pagado";
     const extra = document.getElementById("pay-extra-fields");
+    const resched = document.getElementById("pay-resched-fields");
     const submitBtn = document.getElementById("pay-submit");
     extra.hidden = !isPaying;
+    if (resched) resched.hidden = isPaying;
     submitBtn.textContent = isPaying ? "Confirmar pago" : "Guardar cambio";
+  };
+
+  const dmyToIsoLocal = (dmy) => {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(dmy || "").trim());
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+  };
+  const mesLabelToYm = (label) => {
+    const idx = MONTH_SHORT.findIndex((n) => String(label || "").toLowerCase().startsWith(n));
+    const yr = /\b(20\d{2})\b/.exec(String(label || ""));
+    return idx >= 0 && yr ? `${yr[1]}-${String(idx + 1).padStart(2, "0")}` : "";
   };
 
   const openPayModal = (item) => {
     activePayComp = item;
-    document.getElementById("pay-title").textContent = item.estado === "Pagado" ? "Cambiar estado" : "Registrar pago";
+    document.getElementById("pay-title").textContent = item.estado === "Pagado" ? "Cambiar estado / reprogramar" : "Registrar pago";
     document.getElementById("pay-sub").textContent = `${item.acreedor} — ${item.concepto} (${item.mes})`;
 
     const estSel = document.getElementById("pay-estado");
@@ -2018,11 +2030,12 @@
       .join("");
     estSel.value = item.estado === "Pagado" ? "Pendiente" : "Pagado";
 
-    const today = new Date();
-    const yyyy = today.getFullYear();
-    const mm = String(today.getMonth() + 1).padStart(2, "0");
-    const dd = String(today.getDate()).padStart(2, "0");
-    document.getElementById("pay-fecha").value = `${yyyy}-${mm}-${dd}`;
+    const today = localTodayIso();
+    document.getElementById("pay-fecha").value = today;
+    const newVtoEl = document.getElementById("pay-new-vto");
+    const newMesEl = document.getElementById("pay-new-mes");
+    if (newVtoEl) newVtoEl.value = dmyToIsoLocal(item.vencimiento);
+    if (newMesEl) newMesEl.value = mesLabelToYm(item.mes) || today.slice(0, 7);
     document.getElementById("pay-importe").value = Number(item.importe || 0).toFixed(2);
 
     const ctaSel = document.getElementById("pay-cuenta");
@@ -2042,6 +2055,14 @@
     modalPay.hidden = false;
   };
   const closePay = () => (modalPay.hidden = true);
+  const payNewVtoEl = document.getElementById("pay-new-vto");
+  if (payNewVtoEl) {
+    payNewVtoEl.addEventListener("change", () => {
+      const ym = payNewVtoEl.value ? payNewVtoEl.value.slice(0, 7) : "";
+      const mEl = document.getElementById("pay-new-mes");
+      if (ym && mEl) mEl.value = ym;
+    });
+  }
   document.getElementById("pay-estado").addEventListener("change", syncPayExtraVisibility);
   document.getElementById("pay-close").addEventListener("click", closePay);
   document.getElementById("pay-cancel").addEventListener("click", closePay);
@@ -2120,12 +2141,24 @@
       if (newEntry) await pushToSheets("addMovimiento", { data: newEntry });
       if (updatedCtIdx >= 0) await pushToSheets("updateCuenta", { index: updatedCtIdx, saldo: updatedCtSaldo });
     } else {
+      const newVtoIso = document.getElementById("pay-new-vto")?.value || "";
+      const newMesYm = document.getElementById("pay-new-mes")?.value || "";
       item.estado = newEstado;
+      if (newVtoIso) item.vencimiento = isoToDisplay(newVtoIso);
+      if (newMesYm) item.mes = isoToMes(`${newMesYm}-01`);
+      else if (newVtoIso) item.mes = isoToMes(newVtoIso);
       saveState();
       closePay();
+      populateFilters();
       renderAll();
-      showToast(`${item.acreedor}: ahora ${newEstado}`, snap);
-      await pushToSheets("toggleCompromiso", { row: rowNum, estado: newEstado, sbId: item.sbId });
+      showToast(`${item.acreedor}: ${newEstado}${item.vencimiento ? ` · vto. ${item.vencimiento}` : ""} (${item.mes})`, snap);
+      await pushToSheets("updateCompromiso", {
+        row: rowNum,
+        estado: item.estado,
+        mes: item.mes,
+        vencimiento: item.vencimiento,
+        sbId: item.sbId,
+      });
     }
   });
 

@@ -268,6 +268,8 @@
         const patch = {};
         if (payload.estado) patch.estado = payload.estado;
         if (payload.importe != null) patch.importe = Number(payload.importe);
+        if (payload.mes) patch.mes = payload.mes;
+        if (payload.vencimiento !== undefined) patch.vencimiento = dmyToIso(payload.vencimiento) || null;
         const { error } = await client.from("compromisos").update(patch).eq("id", payload.sbId);
         if (error) throw error;
       }
