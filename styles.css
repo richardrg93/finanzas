@@ -1576,6 +1576,27 @@ details[open] > summary.grp-head .grp-head-left::before {
   margin-top: 6px;
 }
 .batch-empty-guide[hidden] { display: none !important; }
+/* Reusable inline loader for AI image analysis */
+.sy-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #153B64;
+  margin-top: 6px;
+}
+[data-theme="dark"] .sy-loader { color: var(--text); }
+.sy-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(36, 150, 167, 0.22);
+  border-top-color: #2496A7;
+  animation: sySpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes sySpin { to { transform: rotate(360deg); } }
 .batch-step {
   display: flex;
   align-items: flex-start;

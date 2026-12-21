@@ -3571,7 +3571,7 @@
     batchStatus.hidden = false;
     batchResults.hidden = true;
     if (batchEmptyGuide) batchEmptyGuide.hidden = false;
-    batchStatus.textContent = `Comprimiendo y analizando ${imgs.length} captura(s) con ${cfg && cfg.key && cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
+    batchStatus.innerHTML = `<span class="sy-loader"><span class="sy-spinner"></span><span>Analizando ${imgs.length} captura(s) con ${cfg && cfg.key && cfg.provider === "anthropic" ? "Claude" : "Gemini"}... esperá unos segundos</span></span>`;
 
     try {
       const encoded = await Promise.all(imgs.map((f) => compressImageToDataUrl(f)));
@@ -4076,7 +4076,7 @@
     }
     aiDropContent.hidden = true;
     aiPreview.hidden = false;
-    aiPreviewStatus.textContent = `Comprimiendo y analizando con ${cfg && cfg.key && cfg.provider === "anthropic" ? "Claude" : "Gemini"}...`;
+    aiPreviewStatus.innerHTML = `<span class="sy-loader"><span class="sy-spinner"></span><span>Analizando imagen con ${cfg && cfg.key && cfg.provider === "anthropic" ? "Claude" : "Gemini"}... esperá unos segundos</span></span>`;
 
     try {
       const { dataUrl, mimeType, base64 } = await compressImageToDataUrl(file);
