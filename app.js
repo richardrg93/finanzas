@@ -3207,15 +3207,19 @@
     `;
     batchTbody.innerHTML = batchItems
       .map(
-        (it, i) => `<tr class="${it.dup ? "dup-row" : ""}">
-          <td><input type="checkbox" data-batch-chk="${i}" ${it.selected ? "checked" : ""} /></td>
-          <td><span class="pill ${it.dup ? "warn" : "ok"}">${it.dup ? "Duplicado" : "Nuevo"}</span></td>
-          <td>${escapeHtml(isoToDisplay(it.fecha))}</td>
-          <td><span class="pill ${it.tipo === "Egreso" ? "info" : "ok"}">${escapeHtml(it.tipo)}</span></td>
-          <td><strong>${escapeHtml(it.subcategoria)}</strong><div class="kv-note">${escapeHtml(it.detalle || "")}</div></td>
-          <td>${escapeHtml(it.cuenta)}</td>
-          <td class="num money">${fmtARS(it.importe)}</td>
-        </tr>`
+        (it, i) => `<label class="grp-row" style="${it.dup ? "opacity:0.58" : ""}">
+          <input type="checkbox" data-batch-chk="${i}" ${it.selected ? "checked" : ""} style="width:18px;height:18px;accent-color:#2496A7;flex-shrink:0" />
+          <div class="grp-row-main">
+            <div class="grp-row-title">
+              <span>${escapeHtml(it.subcategoria)}</span>
+              <span class="pill ${it.dup ? "warn" : "ok"}">${it.dup ? "Duplicado" : "Nuevo"}</span>
+            </div>
+            <div class="grp-row-meta">${escapeHtml(isoToDisplay(it.fecha))} · ${escapeHtml(it.tipo)} · ${escapeHtml(it.cuenta)}${it.detalle && it.detalle !== it.subcategoria ? ` · ${escapeHtml(it.detalle)}` : ""}</div>
+          </div>
+          <div class="grp-row-right">
+            <span class="grp-row-amt money ${it.tipo === "Ingreso" || it.tipo === "Reintegro" ? "pos" : ""}">${it.tipo === "Egreso" ? "-" : "+"}${fmtARS(it.importe)}</span>
+          </div>
+        </label>`
       )
       .join("");
     batchTbody.querySelectorAll("[data-batch-chk]").forEach((chk) => {
