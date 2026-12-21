@@ -987,7 +987,7 @@
           <span class="grp-row-amt money">${fmtARS(x.importe)}</span>
           ${x.estado !== "Pagado"
             ? `<button type="button" class="btn-pay-mini" data-pay-comp="${escapeHtml(x.id)}">Pagar</button>`
-            : `<button type="button" class="pill ok clickable" data-toggle-comp="${escapeHtml(x.id)}">Pagado</button>`}
+            : `<span class="pill ok">Pagado</span>`}
         </div>
       </div>`;
 
