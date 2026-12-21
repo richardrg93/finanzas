@@ -513,19 +513,28 @@
       evoBox.innerHTML = `<div class="empty-state">${ds.length === 1 ? "Hay un solo día con movimientos en " : "Todavía no hay movimientos en "}${escapeHtml(mesLong(activeMes))}.</div>`;
     }
 
-    // Flujo del mes activo (oculta filas en $0 que el usuario no cargó)
+    // Flujo del mes activo — 2 bloques claros (Entradas / Salidas) + Balance
+    const totalEntradas = Number(c.totalIng || 0) + Number(c.reintegros || 0);
+    const totalSalidas = Number(c.totalEgrBrutos || 0);
+    const balanceMes = Number(c.resultadoNeto || 0);
     document.getElementById("flujo-dic").innerHTML = `
-      ${c.sueldoTrabajos ? `<div class="kv-row"><div class="kv-name"><span>Sueldo + Trabajos</span><span class="kv-note">Ingreso laboral</span></div><span class="kv-val money">${fmtARS(c.sueldoTrabajos)}</span></div>` : ""}
-      ${c.sac ? `<div class="kv-row"><div class="kv-name"><span>Aguinaldo (SAC)</span><span class="kv-note">Extraordinario</span></div><span class="kv-val money">${fmtARS(c.sac)}</span></div>` : ""}
-      ${c.rendimientos ? `<div class="kv-row"><div class="kv-name"><span>Rendimientos</span><span class="kv-note">Financiero</span></div><span class="kv-val money">${fmtARS(c.rendimientos)}</span></div>` : ""}
+      <div class="kv-group-lbl">Entradas</div>
+      ${c.sueldoTrabajos ? `<div class="kv-row"><span>Sueldo + Trabajos</span><span class="kv-val money">${fmtARS(c.sueldoTrabajos)}</span></div>` : ""}
+      ${c.sac ? `<div class="kv-row"><span>Aguinaldo (SAC)</span><span class="kv-val money">${fmtARS(c.sac)}</span></div>` : ""}
+      ${c.rendimientos ? `<div class="kv-row"><span>Rendimientos</span><span class="kv-val money">${fmtARS(c.rendimientos)}</span></div>` : ""}
       ${c.otrosIng ? `<div class="kv-row"><span>Otros ingresos</span><span class="kv-val money">${fmtARS(c.otrosIng)}</span></div>` : ""}
-      <div class="kv-row subtotal"><span>Total Ingresos</span><span class="kv-val money">${fmtARS(c.totalIng)}</span></div>
-      ${c.reintegros ? `<div class="kv-row"><div class="kv-name"><span>Reintegros</span><span class="kv-note">Devoluciones (separados)</span></div><span class="kv-val pos money">+${fmtARS(c.reintegros)}</span></div>` : ""}
-      <div class="kv-row"><span>Gastos de vida (sin deuda)</span><span class="kv-val money">${fmtARS(c.vida)}</span></div>
-      ${c.deudaPagada ? `<div class="kv-row"><div class="kv-name"><span>Pagos de deuda realizados</span><span class="kv-note">Cuotas / mora</span></div><span class="kv-val money">${fmtARS(c.deudaPagada)}</span></div>` : ""}
-      <div class="kv-row subtotal"><span>Total Egresos Brutos</span><span class="kv-val money">${fmtARS(c.totalEgrBrutos)}</span></div>
-      ${c.reintegros ? `<div class="kv-row"><span class="kv-note">Gastos Netos (Egr − Reint)</span><span class="kv-val money">${fmtARS(c.gastosNetos)}</span></div>` : ""}
-      <div class="kv-row result"><span>Resultado Neto ${escapeHtml(mesLongCap(activeMes))}</span><span class="kv-val money">${fmtARS(c.resultadoNeto)}</span></div>
+      ${c.reintegros ? `<div class="kv-row"><span>Reintegros</span><span class="kv-val pos money">${fmtARS(c.reintegros)}</span></div>` : ""}
+      <div class="kv-row subtotal in"><span>Total entradas</span><span class="kv-val money">+${fmtARS(totalEntradas)}</span></div>
+
+      <div class="kv-group-lbl">Salidas</div>
+      <div class="kv-row"><span>Gastos del mes</span><span class="kv-val money">${fmtARS(c.vida)}</span></div>
+      ${c.deudaPagada ? `<div class="kv-row"><span>Pagos de deuda</span><span class="kv-val money">${fmtARS(c.deudaPagada)}</span></div>` : ""}
+      <div class="kv-row subtotal out"><span>Total salidas</span><span class="kv-val money">-${fmtARS(totalSalidas)}</span></div>
+
+      <div class="kv-row result ${balanceMes < 0 ? "neg" : ""}">
+        <div class="kv-name"><span>Balance ${escapeHtml(mesLongCap(activeMes))}</span><span class="kv-note">Entradas − Salidas</span></div>
+        <span class="kv-val money">${balanceMes >= 0 ? "+" : ""}${fmtARS(balanceMes)}</span>
+      </div>
     `;
 
     // Proyección + Simulator (mes activo + 3 siguientes)
