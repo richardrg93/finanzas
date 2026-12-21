@@ -616,7 +616,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v69 · Pesos argentinos (ARS)</span>
+          <span>v70 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -853,7 +853,7 @@
   <div class="modal-backdrop" id="modal-comp" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span>Nuevo compromiso / resumen</span></h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><span>Nuevo pago</span></h3>
         <button class="btn-icon" id="comp-new-close" aria-label="Cerrar">✕</button>
       </div>
       <form id="form-comp-new" class="form-grid" novalidate>
@@ -886,12 +886,19 @@
           <span>Concepto</span>
           <input type="text" id="cn-concepto" class="input" placeholder="Ej: Resumen diciembre, factura luz..." required />
         </label>
+        <label class="full">
+          <span>Frecuencia</span>
+          <select id="cn-frecuencia" class="input">
+            <option value="unico">Pago único (o en cuotas)</option>
+            <option value="mensual">Mensual (recurrente)</option>
+          </select>
+        </label>
         <label>
           <span>Importe (ARS)</span>
           <input type="number" id="cn-importe" class="input" step="0.01" min="0.01" placeholder="0.00" required />
         </label>
         <label>
-          <span>Cantidad de cuotas</span>
+          <span id="cn-cuotas-lbl">Cantidad de cuotas</span>
           <input type="number" id="cn-cuotas" class="input" min="1" max="36" step="1" value="1" />
         </label>
         <label class="full">
@@ -908,7 +915,7 @@
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn" id="comp-new-cancel">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar compromiso</button>
+          <button type="submit" class="btn btn-primary">Guardar pago</button>
         </div>
       </form>
     </div>
@@ -1464,6 +1471,6 @@
   <script src="auth-sync.js?v=68"></script>
   <script src="datepicker.js?v=66"></script>
   <script src="data.js?v=63"></script>
-  <script src="app.js?v=69"></script>
+  <script src="app.js?v=70"></script>
 </body>
 </html>

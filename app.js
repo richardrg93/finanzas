@@ -1084,7 +1084,8 @@
           <div class="grp-row-right">
             <span class="grp-row-amt money">${fmtARS(d.saldo)}</span>
             ${Number(d.saldo || 0) > 0 && !/saldad|cancelad|pagad/i.test(d.estado || "")
-              ? `<button type="button" class="btn-pay-mini" data-pay-deuda="${idx}">Pagar</button>`
+              ? `<button type="button" class="btn-pay-mini" data-pay-deuda="${idx}">Pagar</button>
+                 <button type="button" class="act-btn" data-sched-deuda="${idx}" title="Programar en Pagos" aria-label="Programar en Pagos">📅</button>`
               : ""}
             <button type="button" class="act-btn" data-edit-deuda="${idx}" title="Editar saldo" aria-label="Editar saldo">✎</button>
             <button type="button" class="act-btn danger" data-del-deuda="${idx}" title="Eliminar deuda" aria-label="Eliminar deuda">✕</button>
@@ -2395,28 +2396,46 @@
     });
   }
 
-  // Panel lateral: Nuevo compromiso / resumen de tarjeta
+  // Panel lateral: Nuevo pago (único / cuotas / mensual)
   const modalCompNew = document.getElementById("modal-comp");
-  const openCompNewModal = () => {
+  const syncCnFrecuencia = () => {
+    const freqEl = document.getElementById("cn-frecuencia");
+    const lblEl = document.getElementById("cn-cuotas-lbl");
+    const cuoEl = document.getElementById("cn-cuotas");
+    if (!freqEl || !lblEl || !cuoEl) return;
+    if (freqEl.value === "mensual") {
+      lblEl.textContent = "Repetir por (meses)";
+      if (Number(cuoEl.value || 1) <= 1) cuoEl.value = "12";
+    } else {
+      lblEl.textContent = "Cantidad de cuotas";
+      if (Number(cuoEl.value || 1) === 12) cuoEl.value = "1";
+    }
+  };
+  const openCompNewModal = (prefill = null) => {
     if (!modalCompNew) return;
     clearFormErrors(document.getElementById("form-comp-new"));
     const today = localTodayIso();
     document.getElementById("cn-mes").value = today.slice(0, 7);
     document.getElementById("cn-vto").value = today;
-    document.getElementById("cn-acreedor").value = "";
-    document.getElementById("cn-bloque").value = "Tarjeta";
-    document.getElementById("cn-concepto").value = "";
+    document.getElementById("cn-acreedor").value = prefill?.acreedor || "";
+    document.getElementById("cn-bloque").value = prefill?.bloque || "Tarjeta";
+    document.getElementById("cn-concepto").value = prefill?.concepto || "";
+    const freqEl = document.getElementById("cn-frecuencia");
+    if (freqEl) freqEl.value = "unico";
     const cnCuotas = document.getElementById("cn-cuotas");
     if (cnCuotas) cnCuotas.value = "1";
-    document.getElementById("cn-importe").value = "";
+    syncCnFrecuencia();
+    document.getElementById("cn-importe").value = prefill?.importe != null && Number(prefill.importe) > 0 ? Number(prefill.importe).toFixed(2) : "";
     document.getElementById("cn-estado").value = "Pendiente";
-    document.getElementById("cn-obs").value = "";
+    document.getElementById("cn-obs").value = prefill?.obs || "";
     modalCompNew.hidden = false;
-    setTimeout(() => document.getElementById("cn-acreedor").focus(), 40);
+    setTimeout(() => document.getElementById(prefill ? "cn-importe" : "cn-acreedor").focus(), 40);
   };
   const closeCompNew = () => { if (modalCompNew) modalCompNew.hidden = true; };
+  const cnFreqEl = document.getElementById("cn-frecuencia");
+  if (cnFreqEl) cnFreqEl.addEventListener("change", syncCnFrecuencia);
   const btnNewComp = document.getElementById("btn-new-comp");
-  if (btnNewComp) btnNewComp.addEventListener("click", openCompNewModal);
+  if (btnNewComp) btnNewComp.addEventListener("click", () => openCompNewModal());
   const compNewClose = document.getElementById("comp-new-close");
   if (compNewClose) compNewClose.addEventListener("click", closeCompNew);
   const compNewCancel = document.getElementById("comp-new-cancel");
@@ -2447,6 +2466,7 @@
       if (bad) return focusFirstError(formCompNew);
 
       const vtoIso = document.getElementById("cn-vto").value;
+      const isMensual = document.getElementById("cn-frecuencia")?.value === "mensual";
       const cuotasCount = Math.min(36, Math.max(1, parseInt(document.getElementById("cn-cuotas")?.value || "1", 10) || 1));
       const baseMes = isoToMes(`${mesIso}-01`);
       const snap = clone(state);
@@ -2458,17 +2478,18 @@
           const dt = new Date(vy, vm - 1 + i, vd);
           vtoDisplay = isoToDisplay(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
         }
+        const obsBase = document.getElementById("cn-obs").value.trim();
         const entry = {
           id: `c${Date.now()}_${i}`,
           mes: addMeses(baseMes, i),
           vencimiento: vtoDisplay,
           acreedor,
-          concepto: cuotasCount > 1 ? `${concepto} (cuota ${i + 1}/${cuotasCount})` : concepto,
+          concepto: !isMensual && cuotasCount > 1 ? `${concepto} (cuota ${i + 1}/${cuotasCount})` : concepto,
           importe,
           estado: document.getElementById("cn-estado").value,
           tipoMonto: "Confirmado",
           bloque: document.getElementById("cn-bloque").value,
-          observaciones: document.getElementById("cn-obs").value.trim(),
+          observaciones: isMensual ? (obsBase ? `${obsBase} · Mensual` : "Pago mensual") : obsBase,
         };
         created.push(entry);
         state.compromisos.push(entry);
@@ -2479,7 +2500,9 @@
       renderAll();
       showToast(
         cuotasCount > 1
-          ? `${cuotasCount} cuotas agregadas para ${acreedor} (${fmtARS(importe)} c/u)`
+          ? isMensual
+            ? `Pago mensual programado por ${cuotasCount} meses: ${acreedor} (${fmtARS(importe)}/mes)`
+            : `${cuotasCount} cuotas agregadas para ${acreedor} (${fmtARS(importe)} c/u)`
           : `Pago agregado: ${acreedor} (${fmtARS(importe)})`,
         snap
       );
@@ -2968,6 +2991,22 @@
     if (payDeu) {
       e.stopPropagation();
       openPayDeudaModal(Number(payDeu.dataset.payDeuda));
+      return;
+    }
+
+    const schedDeu = e.target.closest("[data-sched-deuda]");
+    if (schedDeu) {
+      e.stopPropagation();
+      const d = state.deudas[Number(schedDeu.dataset.schedDeuda)];
+      if (d) {
+        openCompNewModal({
+          acreedor: d.acreedor,
+          concepto: d.concepto,
+          bloque: d.bloque || "Personal",
+          importe: d.cuota || d.saldo,
+          obs: "Programado desde Deudas",
+        });
+      }
       return;
     }
 
