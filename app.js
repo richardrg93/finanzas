@@ -3157,12 +3157,15 @@
             ["Importe", `<strong class="money">${fmtARS(x.importe)}</strong>`],
             ["Observaciones", escapeHtml(x.observaciones || "—")],
           ],
-          `<button type="button" class="btn btn-primary" id="dc-toggle">Cambiar estado</button>`
+          x.estado === "Pagado" ? "" : `<button type="button" class="btn btn-primary" id="dc-toggle">Cambiar estado</button>`
         );
-        document.getElementById("dc-toggle").addEventListener("click", () => {
-          closeDetail();
-          openPayModal(x);
-        });
+        const dcToggle = document.getElementById("dc-toggle");
+        if (dcToggle) {
+          dcToggle.addEventListener("click", () => {
+            closeDetail();
+            openPayModal(x);
+          });
+        }
       }
       return;
     }
