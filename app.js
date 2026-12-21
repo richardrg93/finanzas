@@ -870,43 +870,6 @@
       return "muted-pill";
     };
 
-    document.getElementById("mov-tbody").innerHTML = list
-      .map(
-        (m) => `<tr class="${m.id === lastEditedId ? "flash-row" : ""}">
-          <td>${escapeHtml(m.fechaDisplay)}</td>
-          <td><span class="pill ${movTipoPill(m.tipo)}">${escapeHtml(m.tipo)}</span></td>
-          <td>${escapeHtml(m.categoria)}</td>
-          <td><strong>${escapeHtml(prettyLabel(m.subcategoria))}</strong></td>
-          <td class="muted-cell">${escapeHtml(m.detalle)}</td>
-          <td>${escapeHtml(m.cuenta)}</td>
-          <td>${m.estado === "Confirmado" ? `<span class="kv-note">Confirmado</span>` : `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>`}</td>
-          <td class="num money ${m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "pos" : ""}">${movAmtFmt(m)}</td>
-          <td style="white-space:nowrap">${m.tipo !== "Transferencia" ? `<button class="btn-icon" data-edit-mov="${escapeHtml(m.id)}" title="Editar">✎</button> ` : ""}${m.custom || m.row ? `<button class="btn-icon" data-del-mov="${escapeHtml(m.id)}" title="Eliminar">✕</button>` : ""}</td>
-        </tr>`
-      )
-      .join("");
-
-    const movCards = document.getElementById("mov-cards");
-    if (movCards) {
-      movCards.innerHTML = list
-        .map(
-          (m) => `<div class="m-card ${m.id === lastEditedId ? "flash-row" : ""}" data-more-mov="${escapeHtml(m.id)}">
-            <div class="m-card-top">
-              <span class="m-card-title">${escapeHtml(prettyLabel(m.subcategoria))}</span>
-              <span class="m-card-amt money ${m.tipo === "Ingreso" || m.tipo === "Reintegro" ? "pos" : ""}">${movAmtFmt(m)}</span>
-            </div>
-            <div class="m-card-bot">
-              <span class="m-card-meta">${escapeHtml(m.fechaDisplay)} · ${escapeHtml(m.cuenta)}</span>
-              <div class="m-card-actions">
-                ${m.estado !== "Confirmado" ? `<span class="pill ${statusPillClass(m.estado)}">${escapeHtml(m.estado)}</span>` : ""}
-                <span class="pill ${movTipoPill(m.tipo)}">${escapeHtml(m.tipo)}</span>
-              </div>
-            </div>
-          </div>`
-        )
-        .join("");
-    }
-
     // Grouped view (Por fecha / Por tipo desplegable) con botones Editar/Eliminar visibles
     const movGrp = document.getElementById("mov-grouped");
     if (movGrp) {
@@ -1077,38 +1040,6 @@
       }
     }
 
-    document.getElementById("comp-tbody").innerHTML = list
-      .map(
-        (x) => `<tr>
-          <td><strong>${escapeHtml(x.mes)}</strong></td>
-          <td>${escapeHtml(x.vencimiento || "—")}</td>
-          <td>${escapeHtml(x.acreedor)}</td>
-          <td>${escapeHtml(x.concepto)}</td>
-          <td><span class="chip neutral">${escapeHtml(x.bloque)}</span></td>
-          <td><button class="pill clickable ${statusPillClass(x.estado)}" data-toggle-comp="${escapeHtml(x.id)}" title="Clic para cambiar estado">${escapeHtml(x.estado)}</button></td>
-          <td class="num money"><strong>${fmtARS(x.importe)}</strong></td>
-          <td class="muted-cell">${escapeHtml(x.observaciones)}</td>
-        </tr>`
-      )
-      .join("");
-
-    const compCards = document.getElementById("comp-cards");
-    if (compCards) {
-      compCards.innerHTML = list
-        .map(
-          (x) => `<div class="m-card" data-more-comp="${escapeHtml(x.id)}">
-            <div class="m-card-top">
-              <span class="m-card-title">${escapeHtml(x.acreedor)}</span>
-              <span class="m-card-amt money">${fmtARS(x.importe)}</span>
-            </div>
-            <div class="m-card-bot">
-              <span class="m-card-meta">${escapeHtml(x.mes)} · ${escapeHtml(x.concepto)}</span>
-              <button class="pill clickable ${statusPillClass(x.estado)}" data-toggle-comp="${escapeHtml(x.id)}">${escapeHtml(x.estado)}</button>
-            </div>
-          </div>`
-        )
-        .join("");
-    }
   };
 
   const renderDeudas = (c) => {
@@ -1124,51 +1055,83 @@
       })
       .join("");
 
-    document.getElementById("deudas-tbody").innerHTML = state.deudas
-      .map((d, idx) => {
-        const pct = c.totalDeudas ? (d.saldo / c.totalDeudas) * 100 : 0;
-        return `<tr>
-          <td><span class="chip neutral">${escapeHtml(d.bloque)}</span></td>
-          <td><strong>${escapeHtml(d.acreedor)}</strong></td>
-          <td>${escapeHtml(d.concepto)}</td>
-          <td class="num"><strong class="money">${fmtARS(d.saldo)}</strong> <button class="kv-edit" data-edit-deuda="${idx}" title="Editar saldo">✎</button></td>
-          <td class="num">${fmtPct(pct)}</td>
-          <td class="num">${d.tna != null ? fmtPct(d.tna) : "—"}</td>
-          <td class="num money">${d.cuota != null ? fmtARS(d.cuota) : "—"}</td>
-          <td>${escapeHtml(d.vencimiento || "—")}</td>
-          <td><span class="pill ${statusPillClass(d.estado)}">${escapeHtml(d.estado)}</span></td>
-        </tr>`;
-      })
-      .join("");
+    const deuGrp = document.getElementById("deudas-grouped");
+    if (deuGrp) {
+      const q = (document.getElementById("deudas-search")?.value || "").trim().toLowerCase();
+      const mode = window.__deudasViewMode || "bloque";
+      const indexed = state.deudas
+        .map((d, idx) => ({ d, idx }))
+        .filter(({ d }) => !q || `${d.acreedor} ${d.concepto} ${d.bloque} ${d.estado}`.toLowerCase().includes(q));
 
-    const deuCards = document.getElementById("deudas-cards");
-    if (deuCards) {
-      deuCards.innerHTML = state.deudas
-        .map((d, idx) => {
-          const pct = c.totalDeudas ? (d.saldo / c.totalDeudas) * 100 : 0;
-          return `<div class="m-card" data-more-deuda="${idx}">
-            <div class="m-card-top">
-              <span class="m-card-title">${escapeHtml(d.acreedor)}</span>
-              <span class="m-card-amt money">${fmtARS(d.saldo)}</span>
-            </div>
-            <div class="m-card-bot">
-              <span class="m-card-meta">${escapeHtml(d.concepto)} · ${fmtPct(pct)}</span>
+      const renderDeuRow = ({ d, idx }) => {
+        const pct = c.totalDeudas ? (d.saldo / c.totalDeudas) * 100 : 0;
+        const metaParts = [
+          mode === "estado" ? d.bloque : null,
+          d.concepto,
+          fmtPct(pct),
+          d.tna != null ? `TNA ${fmtPct(d.tna)}` : null,
+          d.cuota != null ? `Cuota ${fmtARS(d.cuota)}` : null,
+          d.vencimiento ? `Vto. ${d.vencimiento}` : null,
+        ].filter(Boolean);
+        return `<div class="grp-row" data-more-deuda="${idx}">
+          <div class="grp-row-main">
+            <div class="grp-row-title">
+              <span>${escapeHtml(d.acreedor)}</span>
               <span class="pill ${statusPillClass(d.estado)}">${escapeHtml(d.estado)}</span>
             </div>
-          </div>`;
-        })
-        .join("");
+            <div class="grp-row-meta">${escapeHtml(metaParts.join(" · "))}</div>
+          </div>
+          <div class="grp-row-right">
+            <span class="grp-row-amt money">${fmtARS(d.saldo)}</span>
+            <button type="button" class="act-btn" data-edit-deuda="${idx}" title="Editar saldo" aria-label="Editar saldo">✎</button>
+          </div>
+        </div>`;
+      };
+
+      if (!indexed.length) {
+        deuGrp.innerHTML = `<div class="empty-state">No hay deudas para este filtro.</div>`;
+      } else {
+        const groups = {};
+        const order = [];
+        indexed.forEach((item) => {
+          const k = mode === "estado" ? (item.d.estado || "Activa") : (item.d.bloque || "Otros");
+          if (!groups[k]) { groups[k] = []; order.push(k); }
+          groups[k].push(item);
+        });
+        order.sort((a, b) => {
+          const sumA = groups[a].reduce((s, x) => s + Number(x.d.saldo || 0), 0);
+          const sumB = groups[b].reduce((s, x) => s + Number(x.d.saldo || 0), 0);
+          return sumB - sumA;
+        });
+        deuGrp.innerHTML = order
+          .map((k, i) => {
+            const arr = groups[k];
+            const sum = arr.reduce((s, x) => s + Number(x.d.saldo || 0), 0);
+            const pct = c.totalDeudas ? (sum / c.totalDeudas) * 100 : 0;
+            const isClosed = mode === "estado" && /cancelad|pagad|saldad/i.test(k);
+            return `<details class="grp-block" ${!isClosed && i < 4 ? "open" : ""}>
+              <summary class="grp-head">
+                <span class="grp-head-left">
+                  ${mode === "estado" ? `<span class="pill ${statusPillClass(k)}">${escapeHtml(k)}</span>` : `<span>${escapeHtml(k)}</span>`}
+                  <span class="grp-count">${arr.length}</span>
+                </span>
+                <strong class="money">${fmtARS(sum)} <span class="kv-note">(${fmtPct(pct)})</span></strong>
+              </summary>
+              <div class="grp-rows">${arr.map(renderDeuRow).join("")}</div>
+            </details>`;
+          })
+          .join("");
+      }
     }
   };
 
   const renderTarjetas = () => {
     const kpiEl = document.getElementById("tc-kpi-grid");
     const gridEl = document.getElementById("tc-cards-grid");
-    const tbody = document.getElementById("tc-tbody");
-    const cardsEl = document.getElementById("tc-cards");
+    const tcGrp = document.getElementById("tc-grouped");
     const sumEl = document.getElementById("tc-summary");
     const filterTarj = document.getElementById("tc-filter-tarjeta");
-    if (!kpiEl || !gridEl || !tbody) return;
+    if (!kpiEl || !gridEl || !tcGrp) return;
     if (!state.tarjetasConsumos) state.tarjetasConsumos = [];
 
     const all = state.tarjetasConsumos;
@@ -1251,37 +1214,43 @@
       sumEl.innerHTML = `<span>Mostrando <strong>${list.length}</strong> consumo(s)</span><span>Subtotal: <strong class="money">${fmtARS(sumList)}</strong></span>`;
     }
 
-    tbody.innerHTML = list.length
-      ? list
-          .map(
-            (it) => `<tr>
-              <td>${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))}</td>
-              <td><strong>${escapeHtml(it.tarjeta)}</strong></td>
-              <td>${escapeHtml(it.categoria)}</td>
-              <td>${escapeHtml(it.comercio)}</td>
-              <td class="muted-cell">${escapeHtml(it.detalle || "")}</td>
-              <td><span class="pill ${it.estado === "En curso" ? "warn" : "ok"}">${escapeHtml(it.estado)}</span></td>
-              <td class="num money">${fmtARS(it.importe)}</td>
-              <td><button class="btn-icon" data-del-tc="${escapeHtml(it.id)}" title="Eliminar">✕</button></td>
-            </tr>`
-          )
-          .join("")
-      : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin consumos para este filtro.</td></tr>`;
+    const mode = window.__tcViewMode || "fecha";
+    const renderTcRow = (it) => `<div class="grp-row">
+      <div class="grp-row-main">
+        <div class="grp-row-title">
+          <span>${escapeHtml(it.comercio)}</span>
+          <span class="pill ${it.estado === "En curso" ? "warn" : "ok"}">${escapeHtml(it.estado)}</span>
+        </div>
+        <div class="grp-row-meta">${mode === "tarjeta" ? `${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))} · ` : `${escapeHtml(it.tarjeta)} · `}${escapeHtml(it.categoria)}${it.detalle ? ` · ${escapeHtml(it.detalle)}` : ""}</div>
+      </div>
+      <div class="grp-row-right">
+        <span class="grp-row-amt money">${fmtARS(it.importe)}</span>
+        <button type="button" class="act-btn danger" data-del-tc="${escapeHtml(it.id)}" title="Eliminar" aria-label="Eliminar">✕</button>
+      </div>
+    </div>`;
 
-    if (cardsEl) {
-      cardsEl.innerHTML = list
-        .map(
-          (it) => `<div class="m-card" data-del-tc="${escapeHtml(it.id)}">
-            <div class="m-card-top">
-              <span class="m-card-title">${escapeHtml(it.comercio)} · ${escapeHtml(it.tarjeta)}</span>
-              <span class="m-card-amt money">${fmtARS(it.importe)}</span>
-            </div>
-            <div class="m-card-bot">
-              <span class="m-card-meta">${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))} · ${escapeHtml(it.categoria)}</span>
-              <span class="pill ${it.estado === "En curso" ? "warn" : "ok"}">${escapeHtml(it.estado)}</span>
-            </div>
-          </div>`
-        )
+    if (!list.length) {
+      tcGrp.innerHTML = `<div class="empty-state">Sin consumos para este filtro.</div>`;
+    } else {
+      const groups = {};
+      const order = [];
+      list.forEach((it) => {
+        const k = mode === "tarjeta" ? (it.tarjeta || "Otra") : (it.fechaDisplay || isoToDisplay(it.fecha) || "Sin fecha");
+        if (!groups[k]) { groups[k] = []; order.push(k); }
+        groups[k].push(it);
+      });
+      tcGrp.innerHTML = order
+        .map((k, idx) => {
+          const arr = groups[k];
+          const sum = arr.reduce((s, x) => s + Number(x.importe || 0), 0);
+          return `<details class="grp-block" ${idx < 3 ? "open" : ""}>
+            <summary class="grp-head">
+              <span class="grp-head-left"><span>${escapeHtml(k)}</span><span class="grp-count">${arr.length}</span></span>
+              <strong class="money">${fmtARS(sum)}</strong>
+            </summary>
+            <div class="grp-rows">${arr.map(renderTcRow).join("")}</div>
+          </details>`;
+        })
         .join("");
     }
   };
@@ -1289,10 +1258,9 @@
   const renderInversiones = () => {
     const kpiEl = document.getElementById("inv-kpi-grid");
     const gridEl = document.getElementById("inv-activos-grid");
-    const tbody = document.getElementById("inv-tbody");
-    const cardsEl = document.getElementById("inv-cards");
+    const invGrp = document.getElementById("inv-grouped");
     const sumEl = document.getElementById("inv-summary");
-    if (!kpiEl || !gridEl || !tbody) return;
+    if (!kpiEl || !gridEl || !invGrp) return;
     if (!state.inversiones) state.inversiones = [];
 
     const allOps = state.inversiones;
@@ -1398,37 +1366,43 @@
     }
 
     const tipoPill = (t) => (t === "Reintegro" ? "ok" : t === "Compra" ? "info" : "warn");
-    tbody.innerHTML = list.length
-      ? list
-          .map(
-            (it) => `<tr>
-              <td>${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))}</td>
-              <td><span class="pill ${tipoPill(it.tipo)}">${escapeHtml(it.tipo)}</span></td>
-              <td><strong>${escapeHtml(it.activo)}</strong></td>
-              <td class="num money ${it.tipo === "Venta" ? "neg" : "pos"}">${it.tipo === "Venta" ? "-" : "+"}${Number(it.cantidad).toFixed(it.activo === "BTC" ? 8 : 4)}</td>
-              <td class="num money">${Number(it.montoArs || 0) > 0 ? fmtARS(it.montoArs) : "—"}</td>
-              <td>${escapeHtml(it.plataforma || "Lemon")}</td>
-              <td class="muted-cell">${escapeHtml(it.nota || "")}</td>
-              <td><button class="btn-icon" data-del-inv="${escapeHtml(it.id)}" title="Eliminar">✕</button></td>
-            </tr>`
-          )
-          .join("")
-      : `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">Sin operaciones registradas.</td></tr>`;
+    const invMode = window.__invViewMode || "fecha";
+    const renderInvRow = (it) => `<div class="grp-row">
+      <div class="grp-row-main">
+        <div class="grp-row-title">
+          <span>${escapeHtml(it.activo)}</span>
+          <span class="pill ${tipoPill(it.tipo)}">${escapeHtml(it.tipo)}</span>
+        </div>
+        <div class="grp-row-meta">${invMode === "activo" ? `${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))} · ` : ""}${escapeHtml(it.plataforma || "Lemon")}${Number(it.montoArs || 0) > 0 ? ` · ${fmtARS(it.montoArs)}` : ""}${it.nota ? ` · ${escapeHtml(it.nota)}` : ""}</div>
+      </div>
+      <div class="grp-row-right">
+        <span class="grp-row-amt money ${it.tipo === "Venta" ? "neg" : "pos"}">${it.tipo === "Venta" ? "-" : "+"}${Number(it.cantidad).toFixed(it.activo === "BTC" ? 8 : 4)}</span>
+        <button type="button" class="act-btn danger" data-del-inv="${escapeHtml(it.id)}" title="Eliminar" aria-label="Eliminar">✕</button>
+      </div>
+    </div>`;
 
-    if (cardsEl) {
-      cardsEl.innerHTML = list
-        .map(
-          (it) => `<div class="m-card" data-del-inv="${escapeHtml(it.id)}">
-            <div class="m-card-top">
-              <span class="m-card-title">${escapeHtml(it.activo)} · ${escapeHtml(it.plataforma || "Lemon")}</span>
-              <span class="m-card-amt money ${it.tipo === "Venta" ? "neg" : "pos"}">${it.tipo === "Venta" ? "-" : "+"}${Number(it.cantidad).toFixed(it.activo === "BTC" ? 8 : 4)}</span>
-            </div>
-            <div class="m-card-bot">
-              <span class="m-card-meta">${escapeHtml(it.fechaDisplay || isoToDisplay(it.fecha))}${it.nota ? ` · ${escapeHtml(it.nota)}` : ""}</span>
-              <span class="pill ${tipoPill(it.tipo)}">${escapeHtml(it.tipo)}</span>
-            </div>
-          </div>`
-        )
+    if (!list.length) {
+      invGrp.innerHTML = `<div class="empty-state">Sin operaciones registradas.</div>`;
+    } else {
+      const groups = {};
+      const order = [];
+      list.forEach((it) => {
+        const k = invMode === "activo" ? (it.activo || "Otro") : (it.fechaDisplay || isoToDisplay(it.fecha) || "Sin fecha");
+        if (!groups[k]) { groups[k] = []; order.push(k); }
+        groups[k].push(it);
+      });
+      invGrp.innerHTML = order
+        .map((k, idx) => {
+          const arr = groups[k];
+          const sumArs = arr.reduce((s, x) => s + Number(x.montoArs || 0), 0);
+          return `<details class="grp-block" ${idx < 3 ? "open" : ""}>
+            <summary class="grp-head">
+              <span class="grp-head-left"><span>${escapeHtml(k)}</span><span class="grp-count">${arr.length}</span></span>
+              <strong class="money">${sumArs > 0 ? fmtARS(sumArs) : `${arr.length} op.`}</strong>
+            </summary>
+            <div class="grp-rows">${arr.map(renderInvRow).join("")}</div>
+          </details>`;
+        })
         .join("");
     }
   };
@@ -2692,6 +2666,40 @@
       renderCompromisos(calc());
     });
   }
+  const deudasToggle = document.getElementById("deudas-view-toggle");
+  if (deudasToggle) {
+    deudasToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-deudas-mode]");
+      if (!btn) return;
+      window.__deudasViewMode = btn.dataset.deudasMode;
+      deudasToggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderDeudas(calc());
+    });
+  }
+  const deudasSearch = document.getElementById("deudas-search");
+  if (deudasSearch) {
+    deudasSearch.addEventListener("input", () => renderDeudas(calc()));
+  }
+  const tcToggle = document.getElementById("tc-view-toggle");
+  if (tcToggle) {
+    tcToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-tc-mode]");
+      if (!btn) return;
+      window.__tcViewMode = btn.dataset.tcMode;
+      tcToggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderTarjetas();
+    });
+  }
+  const invToggle = document.getElementById("inv-view-toggle");
+  if (invToggle) {
+    invToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-inv-mode]");
+      if (!btn) return;
+      window.__invViewMode = btn.dataset.invMode;
+      invToggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderInversiones();
+    });
+  }
 
   // Delegated clicks
   document.addEventListener("click", (e) => {
@@ -2841,6 +2849,7 @@
 
     const editDeu = e.target.closest("[data-edit-deuda]");
     if (editDeu) {
+      e.stopPropagation();
       const idx = Number(editDeu.dataset.editDeuda);
       const d = state.deudas[idx];
       openEditModal(`${d.acreedor} — ${d.concepto}`, "Nuevo saldo pendiente (ARS)", d.saldo, (val) => {
@@ -3010,6 +3019,7 @@
 
     const delTc = e.target.closest("[data-del-tc]");
     if (delTc) {
+      e.stopPropagation();
       const target = (state.tarjetasConsumos || []).find((x) => x.id === delTc.dataset.delTc);
       if (target) {
         openConfirmModal("Eliminar consumo", `¿Querés eliminar ${target.comercio} (${fmtARS(target.importe)}) de ${target.tarjeta}?`, () => {
@@ -3032,6 +3042,7 @@
 
     const delInv = e.target.closest("[data-del-inv]");
     if (delInv) {
+      e.stopPropagation();
       const target = (state.inversiones || []).find((x) => x.id === delInv.dataset.delInv);
       if (target) {
         openConfirmModal("Eliminar operación", `¿Querés eliminar ${target.tipo} de ${target.cantidad} ${target.activo}?`, () => {

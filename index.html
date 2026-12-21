@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=65" />
+  <link rel="stylesheet" href="styles.css?v=66" />
 </head>
 <body>
   <div class="app-shell">
@@ -280,25 +280,6 @@
               </div>
             </div>
             <div id="mov-grouped"></div>
-            <div class="table-wrap desktop-table-wrap" hidden>
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Tipo</th>
-                    <th>Categoría</th>
-                    <th>Subcategoría</th>
-                    <th>Detalle / Comercio</th>
-                    <th>Cuenta</th>
-                    <th>Estado</th>
-                    <th class="num">Importe</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="mov-tbody"></tbody>
-              </table>
-            </div>
-            <div class="mobile-cards" id="mov-cards" hidden></div>
           </div>
         </section>
 
@@ -331,24 +312,6 @@
               </div>
             </div>
             <div id="comp-grouped"></div>
-            <div class="table-wrap desktop-table-wrap" hidden>
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Mes de pago</th>
-                    <th>Vto.</th>
-                    <th>Acreedor</th>
-                    <th>Concepto</th>
-                    <th>Bloque</th>
-                    <th>Estado</th>
-                    <th class="num">Importe</th>
-                    <th>Notas</th>
-                  </tr>
-                </thead>
-                <tbody id="comp-tbody"></tbody>
-              </table>
-            </div>
-            <div class="mobile-cards" id="comp-cards" hidden></div>
           </div>
         </section>
 
@@ -369,25 +332,16 @@
                 <span class="chip neutral hide-sm">Clic en ✎ para editar</span>
               </div>
             </div>
-            <div class="table-wrap desktop-table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Bloque</th>
-                    <th>Acreedor</th>
-                    <th>Concepto</th>
-                    <th class="num">Saldo pendiente</th>
-                    <th class="num">%</th>
-                    <th class="num">TNA</th>
-                    <th class="num">Cuota ref.</th>
-                    <th>Vto. final</th>
-                    <th>Estado</th>
-                  </tr>
-                </thead>
-                <tbody id="deudas-tbody"></tbody>
-              </table>
+            <div class="filters-bar" style="margin-bottom:8px">
+              <input type="search" id="deudas-search" placeholder="Buscar acreedor, concepto o bloque..." class="input" />
             </div>
-            <div class="mobile-cards" id="deudas-cards"></div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+              <div class="view-toggle" id="deudas-view-toggle">
+                <button type="button" class="active" data-deudas-mode="bloque">Por bloque</button>
+                <button type="button" data-deudas-mode="estado">Por estado</button>
+              </div>
+            </div>
+            <div id="deudas-grouped"></div>
           </div>
         </section>
 
@@ -420,24 +374,13 @@
               </select>
             </div>
             <div class="summary-strip" id="tc-summary"></div>
-            <div class="table-wrap desktop-table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Tarjeta</th>
-                    <th>Categoría</th>
-                    <th>Comercio</th>
-                    <th>Detalle</th>
-                    <th>Estado</th>
-                    <th class="num">Importe</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="tc-tbody"></tbody>
-              </table>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+              <div class="view-toggle" id="tc-view-toggle">
+                <button type="button" class="active" data-tc-mode="fecha">Por fecha</button>
+                <button type="button" data-tc-mode="tarjeta">Por tarjeta</button>
+              </div>
             </div>
-            <div class="mobile-cards" id="tc-cards"></div>
+            <div id="tc-grouped"></div>
           </div>
         </section>
 
@@ -469,19 +412,21 @@
             <div id="inv-acciones-grid" class="wallets-grid"></div>
           </div>
 
-          <div class="card btc-card">
-            <div class="card-head">
-              <div>
-                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 8h4a2 2 0 0 1 0 4h-4z"/><path d="M9.5 12h4.5a2 2 0 0 1 0 4H9.5z"/><line x1="11" y1="6.5" x2="11" y2="17.5"/></svg><span>Bitcoin (BTC) — historial mensual</span></h2>
-                <span class="card-desc">Seguimiento mensual manual opcional (separado del disponible ARS)</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px">
+          <details class="grp-block" style="margin-bottom:14px">
+            <summary class="grp-head">
+              <span class="grp-head-left"><span>Bitcoin (BTC) — historial mensual manual (opcional)</span></span>
+              <span class="chip btc-chip">Cripto</span>
+            </summary>
+            <div class="card btc-card" style="box-shadow:none;border-radius:0;margin:0">
+              <div class="card-head">
+                <div>
+                  <span class="card-desc">Seguimiento mensual manual opcional (separado del disponible ARS)</span>
+                </div>
                 <button class="btn btn-sm" id="btn-add-btc"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Cargar saldo BTC</span></button>
-                <span class="chip btc-chip">Cripto</span>
               </div>
+              <div id="btc-panel"></div>
             </div>
-            <div id="btc-panel"></div>
-          </div>
+          </details>
 
           <div class="card">
             <div class="card-head">
@@ -511,24 +456,13 @@
               </select>
             </div>
             <div class="summary-strip" id="inv-summary"></div>
-            <div class="table-wrap desktop-table-wrap">
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Tipo</th>
-                    <th>Activo</th>
-                    <th class="num">Cantidad</th>
-                    <th class="num">Monto ARS</th>
-                    <th>Plataforma</th>
-                    <th>Nota</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="inv-tbody"></tbody>
-              </table>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+              <div class="view-toggle" id="inv-view-toggle">
+                <button type="button" class="active" data-inv-mode="fecha">Por fecha</button>
+                <button type="button" data-inv-mode="activo">Por activo</button>
+              </div>
             </div>
-            <div class="mobile-cards" id="inv-cards"></div>
+            <div id="inv-grouped"></div>
           </div>
         </section>
 
@@ -1506,6 +1440,6 @@
   <script src="auth-sync.js?v=63"></script>
   <script src="datepicker.js?v=63"></script>
   <script src="data.js?v=63"></script>
-  <script src="app.js?v=65"></script>
+  <script src="app.js?v=66"></script>
 </body>
 </html>
