@@ -3405,16 +3405,34 @@
     });
   };
 
-  const buildBatchPrompt = () =>
-    `Analizá estas capturas de "últimos movimientos" de billeteras/bancos de Argentina (puede haber una o varias imágenes superpuestas). ` +
-    `Extraé TODOS los movimientos reales visibles: gastos/compras, rendimientos, reintegros/devoluciones e ingresos.\n` +
-    `REGLAS OBLIGATORIAS:\n` +
-    `1. EXCLUÍ COMPLETAMENTE todas las transferencias (enviadas o recibidas, propias o a terceros). NO las incluyas en el JSON.\n` +
-    `2. Si un mismo movimiento aparece repetido en dos capturas, incluilo UNA sola vez.\n` +
-    `3. Ignorá pagos rechazados o cancelados.\n` +
-    `4. Si no se ve el año, usá 2026.\n` +
-    `Respondé ÚNICAMENTE con un array JSON válido (sin markdown ni texto extra) con objetos de esta forma:\n` +
-    `[{"fecha":"YYYY-MM-DD","hora":"HH:MM o null","tipo":"Ingreso"|"Egreso"|"Reintegro","categoria":uno de [${state.catalogos.categorias.map((c) => `"${c}"`).join(", ")}],"subcategoria":"comercio/rubro corto","detalle":"descripción breve con hora si se ve","cuenta":uno de [${state.catalogos.cuentas.map((c) => `"${c}"`).join(", ")}],"importe":1234.56}]`;
+  const normalizeCuentaAlias = (rawCuenta) => {
+    const raw = String(rawCuenta || "").trim();
+    const low = raw.toLowerCase();
+    const userCuentas = (state.cuentas || []).map((c) => c.nombre).filter(Boolean);
+    const hasBP = userCuentas.find((n) => n.toLowerCase() === "banco provincia");
+    if (hasBP && /cuenta\s*dni|cta\.?\s*dni|bapro|\bbp\b|banco\s*provincia/.test(low)) {
+      return hasBP;
+    }
+    const exact = userCuentas.find((n) => n.toLowerCase() === low);
+    if (exact) return exact;
+    return state.catalogos.cuentas.includes(raw) ? raw : "Por confirmar";
+  };
+
+  const buildBatchPrompt = () => {
+    const cuentasList = (state.cuentas && state.cuentas.length ? state.cuentas.map((c) => c.nombre) : state.catalogos.cuentas);
+    return (
+      `Analizá estas capturas de "últimos movimientos" de billeteras/bancos de Argentina (puede haber una o varias imágenes superpuestas). ` +
+      `Extraé TODOS los movimientos reales visibles: gastos/compras, rendimientos, reintegros/devoluciones e ingresos.\n` +
+      `REGLAS OBLIGATORIAS:\n` +
+      `1. EXCLUÍ COMPLETAMENTE todas las transferencias (enviadas o recibidas, propias o a terceros). NO las incluyas en el JSON.\n` +
+      `2. Si un mismo movimiento aparece repetido en dos capturas, incluilo UNA sola vez.\n` +
+      `3. Ignorá pagos rechazados o cancelados.\n` +
+      `4. Si no se ve el año, usá 2026.\n` +
+      `5. Cuenta DNI (y BAPRO) son la misma cuenta que "Banco Provincia": si la captura es de Cuenta DNI, usá SIEMPRE "Banco Provincia".\n` +
+      `Respondé ÚNICAMENTE con un array JSON válido (sin markdown ni texto extra) con objetos de esta forma:\n` +
+      `[{"fecha":"YYYY-MM-DD","hora":"HH:MM o null","tipo":"Ingreso"|"Egreso"|"Reintegro","categoria":uno de [${state.catalogos.categorias.map((c) => `"${c}"`).join(", ")}],"subcategoria":"comercio/rubro corto","detalle":"descripción breve con hora si se ve","cuenta":uno de [${cuentasList.map((c) => `"${c}"`).join(", ")}],"importe":1234.56}]`
+    );
+  };
 
   const updateBatchBtnCount = () => {
     const count = batchItems.filter((it) => it.selected).length;
@@ -3638,7 +3656,7 @@
             raw.hora && !String(raw.detalle || "").includes(raw.hora)
               ? `${String(raw.detalle || "").trim()} (${raw.hora})`.trim()
               : String(raw.detalle || "").trim(),
-          cuenta: state.catalogos.cuentas.includes(raw.cuenta) ? raw.cuenta : "Por confirmar",
+          cuenta: normalizeCuentaAlias(raw.cuenta),
           importe: Math.round(Number(raw.importe) * 100) / 100,
         };
         const dupInBatch = isDuplicateMov(item, seenBatch);
@@ -4146,8 +4164,9 @@
         } else if (parsed.hora) {
           document.getElementById("f-detalle").value = `Hora: ${parsed.hora}`;
         }
-        if (parsed.cuenta && state.catalogos.cuentas.includes(parsed.cuenta)) {
-          document.getElementById("f-cuenta").value = parsed.cuenta;
+        if (parsed.cuenta) {
+          const normCt = normalizeCuentaAlias(parsed.cuenta);
+          if (normCt !== "Por confirmar") document.getElementById("f-cuenta").value = normCt;
         }
         if (parsed.importe != null && !Number.isNaN(Number(parsed.importe))) {
           document.getElementById("f-importe").value = Number(parsed.importe).toFixed(2);
@@ -4532,7 +4551,7 @@
         categoria: state.catalogos.categorias.includes(a.categoria) ? a.categoria : "Otros Gastos",
         subcategoria: String(a.subcategoria || "Movimiento"),
         detalle: String(a.detalle || ""),
-        cuenta: state.catalogos.cuentas.includes(a.cuenta) ? a.cuenta : "Por confirmar",
+        cuenta: normalizeCuentaAlias(a.cuenta),
         importe: Number(a.importe || 0),
         estado: "Confirmado",
         createdAt: new Date().toISOString(),
