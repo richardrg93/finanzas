@@ -299,9 +299,12 @@
       }
     });
 
-    const totalDeudas = state.deudas.reduce((s, d) => s + Number(d.saldo || 0), 0);
+    const deudasReales = state.deudas.filter((d) => d.bloque !== "A cobrar");
+    const aCobrarList = state.deudas.filter((d) => d.bloque === "A cobrar");
+    const totalDeudas = deudasReales.reduce((s, d) => s + Number(d.saldo || 0), 0);
+    const totalACobrar = aCobrarList.reduce((s, d) => s + Number(d.saldo || 0), 0);
     const deudasBloques = {};
-    state.deudas.forEach((d) => {
+    deudasReales.forEach((d) => {
       deudasBloques[d.bloque] = (deudasBloques[d.bloque] || 0) + Number(d.saldo || 0);
     });
 
@@ -343,6 +346,7 @@
       resultadoNeto,
       compByMes,
       totalDeudas,
+      totalACobrar,
       deudasBloques,
       vidaCats,
       dailySeries,
@@ -1064,12 +1068,64 @@
       })
       .join("");
 
+    const acChip = document.getElementById("acobrar-total-chip");
+    if (acChip) acChip.textContent = `A cobrar: ${fmtARS(c.totalACobrar || 0)}`;
+    const tab = window.__deudasTab || "debo";
+    const distCard = document.getElementById("deudas-dist-card");
+    const listCard = document.getElementById("deudas-list-card");
+    const acCard = document.getElementById("acobrar-list-card");
+    if (distCard) distCard.hidden = tab === "cobrar";
+    if (listCard) listCard.hidden = tab === "cobrar";
+    if (acCard) acCard.hidden = tab !== "cobrar";
+    if (acChip) acChip.hidden = tab !== "cobrar" && !(c.totalACobrar > 0);
+
+    // Render "Me deben"
+    const acGrp = document.getElementById("acobrar-grouped");
+    if (acGrp) {
+      const acIndexed = state.deudas
+        .map((d, idx) => ({ d, idx }))
+        .filter(({ d }) => d.bloque === "A cobrar");
+      if (!acIndexed.length) {
+        acGrp.innerHTML = `<div class="empty-state">No tenés plata pendiente a cobrar. Tocá <strong>Agregar</strong> para anotar un préstamo, gasto compartido o devolución pendiente (ej. Uber).</div>`;
+      } else {
+        const pend = acIndexed.filter(({ d }) => Number(d.saldo || 0) > 0 && !/cobrad|saldad|cancelad/i.test(d.estado || ""));
+        const done = acIndexed.filter(({ d }) => !pend.some((p) => p.idx === acIndexed.find((z) => z.d === d)?.idx));
+        const renderAcRow = ({ d, idx }) => {
+          const isDone = Number(d.saldo || 0) <= 0 || /cobrad|saldad|cancelad/i.test(d.estado || "");
+          return `<div class="grp-row" data-more-deuda="${idx}">
+            <div class="grp-row-main">
+              <div class="grp-row-title">
+                <span>${escapeHtml(d.acreedor)}</span>
+                <span class="pill ${isDone ? "ok" : "info"}">${escapeHtml(d.estado || (isDone ? "Cobrado" : "Por cobrar"))}</span>
+              </div>
+              <div class="grp-row-meta">${escapeHtml(d.concepto)}${d.observaciones ? ` · ${escapeHtml(d.observaciones)}` : ""}</div>
+            </div>
+            <div class="grp-row-right">
+              <span class="grp-row-amt money ${isDone ? "" : "pos"}">${fmtARS(d.saldo)}</span>
+              ${!isDone ? `<button type="button" class="btn-pay-mini" data-pay-deuda="${idx}">Cobrar</button>` : ""}
+              <button type="button" class="act-btn" data-edit-deuda="${idx}" title="Editar saldo" aria-label="Editar saldo">✎</button>
+              <button type="button" class="act-btn danger" data-del-deuda="${idx}" title="Eliminar" aria-label="Eliminar">✕</button>
+            </div>
+          </div>`;
+        };
+        const sumPend = pend.reduce((s, x) => s + Number(x.d.saldo || 0), 0);
+        acGrp.innerHTML =
+          (pend.length
+            ? `<details class="grp-block" open><summary class="grp-head"><span class="grp-head-left"><span>Por cobrar</span><span class="grp-count">${pend.length}</span></span><strong class="money pos">${fmtARS(sumPend)}</strong></summary><div class="grp-rows">${pend.map(renderAcRow).join("")}</div></details>`
+            : "") +
+          (done.length
+            ? `<details class="grp-block"><summary class="grp-head"><span class="grp-head-left"><span>Cobrado</span><span class="grp-count">${done.length}</span></span><strong class="money">${done.length} ítem(s)</strong></summary><div class="grp-rows">${done.map(renderAcRow).join("")}</div></details>`
+            : "");
+      }
+    }
+
     const deuGrp = document.getElementById("deudas-grouped");
     if (deuGrp) {
       const q = (document.getElementById("deudas-search")?.value || "").trim().toLowerCase();
       const mode = window.__deudasViewMode || "bloque";
       const indexed = state.deudas
         .map((d, idx) => ({ d, idx }))
+        .filter(({ d }) => d.bloque !== "A cobrar")
         .filter(({ d }) => !q || `${d.acreedor} ${d.concepto} ${d.bloque} ${d.estado}`.toLowerCase().includes(q));
 
       const renderDeuRow = ({ d, idx }) => {
@@ -1875,7 +1931,7 @@
     }
   });
 
-  // Pagar deuda / préstamo (total o parcial)
+  // Pagar deuda / préstamo O Cobrar "Me deben" (total o parcial)
   const modalPayDeuda = document.getElementById("modal-pay-deuda");
   let activePayDeudaIdx = -1;
 
@@ -1898,6 +1954,16 @@
     const d = state.deudas[idx];
     if (!d || !modalPayDeuda) return;
     activePayDeudaIdx = idx;
+    const isCobro = d.bloque === "A cobrar";
+    const tEl = document.getElementById("pd-title");
+    if (tEl) tEl.textContent = isCobro ? "Cobrar deuda / devolución" : "Pagar deuda / préstamo";
+    document.getElementById("pd-mode-total").textContent = isCobro ? "Cobro total" : "Pago total";
+    document.getElementById("pd-mode-parcial").textContent = isCobro ? "Cobro parcial" : "Pago parcial";
+    document.getElementById("pd-submit").textContent = isCobro ? "Confirmar cobro" : "Confirmar pago";
+    const cmLbl = document.getElementById("pd-create-mov-lbl");
+    const dbLbl = document.getElementById("pd-deduct-bal-lbl");
+    if (cmLbl) cmLbl.textContent = isCobro ? "Registrar reintegro en Movimientos" : "Registrar egreso en Movimientos";
+    if (dbLbl) dbLbl.textContent = isCobro ? "Sumar al saldo de la cuenta" : "Descontar del saldo de la cuenta";
     document.getElementById("pd-sub").textContent = `${d.acreedor} — ${d.concepto} · Saldo actual: ${fmtARS(d.saldo)}`;
     document.getElementById("pd-fecha").value = localTodayIso();
     document.getElementById("pd-nota").value = "";
@@ -1926,6 +1992,7 @@
       e.preventDefault();
       const d = state.deudas[activePayDeudaIdx];
       if (!d) return;
+      const isCobro = d.bloque === "A cobrar";
       const form = e.currentTarget;
       clearFormErrors(form);
       const impEl = document.getElementById("pd-importe");
@@ -1943,14 +2010,14 @@
         setFieldError(impEl, "Ingresá un importe mayor a 0.");
         bad = true;
       }
-      if (!fecha) { setFieldError(fechaEl, "Elegí la fecha de pago."); bad = true; }
-      if (!cuentaName) { setFieldError(ctaEl, "Elegí la cuenta de origen."); bad = true; }
+      if (!fecha) { setFieldError(fechaEl, "Elegí la fecha."); bad = true; }
+      if (!cuentaName) { setFieldError(ctaEl, "Elegí la cuenta."); bad = true; }
       if (bad) return focusFirstError(form);
 
       const snap = clone(state);
       const newSaldo = Math.max(0, Math.round((Number(d.saldo || 0) - importe) * 100) / 100);
       const isTotal = newSaldo <= 0.01;
-      const newEstado = isTotal ? "Saldada" : (d.estado || "Activo");
+      const newEstado = isTotal ? (isCobro ? "Cobrado" : "Saldada") : (d.estado || (isCobro ? "Por cobrar" : "Activo"));
 
       d.saldo = isTotal ? 0 : newSaldo;
       d.estado = newEstado;
@@ -1962,14 +2029,15 @@
           fecha,
           fechaDisplay: isoToDisplay(fecha),
           mes: isoToMes(fecha),
-          tipo: "Egreso",
-          categoria: bloqueToCat(d.bloque),
+          tipo: isCobro ? "Reintegro" : "Egreso",
+          categoria: isCobro ? "Reintegros" : bloqueToCat(d.bloque),
           subcategoria: d.acreedor,
-          detalle: nota || `${d.concepto} (${isTotal ? "pago total" : "pago parcial"} de deuda)`,
+          detalle: nota || `${d.concepto} (${isTotal ? (isCobro ? "cobro total" : "pago total") : (isCobro ? "cobro parcial" : "pago parcial")})`,
           cuenta: cuentaName,
           importe,
           estado: "Confirmado",
           custom: true,
+          createdAt: new Date().toISOString(),
         };
         state.movimientos.push(newEntry);
       }
@@ -1979,7 +2047,8 @@
       if (deductBal) {
         updatedCtIdx = state.cuentas.findIndex((c) => c.nombre === cuentaName);
         if (updatedCtIdx >= 0) {
-          state.cuentas[updatedCtIdx].saldo = Math.round((state.cuentas[updatedCtIdx].saldo - importe) * 100) / 100;
+          const delta = isCobro ? importe : -importe;
+          state.cuentas[updatedCtIdx].saldo = Math.round((state.cuentas[updatedCtIdx].saldo + delta) * 100) / 100;
           updatedCtSaldo = state.cuentas[updatedCtIdx].saldo;
         }
       }
@@ -1987,12 +2056,86 @@
       saveState();
       closePayDeuda();
       renderAll();
-      showToast(isTotal ? `Deuda saldada: ${d.acreedor} (${fmtARS(importe)})` : `Pago parcial: ${d.acreedor} (${fmtARS(importe)} · queda ${fmtARS(d.saldo)})`, snap);
+      showToast(
+        isCobro
+          ? (isTotal ? `Cobrado: ${d.acreedor} (${fmtARS(importe)})` : `Cobro parcial: ${d.acreedor} (${fmtARS(importe)} · queda ${fmtARS(d.saldo)})`)
+          : (isTotal ? `Deuda saldada: ${d.acreedor} (${fmtARS(importe)})` : `Pago parcial: ${d.acreedor} (${fmtARS(importe)} · queda ${fmtARS(d.saldo)})`),
+        snap
+      );
 
       const rowNum = d.row || activePayDeudaIdx + 2;
       await pushToSheets("updateDeuda", { row: rowNum, saldo: d.saldo, estado: d.estado, sbId: d.sbId });
       if (newEntry) await pushToSheets("addMovimiento", { data: newEntry });
       if (updatedCtIdx >= 0) await pushToSheets("updateCuenta", { index: updatedCtIdx, saldo: updatedCtSaldo });
+    });
+  }
+
+  // Modal: Nuevo "Me deben" / Dividir gasto
+  const modalCobrarNew = document.getElementById("modal-cobrar-new");
+  const updateCbPreview = () => {
+    const tot = parseFloat(document.getElementById("cb-total")?.value || "0") || 0;
+    const div = Math.max(1, parseInt(document.getElementById("cb-div")?.value || "1", 10) || 1);
+    const share = div > 1 ? Math.round((tot / div) * 100) / 100 : tot;
+    const pv = document.getElementById("cb-split-preview");
+    if (pv) pv.textContent = div > 1 ? `Total ${fmtARS(tot)} ÷ ${div} → Te deben: ${fmtARS(share)}` : `Te deben: ${fmtARS(share)}`;
+  };
+  const openCobrarNew = () => {
+    if (!modalCobrarNew) return;
+    document.getElementById("cb-persona").value = "";
+    document.getElementById("cb-concepto").value = "";
+    document.getElementById("cb-total").value = "";
+    document.getElementById("cb-div").value = "1";
+    updateCbPreview();
+    modalCobrarNew.hidden = false;
+    setTimeout(() => document.getElementById("cb-persona").focus(), 40);
+  };
+  const closeCobrarNew = () => { if (modalCobrarNew) modalCobrarNew.hidden = true; };
+  if (modalCobrarNew) {
+    document.getElementById("btn-new-cobrar")?.addEventListener("click", openCobrarNew);
+    document.getElementById("cb-close").addEventListener("click", closeCobrarNew);
+    document.getElementById("cb-cancel").addEventListener("click", closeCobrarNew);
+    document.getElementById("cb-total").addEventListener("input", updateCbPreview);
+    document.getElementById("cb-div").addEventListener("input", updateCbPreview);
+    modalCobrarNew.addEventListener("click", (e) => { if (e.target === modalCobrarNew) closeCobrarNew(); });
+    document.getElementById("form-cobrar-new").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      clearFormErrors(form);
+      const pEl = document.getElementById("cb-persona");
+      const cEl = document.getElementById("cb-concepto");
+      const tEl = document.getElementById("cb-total");
+      const persona = pEl.value.trim();
+      const concepto = cEl.value.trim();
+      const tot = parseFloat(tEl.value);
+      const div = Math.max(1, parseInt(document.getElementById("cb-div").value || "1", 10) || 1);
+      let bad = false;
+      if (!persona) { setFieldError(pEl, "Ingresá la persona o comercio."); bad = true; }
+      if (!concepto) { setFieldError(cEl, "Ingresá un concepto."); bad = true; }
+      if (!tEl.value.trim() || Number.isNaN(tot) || tot <= 0) { setFieldError(tEl, "Ingresá un monto mayor a 0."); bad = true; }
+      if (bad) return focusFirstError(form);
+
+      const saldo = div > 1 ? Math.round((tot / div) * 100) / 100 : Math.round(tot * 100) / 100;
+      const obs = div > 1 ? `Dividido ${fmtARS(tot)} ÷ ${div}` : "";
+      const snap = clone(state);
+      const entry = {
+        id: `ac${Date.now()}`,
+        bloque: "A cobrar",
+        acreedor: persona,
+        concepto,
+        importeOriginal: saldo,
+        saldo,
+        tna: null,
+        cuota: null,
+        vencimiento: "",
+        estado: "Por cobrar",
+        observaciones: obs,
+      };
+      state.deudas.push(entry);
+      saveState();
+      closeCobrarNew();
+      renderAll();
+      showToast(`Anotado: ${persona} te debe ${fmtARS(saldo)}`, snap);
+      await pushToSheets("addDeuda", { data: entry });
     });
   }
 
@@ -2846,6 +2989,16 @@
       window.__compViewMode = btn.dataset.compMode;
       compToggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
       renderCompromisos(calc());
+    });
+  }
+  const deudasTabToggle = document.getElementById("deudas-tab-toggle");
+  if (deudasTabToggle) {
+    deudasTabToggle.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-deudas-tab]");
+      if (!btn) return;
+      window.__deudasTab = btn.dataset.deudasTab;
+      deudasTabToggle.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderDeudas(calc());
     });
   }
   const deudasToggle = document.getElementById("deudas-view-toggle");

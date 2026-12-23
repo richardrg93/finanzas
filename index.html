@@ -316,14 +316,21 @@
 
         <!-- DEUDAS -->
         <section class="view" id="view-deudas">
-          <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+            <div class="view-toggle" id="deudas-tab-toggle">
+              <button type="button" class="active" data-deudas-tab="debo">Debo</button>
+              <button type="button" data-deudas-tab="cobrar">Me deben</button>
+            </div>
+            <span class="chip ok money" id="acobrar-total-chip" hidden>A cobrar: $0,00</span>
+          </div>
+          <div class="card" id="deudas-dist-card">
             <div class="card-head">
               <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg><span>Distribución del endeudamiento</span></h2>
               <span class="chip danger money" id="deudas-total-chip"></span>
             </div>
             <div id="deudas-resumen-bars"></div>
           </div>
-          <div class="card">
+          <div class="card" id="deudas-list-card">
             <div class="card-head">
               <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Detalle de deudas y pasivos</span></h2>
               <div style="display:flex;align-items:center;gap:8px">
@@ -341,6 +348,16 @@
               </div>
             </div>
             <div id="deudas-grouped"></div>
+          </div>
+          <div class="card" id="acobrar-list-card" hidden>
+            <div class="card-head">
+              <div>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Me deben / Gastos compartidos</span></h2>
+                <span class="card-desc">No se suma a tu disponible ARS hasta que registres el cobro.</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-cobrar"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Agregar</span></button>
+            </div>
+            <div id="acobrar-grouped"></div>
           </div>
         </section>
 
@@ -615,7 +632,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v79 · Pesos argentinos (ARS)</span>
+          <span>v80 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -1062,11 +1079,44 @@
     </div>
   </div>
 
+  <!-- MODAL: Nuevo "Me deben" / gasto compartido -->
+  <div class="modal-backdrop" id="modal-cobrar-new" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span><span>Me deben / Dividir gasto</span></h3>
+        <button class="btn-icon" id="cb-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-cobrar-new" class="form-grid" novalidate>
+        <label class="full">
+          <span>Persona o comercio</span>
+          <input type="text" id="cb-persona" class="input" placeholder="Ej: Guido, César, Uber" required />
+        </label>
+        <label class="full">
+          <span>Concepto</span>
+          <input type="text" id="cb-concepto" class="input" placeholder="Ej: Cena, Cine, Devolución viaje" required />
+        </label>
+        <label>
+          <span>Monto total (ARS)</span>
+          <input type="number" id="cb-total" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+        </label>
+        <label>
+          <span>Dividir entre (pers.)</span>
+          <input type="number" id="cb-div" class="input" step="1" min="1" max="50" value="1" />
+        </label>
+        <div class="kv-note full" id="cb-split-preview" style="font-weight:700;color:#2496A7">Te deben: $0,00</div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="cb-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Pagar deuda / préstamo (total o parcial) -->
   <div class="modal-backdrop" id="modal-pay-deuda" hidden>
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span>Pagar deuda / préstamo</span></h3>
+        <h3 class="modal-title-row"><span class="modal-ico"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span><span id="pd-title">Pagar deuda / préstamo</span></h3>
         <button class="btn-icon" id="pd-close" aria-label="Cerrar">✕</button>
       </div>
       <p class="muted-p" id="pd-sub"></p>
@@ -1093,11 +1143,11 @@
         </label>
         <label class="check-row full">
           <input type="checkbox" id="pd-create-mov" checked />
-          <span>Registrar egreso en Movimientos</span>
+          <span id="pd-create-mov-lbl">Registrar egreso en Movimientos</span>
         </label>
         <label class="check-row full">
           <input type="checkbox" id="pd-deduct-bal" checked />
-          <span>Descontar del saldo de la cuenta</span>
+          <span id="pd-deduct-bal-lbl">Descontar del saldo de la cuenta</span>
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn" id="pd-cancel">Cancelar</button>
@@ -1480,6 +1530,6 @@
   <script src="auth-sync.js?v=71"></script>
   <script src="datepicker.js?v=66"></script>
   <script src="data.js?v=63"></script>
-  <script src="app.js?v=79"></script>
+  <script src="app.js?v=80"></script>
 </body>
 </html>
