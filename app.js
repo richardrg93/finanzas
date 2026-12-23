@@ -3427,7 +3427,7 @@
       `1. EXCLUÍ COMPLETAMENTE todas las transferencias (enviadas o recibidas, propias o a terceros). NO las incluyas en el JSON.\n` +
       `2. Si un mismo movimiento aparece repetido en dos capturas, incluilo UNA sola vez.\n` +
       `3. Ignorá pagos rechazados o cancelados.\n` +
-      `4. Si no se ve el año, usá 2026.\n` +
+      `4. La fecha de HOY es ${localTodayIso()}. Si dice "Hoy" usá ${localTodayIso()}, si no se ve el año usá ${localTodayIso().slice(0, 4)}, y si no se ve la fecha completa NO inventes 01-01: usá ${localTodayIso()}.\n` +
       `5. Cuenta DNI (y BAPRO) son la misma cuenta que "Banco Provincia": si la captura es de Cuenta DNI, usá SIEMPRE "Banco Provincia".\n` +
       `Respondé ÚNICAMENTE con un array JSON válido (sin markdown ni texto extra) con objetos de esta forma:\n` +
       `[{"fecha":"YYYY-MM-DD","hora":"HH:MM o null","tipo":"Ingreso"|"Egreso"|"Reintegro","categoria":uno de [${state.catalogos.categorias.map((c) => `"${c}"`).join(", ")}],"subcategoria":"comercio/rubro corto","detalle":"descripción breve con hora si se ve","cuenta":uno de [${cuentasList.map((c) => `"${c}"`).join(", ")}],"importe":1234.56}]`
@@ -3647,8 +3647,11 @@
       for (const raw of arr) {
         if (!raw || raw.importe == null || Number(raw.importe) <= 0) continue;
         if (String(raw.tipo || "").toLowerCase().includes("transfer")) continue;
+        const todayIso = localTodayIso();
+        let parsedFecha = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.fecha || "")) ? String(raw.fecha) : todayIso;
+        if (parsedFecha.endsWith("-01-01") && !todayIso.endsWith("-01-01")) parsedFecha = todayIso;
         const item = {
-          fecha: raw.fecha || localTodayIso(),
+          fecha: parsedFecha,
           tipo: ["Ingreso", "Egreso", "Reintegro"].includes(raw.tipo) ? raw.tipo : "Egreso",
           categoria: state.catalogos.categorias.includes(raw.categoria) ? raw.categoria : "Otros Gastos",
           subcategoria: String(raw.subcategoria || "Movimiento").trim(),
@@ -3710,6 +3713,7 @@
       importe: it.importe,
       estado: "Confirmado",
       custom: true,
+      createdAt: new Date().toISOString(),
     }));
     state.movimientos.push(...created);
 
@@ -3727,6 +3731,7 @@
 
     saveState();
     closeBatch();
+    populateFilters();
     renderAll();
     showToast(
       touchedAccounts.size
