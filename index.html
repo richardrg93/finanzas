@@ -259,6 +259,27 @@
             </div>
           </div>
 
+          <!-- Novedades Paritarias (opcional, se activa en Datos) -->
+          <div class="card" id="paritarias-card" hidden style="margin-top:14px">
+            <div class="card-head">
+              <div>
+                <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg><span>Paritarias PBA · Ley 10.430</span></h2>
+                <span class="card-desc" id="paritarias-updated">Última consulta: —</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="pill warn" id="paritarias-estado">Sin consultar</span>
+                <button type="button" class="btn btn-sm" id="btn-refresh-paritarias">Actualizar</button>
+              </div>
+            </div>
+            <div class="chart-stats" id="paritarias-body" style="margin-top:0;padding-top:0;border-top:0">
+              <div class="chart-stat"><div class="chart-stat-lbl">Porcentaje</div><div class="chart-stat-val" id="par-pct">—</div></div>
+              <div class="chart-stat"><div class="chart-stat-lbl">Impacto / cobro</div><div class="chart-stat-val" id="par-imp">—</div></div>
+              <div class="chart-stat"><div class="chart-stat-lbl">Estado</div><div class="chart-stat-val" id="par-est">—</div></div>
+            </div>
+            <p class="muted-p" id="par-resumen" style="margin-top:10px"></p>
+            <div id="par-fuentes" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+          </div>
+
         </section>
 
         <!-- MOVIMIENTOS -->
@@ -594,6 +615,16 @@
 
           <div class="card">
             <div class="card-head">
+              <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg><span>Paritarias PBA (Ley 10.430)</span></h2>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="toggle-paritarias" />
+              <span>Mostrar tarjeta de paritarias y aumentos salariales en el Dashboard (cacheado 12 hs)</span>
+            </label>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
               <h2 class="head-ico"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Asistente IA</span></h2>
               <span class="chip neutral" id="ai-status-chip">Activo en servidor</span>
             </div>
@@ -632,7 +663,7 @@
           <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           <strong>Synaux Finanzas</strong>
           <span class="footer-sep">·</span>
-          <span>v80 · Pesos argentinos (ARS)</span>
+          <span>v81 · Pesos argentinos (ARS)</span>
         </div>
         <div class="footer-right">
           <span>Datos protegidos en la nube (RLS)</span>
@@ -1530,6 +1561,6 @@
   <script src="auth-sync.js?v=71"></script>
   <script src="datepicker.js?v=66"></script>
   <script src="data.js?v=63"></script>
-  <script src="app.js?v=80"></script>
+  <script src="app.js?v=81"></script>
 </body>
 </html>

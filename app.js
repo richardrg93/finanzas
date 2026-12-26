@@ -4869,6 +4869,95 @@
     });
   });
 
+  // Paritarias PBA (Ley 10.430) — tarjeta opcional en Dashboard con caché de 12 hs
+  const PAR_ENABLED_KEY = "synaux_paritarias_enabled";
+  const PAR_CACHE_KEY = "synaux_paritarias_cache";
+  const PAR_TTL_MS = 12 * 60 * 60 * 1000;
+  const parCard = document.getElementById("paritarias-card");
+  const parToggle = document.getElementById("toggle-paritarias");
+  const parRefreshBtn = document.getElementById("btn-refresh-paritarias");
+
+  const isParEnabled = () => {
+    try { return localStorage.getItem(PAR_ENABLED_KEY) === "1"; } catch (_) { return false; }
+  };
+
+  const renderParitariasData = (d) => {
+    if (!d) return;
+    const estEl = document.getElementById("paritarias-estado");
+    const updEl = document.getElementById("paritarias-updated");
+    const pctEl = document.getElementById("par-pct");
+    const impEl = document.getElementById("par-imp");
+    const estBox = document.getElementById("par-est");
+    const resEl = document.getElementById("par-resumen");
+    const fEl = document.getElementById("par-fuentes");
+    if (estEl) {
+      estEl.textContent = d.estado || "Sin oferta";
+      estEl.className = "pill " + (/acuerdo|cerrado/i.test(d.estado) ? "ok" : /oferta/i.test(d.estado) ? "info" : "warn");
+    }
+    if (pctEl) pctEl.textContent = d.porcentaje || "—";
+    if (impEl) impEl.textContent = d.impacto || "—";
+    if (estBox) estBox.textContent = d.estado || "—";
+    if (resEl) resEl.textContent = d.resumen || "";
+    if (updEl && d.checkedAt) {
+      const dt = new Date(d.checkedAt);
+      updEl.textContent = `Actualizado: ${dt.toLocaleDateString("es-AR")} ${dt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`;
+    }
+    if (fEl) {
+      const list = Array.isArray(d.fuentes) ? d.fuentes : [];
+      fEl.innerHTML = list
+        .filter((f) => f && f.url)
+        .map((f) => `<a class="chip neutral" href="${escapeHtml(f.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">${escapeHtml(f.titulo || "Fuente")} ↗</a>`)
+        .join("");
+    }
+  };
+
+  const loadParitarias = async (force = false) => {
+    if (!parCard || !isParEnabled()) {
+      if (parCard) parCard.hidden = true;
+      return;
+    }
+    parCard.hidden = false;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(PAR_CACHE_KEY) || "null"); } catch (_) {}
+    if (cached && !force && cached.checkedAt && Date.now() - new Date(cached.checkedAt).getTime() < PAR_TTL_MS) {
+      renderParitariasData(cached);
+      return;
+    }
+    if (cached) renderParitariasData(cached);
+    const jwt = window.SYNAUX_SB && window.SYNAUX_SB.getAccessToken ? await window.SYNAUX_SB.getAccessToken() : "";
+    if (!jwt) return;
+    if (parRefreshBtn) { parRefreshBtn.disabled = true; parRefreshBtn.textContent = "Buscando..."; }
+    try {
+      const res = await fetch("/api/paritarias", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Error (${res.status})`);
+      try { localStorage.setItem(PAR_CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+      renderParitariasData(data);
+    } catch (err) {
+      if (!cached) {
+        const resEl = document.getElementById("par-resumen");
+        if (resEl) resEl.textContent = err.message || "No se pudo consultar paritarias.";
+      }
+    } finally {
+      if (parRefreshBtn) { parRefreshBtn.disabled = false; parRefreshBtn.textContent = "Actualizar"; }
+    }
+  };
+
+  if (parToggle) {
+    parToggle.checked = isParEnabled();
+    parToggle.addEventListener("change", () => {
+      try { localStorage.setItem(PAR_ENABLED_KEY, parToggle.checked ? "1" : "0"); } catch (_) {}
+      loadParitarias(false);
+    });
+  }
+  if (parRefreshBtn) {
+    parRefreshBtn.addEventListener("click", () => loadParitarias(true));
+  }
+  setTimeout(() => loadParitarias(false), 1200);
+
   // Mobile hardware Back / swipe-back navigation (History API)
   const getOpenModals = () => [...document.querySelectorAll(".modal-backdrop")].filter((el) => !el.hidden);
   let pushedModalDepth = 0;
