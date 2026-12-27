@@ -26,6 +26,8 @@
   let authMode = "login"; // "login" | "signup"
   let pedidos = [];
   let editingId = null;
+  let modalMode = "new"; // "new" | "edit" | "add-product"
+  let editingPersonKey = null;
   let pendingConfirmFn = null;
 
   // DOM
@@ -62,6 +64,10 @@
 
   const formPedido = document.getElementById("form-pedido");
   const formTitle = document.getElementById("form-title");
+  const personFields = document.getElementById("arg-person-fields");
+  const itemsSection = document.getElementById("arg-items-section");
+  const itemsTitle = document.getElementById("arg-items-title");
+  const pagadoRow = document.getElementById("arg-pagado-row");
   const inputCliente = document.getElementById("arg-cliente");
   const inputFechaEntrega = document.getElementById("arg-fecha-entrega");
   const inputHorario = document.getElementById("arg-horario");
@@ -76,6 +82,16 @@
   const clientesList = document.getElementById("arg-clientes-list");
   const btnSubmit = document.getElementById("btn-submit");
   const btnCancelEdit = document.getElementById("btn-cancel-edit");
+
+  const modalPersona = document.getElementById("modal-persona");
+  const formPersona = document.getElementById("form-persona");
+  const inputPersonaNombre = document.getElementById("persona-nombre");
+  const inputPersonaFecha = document.getElementById("persona-fecha");
+  const inputPersonaHorario = document.getElementById("persona-horario");
+  const errPersonaNombre = document.getElementById("err-persona-nombre");
+  const btnClosePersona = document.getElementById("btn-close-persona");
+  const btnCancelPersona = document.getElementById("btn-cancel-persona");
+  const btnSavePersona = document.getElementById("btn-save-persona");
 
   const searchInput = document.getElementById("arg-search");
   const filterEstado = document.getElementById("arg-filter-estado");
@@ -510,6 +526,7 @@
             <div class="client-head-right">
               ${statusPill}
               <span class="client-total">${fmtARS(grpTotal)}</span>
+              <button type="button" class="btn-head-edit" data-edit-person="${escapeHtml(grp.name.toLowerCase())}">Editar persona</button>
             </div>
           </summary>
           <div class="client-group-body">
@@ -531,8 +548,15 @@
 
   const resetForm = () => {
     editingId = null;
+    modalMode = "new";
     formPedido.reset();
     inputPagado.checked = false;
+    personFields.hidden = false;
+    pagadoRow.hidden = false;
+    itemsSection.style.marginTop = "";
+    itemsSection.style.paddingTop = "";
+    itemsSection.style.borderTop = "";
+    itemsTitle.textContent = "Productos del pedido";
     itemsContainer.innerHTML = "";
     addItemRow({}, false);
     clearErrors();
@@ -552,9 +576,29 @@
     resetForm();
   };
 
-  const startEdit = (item, appendEmptyProduct = false) => {
+  const startAddProduct = (item) => {
+    resetForm();
     editingId = item.id;
-    clearErrors();
+    modalMode = "add-product";
+    personFields.hidden = true;
+    pagadoRow.hidden = true;
+    itemsSection.style.marginTop = "0";
+    itemsSection.style.paddingTop = "0";
+    itemsSection.style.borderTop = "none";
+    itemsTitle.textContent = "Nuevo producto";
+    itemsContainer.innerHTML = "";
+    addItemRow({}, false);
+    updateSubtotalPreview();
+    formTitle.textContent = `Agregar producto · ${item.cliente}`;
+    btnSubmit.textContent = "Agregar producto";
+    modalPedido.hidden = false;
+    setTimeout(() => itemsContainer.querySelector(".item-producto")?.focus(), 40);
+  };
+
+  const startEdit = (item) => {
+    resetForm();
+    editingId = item.id;
+    modalMode = "edit";
     inputCliente.value = item.cliente || "";
     inputFechaEntrega.value = item.fecha_entrega ? String(item.fecha_entrega).slice(0, 10) : "";
     inputHorario.value = item.horario || "";
@@ -562,25 +606,79 @@
     itemsContainer.innerHTML = "";
     const existingItems = getOrderItems(item);
     existingItems.forEach((it) => addItemRow(it, false));
-    if (appendEmptyProduct) {
-      addItemRow({}, false);
-    }
     updateSubtotalPreview();
-    formTitle.textContent = appendEmptyProduct
-      ? `Agregar producto a ${item.cliente}`
-      : `Editar pedido de ${item.cliente}`;
+    formTitle.textContent = `Editar pedido · ${item.cliente}`;
     btnSubmit.textContent = "Guardar cambios";
     modalPedido.hidden = false;
-    if (appendEmptyProduct) {
-      const lastInput = itemsContainer.querySelector(".item-row:last-child .item-producto");
-      setTimeout(() => {
-        lastInput?.scrollIntoView({ behavior: "smooth", block: "center" });
-        lastInput?.focus();
-      }, 50);
-    } else {
-      setTimeout(() => inputCliente.focus(), 50);
-    }
+    setTimeout(() => inputCliente.focus(), 50);
   };
+
+  const openEditPersonModal = (personKey) => {
+    const personOrders = pedidos.filter((p) => ((p.cliente || "").trim().toLowerCase() || "sin nombre") === personKey);
+    if (!personOrders.length) return;
+    editingPersonKey = personKey;
+    const latest = personOrders[0];
+    inputPersonaNombre.value = latest.cliente || "";
+    inputPersonaFecha.value = latest.fecha_entrega ? String(latest.fecha_entrega).slice(0, 10) : "";
+    inputPersonaHorario.value = latest.horario || "";
+    inputPersonaNombre.classList.remove("is-error");
+    errPersonaNombre.hidden = true;
+    modalPersona.hidden = false;
+    setTimeout(() => inputPersonaNombre.focus(), 40);
+  };
+
+  const closeEditPersonModal = () => {
+    modalPersona.hidden = true;
+    editingPersonKey = null;
+  };
+
+  btnClosePersona.addEventListener("click", closeEditPersonModal);
+  btnCancelPersona.addEventListener("click", closeEditPersonModal);
+  modalPersona.addEventListener("click", (e) => {
+    if (e.target === modalPersona) closeEditPersonModal();
+  });
+
+  formPersona.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    inputPersonaNombre.classList.remove("is-error");
+    errPersonaNombre.hidden = true;
+    const newName = inputPersonaNombre.value.trim();
+    const newFecha = inputPersonaFecha.value.trim() || null;
+    const newHorario = inputPersonaHorario.value.trim();
+    if (!newName) {
+      inputPersonaNombre.classList.add("is-error");
+      errPersonaNombre.textContent = "Ingresá el nombre de la persona";
+      errPersonaNombre.hidden = false;
+      inputPersonaNombre.focus();
+      return;
+    }
+    const targets = pedidos.filter((p) => ((p.cliente || "").trim().toLowerCase() || "sin nombre") === editingPersonKey);
+    if (!targets.length) {
+      closeEditPersonModal();
+      return;
+    }
+    btnSavePersona.disabled = true;
+    try {
+      const ids = targets.map((t) => t.id);
+      const { error } = await client
+        .from("argentinad_pedidos")
+        .update({ cliente: newName, fecha_entrega: newFecha, horario: newHorario })
+        .in("id", ids);
+      if (error) throw error;
+      targets.forEach((t) => {
+        t.cliente = newName;
+        t.fecha_entrega = newFecha;
+        t.horario = newHorario;
+      });
+      closeEditPersonModal();
+      renderList();
+      showToast(`Datos de ${newName} actualizados`);
+    } catch (err) {
+      showToast(`Error: ${err.message}`);
+    } finally {
+      btnSavePersona.disabled = false;
+    }
+  });
 
   btnNewPedido.addEventListener("click", openNewPedidoModal);
   btnNewPedidoTop.addEventListener("click", openNewPedidoModal);
@@ -592,6 +690,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!modalConfirm.hidden) closeConfirm();
+      else if (!modalPersona.hidden) closeEditPersonModal();
       else if (!modalPedido.hidden) closePedidoModal();
     }
   });
@@ -603,13 +702,14 @@
     e.preventDefault();
     clearErrors();
 
+    const isAddProductMode = modalMode === "add-product" && Boolean(editingId);
     const cliente = inputCliente.value.trim();
     const fecha_entrega = inputFechaEntrega.value.trim() || null;
     const horario = inputHorario.value.trim();
     const pagado = Boolean(inputPagado.checked);
 
     let firstBad = null;
-    if (!cliente) {
+    if (!isAddProductMode && !cliente) {
       inputCliente.classList.add("is-error");
       errCliente.textContent = "Ingresá quién hizo el pedido";
       errCliente.hidden = false;
@@ -617,7 +717,7 @@
     }
 
     const rows = [...itemsContainer.querySelectorAll(".item-row")];
-    const items = [];
+    const newItems = [];
     for (const row of rows) {
       const prodEl = row.querySelector(".item-producto");
       const talleEl = row.querySelector(".item-talle");
@@ -649,22 +749,58 @@
         firstBad = firstBad || precioEl;
       }
 
-      items.push({ producto, talle, cantidad, precio });
+      newItems.push({ producto, talle, cantidad, precio });
     }
 
-    if (firstBad || items.length === 0) {
+    if (firstBad || newItems.length === 0) {
       firstBad?.focus();
       return;
     }
 
-    const totalQty = items.reduce((s, it) => s + it.cantidad, 0);
-    const totalMoney = items.reduce((s, it) => s + it.cantidad * it.precio, 0);
-    const summaryPedido = items.map((it) => it.producto).join(", ");
-    const summaryTalle = [...new Set(items.map((it) => it.talle).filter(Boolean))].join(", ");
-    const avgUnitPrice = totalQty > 0 ? Math.round((totalMoney / totalQty) * 100) / 100 : 0;
-
     btnSubmit.disabled = true;
     try {
+      if (isAddProductMode) {
+        const target = pedidos.find((x) => x.id === editingId);
+        if (!target) throw new Error("Pedido no encontrado");
+        const combinedItems = [...getOrderItems(target), ...newItems];
+        const totalQty = combinedItems.reduce((s, it) => s + it.cantidad, 0);
+        const totalMoney = combinedItems.reduce((s, it) => s + it.cantidad * it.precio, 0);
+        const summaryPedido = combinedItems.map((it) => it.producto).join(", ");
+        const summaryTalle = [...new Set(combinedItems.map((it) => it.talle).filter(Boolean))].join(", ");
+        const avgUnitPrice = totalQty > 0 ? Math.round((totalMoney / totalQty) * 100) / 100 : 0;
+
+        const { data, error } = await client
+          .from("argentinad_pedidos")
+          .update({
+            pedido: summaryPedido,
+            talle: summaryTalle,
+            cantidad: totalQty,
+            precio: avgUnitPrice,
+            items: combinedItems,
+          })
+          .eq("id", editingId)
+          .select(SELECT_COLS)
+          .single();
+        if (error) throw error;
+        const idx = pedidos.findIndex((x) => x.id === editingId);
+        if (idx >= 0 && data) pedidos[idx] = data;
+        closePedidoModal();
+        renderList();
+        showToast(
+          newItems.length === 1
+            ? `Producto agregado a ${target.cliente}`
+            : `${newItems.length} productos agregados a ${target.cliente}`
+        );
+        return;
+      }
+
+      const items = newItems;
+      const totalQty = items.reduce((s, it) => s + it.cantidad, 0);
+      const totalMoney = items.reduce((s, it) => s + it.cantidad * it.precio, 0);
+      const summaryPedido = items.map((it) => it.producto).join(", ");
+      const summaryTalle = [...new Set(items.map((it) => it.talle).filter(Boolean))].join(", ");
+      const avgUnitPrice = totalQty > 0 ? Math.round((totalMoney / totalQty) * 100) / 100 : 0;
+
       if (editingId) {
         const { data, error } = await client
           .from("argentinad_pedidos")
@@ -721,6 +857,13 @@
 
   // Table & card actions
   listEl.addEventListener("click", async (e) => {
+    const editPersonBtn = e.target.closest("[data-edit-person]");
+    if (editPersonBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      openEditPersonModal(editPersonBtn.dataset.editPerson);
+      return;
+    }
     const paidBtn = e.target.closest("[data-toggle-paid]");
     if (paidBtn) {
       const target = pedidos.find((x) => x.id === paidBtn.dataset.togglePaid);
@@ -748,13 +891,13 @@
     const addProdBtn = e.target.closest("[data-add-prod]");
     if (addProdBtn) {
       const target = pedidos.find((x) => x.id === addProdBtn.dataset.addProd);
-      if (target) startEdit(target, true);
+      if (target) startAddProduct(target);
       return;
     }
     const editBtn = e.target.closest("[data-edit]");
     if (editBtn) {
       const target = pedidos.find((x) => x.id === editBtn.dataset.edit);
-      if (target) startEdit(target, false);
+      if (target) startEdit(target);
       return;
     }
     const delBtn = e.target.closest("[data-del]");

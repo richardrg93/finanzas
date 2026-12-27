@@ -675,6 +675,19 @@
       background: rgba(251, 191, 36, 0.25);
       color: #fef3c7;
     }
+    .btn-head-edit {
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-head-edit:hover { background: rgba(255, 255, 255, 0.28); }
     .client-group-body {
       padding: 12px;
       background: var(--surface-2);
@@ -950,7 +963,7 @@
       </div>
 
       <form id="form-pedido" novalidate>
-        <div class="form-grid-3">
+        <div class="form-grid-3" id="arg-person-fields">
           <label>
             <span>Quién pidió</span>
             <input type="text" id="arg-cliente" class="input" list="arg-clientes-list" placeholder="Ej: Juan Pérez" autocomplete="off" required />
@@ -966,9 +979,9 @@
           </label>
         </div>
 
-        <div class="items-section">
+        <div class="items-section" id="arg-items-section">
           <div class="items-section-head">
-            <span class="items-section-title">Productos del pedido</span>
+            <span class="items-section-title" id="arg-items-title">Productos del pedido</span>
             <button type="button" class="btn btn-sm btn-soft" id="btn-add-item">
               <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               <span>Agregar otro producto</span>
@@ -983,7 +996,7 @@
           <strong id="arg-subtotal-val">$ 0</strong>
         </div>
 
-        <label class="check-row" style="margin-top:12px">
+        <label class="check-row" id="arg-pagado-row" style="margin-top:12px">
           <input type="checkbox" id="arg-pagado" />
           <span>Ya entregado y pagado (sumar a Caja actual)</span>
         </label>
@@ -1007,6 +1020,38 @@
     </div>
   </div>
 
+  <!-- MODAL EDITAR PERSONA -->
+  <div class="modal-backdrop" id="modal-persona" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="persona-modal-title">
+      <div class="modal-head">
+        <div>
+          <h3 id="persona-modal-title" style="margin:0">Editar persona</h3>
+          <span class="card-desc">Actualizá el nombre, fecha de entrega u horario.</span>
+        </div>
+        <button type="button" class="btn-close-modal" id="btn-close-persona" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-persona" class="auth-form" novalidate>
+        <label>
+          <span>Nombre de la persona</span>
+          <input type="text" id="persona-nombre" class="input" required autocomplete="off" />
+          <span class="field-err" id="err-persona-nombre" hidden></span>
+        </label>
+        <label>
+          <span>Fecha de entrega</span>
+          <input type="date" id="persona-fecha" class="input" />
+        </label>
+        <label>
+          <span>Horario</span>
+          <input type="text" id="persona-horario" class="input" placeholder="Ej: 18:00 o 15 a 18 hs" autocomplete="off" />
+        </label>
+        <div class="modal-actions" style="margin-top:6px">
+          <button type="button" class="btn btn-sm" id="btn-cancel-persona">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-save-persona">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal-box" role="dialog" aria-modal="true">
@@ -1022,7 +1067,7 @@
   <div class="toast-wrap" id="toast-wrap"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=89"></script>
-  <script src="argentinad.js?v=89"></script>
+  <script src="supabase-config.js?v=90"></script>
+  <script src="argentinad.js?v=90"></script>
 </body>
 </html>
