@@ -471,6 +471,28 @@
     if (landingHeroSignup) landingHeroSignup.addEventListener("click", () => showForm("signup"));
     if (backBtn) backBtn.addEventListener("click", () => showLanding());
 
+    const checkSynauxAccess = async (user) => {
+      if (!user) return false;
+      const { data, error } = await client
+        .from("synaux_authorized_users")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      return !error && Boolean(data);
+    };
+
+    const denySynauxAccess = async () => {
+      await client.auth.signOut();
+      refreshUserUI(null);
+      if (screen) screen.hidden = false;
+      showForm("login");
+      if (errEl) {
+        errEl.style.color = "#B91C1C";
+        errEl.textContent = "Tu cuenta no tiene permiso para acceder a Synaux Finanzas. Pedile autorización al administrador.";
+        errEl.hidden = false;
+      }
+    };
+
     const refreshUserUI = (user) => {
       currentUser = user || null;
       if (user) {
@@ -517,6 +539,11 @@
           if (authMode === "login") {
             const { data, error } = await client.auth.signInWithPassword({ email, password });
             if (error) throw error;
+            const allowed = await checkSynauxAccess(data.user);
+            if (!allowed) {
+              await denySynauxAccess();
+              return;
+            }
             try {
               if (rememberEl && rememberEl.checked) localStorage.setItem(REMEMBER_KEY, email);
               else localStorage.removeItem(REMEMBER_KEY);
@@ -531,11 +558,16 @@
             });
             if (error) throw error;
             if (data.session) {
+              const allowed = await checkSynauxAccess(data.user);
+              if (!allowed) {
+                await denySynauxAccess();
+                return;
+              }
               refreshUserUI(data.user);
               if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
             } else {
               errEl.style.color = "#1E8276";
-              errEl.textContent = "Revisá tu email para confirmar la cuenta y luego iniciá sesión.";
+              errEl.textContent = "Cuenta creada. Necesitás autorización del administrador para ingresar a Synaux Finanzas.";
               errEl.hidden = false;
               setMode("login");
             }
@@ -593,6 +625,11 @@
     // Check existing session on load
     client.auth.getSession().then(async ({ data }) => {
       if (data?.session?.user) {
+        const allowed = await checkSynauxAccess(data.session.user);
+        if (!allowed) {
+          await denySynauxAccess();
+          return;
+        }
         refreshUserUI(data.session.user);
         if (window.SYNAUX_ON_SB_LOGIN) await window.SYNAUX_ON_SB_LOGIN();
       } else {
