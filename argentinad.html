@@ -55,7 +55,7 @@
       min-height: 100vh;
       line-height: 1.45;
     }
-    h1, h2, h3, .brand-title {
+    h1, h2, h3, .brand-title, .kpi-value {
       font-family: "Space Grotesk", "Nunito", sans-serif;
       margin: 0;
     }
@@ -242,7 +242,7 @@
       z-index: 20;
     }
     .topbar-inner {
-      max-width: 960px;
+      max-width: 1020px;
       margin: 0 auto;
       padding: 12px 18px;
       display: flex;
@@ -277,13 +277,53 @@
     }
 
     .container {
-      max-width: 960px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 20px 18px 48px;
+      padding: 18px 16px 48px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
+
+    /* KPI Counter Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      border-top: 3px solid var(--primary);
+    }
+    .kpi-card.kpi-money {
+      border-top-color: var(--ok);
+      background: linear-gradient(135deg, var(--surface) 0%, var(--ok-bg) 100%);
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .kpi-card.kpi-money .kpi-value { color: var(--ok); }
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -316,14 +356,30 @@
     .form-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
+      gap: 12px;
     }
-    .form-grid label > span {
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .form-grid label > span,
+    .form-grid-3 label > span {
       display: block;
       font-size: 13px;
       font-weight: 700;
       margin-bottom: 5px;
     }
+    .subtotal-preview {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .subtotal-preview strong { color: var(--ok); font-size: 15px; }
     .btn-group {
       display: flex;
       gap: 10px;
@@ -349,6 +405,7 @@
       border: 1px solid var(--border);
     }
     .summary-strip strong { color: var(--text); }
+    .summary-strip .money-ok { color: var(--ok); }
 
     .table-wrap {
       width: 100%;
@@ -366,15 +423,27 @@
       vertical-align: middle;
     }
     th {
-      font-size: 12px;
+      font-size: 11.5px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
       font-weight: 800;
+      white-space: nowrap;
     }
     tbody tr:hover { background: var(--surface-2); }
     .right { text-align: right; }
-    .muted { color: var(--muted); font-size: 13px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .money { font-family: "Space Grotesk", "Nunito", sans-serif; font-weight: 700; white-space: nowrap; }
+    .pill-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
     .actions-cell {
       white-space: nowrap;
       display: flex;
@@ -388,6 +457,43 @@
       font-size: 14px;
       border: 1px dashed var(--border);
       border-radius: 12px;
+    }
+
+    /* Mobile Order Cards */
+    .mobile-cards { display: none; flex-direction: column; gap: 10px; }
+    .order-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .order-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .order-card-client { font-weight: 800; font-size: 15px; }
+    .order-card-price { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 16px; color: var(--ok); white-space: nowrap; }
+    .order-card-prod { font-size: 14px; color: var(--text); }
+    .order-card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      align-items: center;
+    }
+    .order-card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
 
     /* Confirm Modal */
@@ -438,10 +544,14 @@
       color: #0f172a;
     }
 
-    @media (max-width: 640px) {
-      .form-grid { grid-template-columns: 1fr; }
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .kpi-card.kpi-money { grid-column: 1 / -1; }
+      .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
       .user-pill { display: none; }
       .card { padding: 16px; }
+      .table-wrap { display: none; }
+      .mobile-cards { display: flex; }
     }
   </style>
 </head>
@@ -516,6 +626,26 @@
     </header>
 
     <main class="container">
+      <!-- CONTADOR DE PLATA QUE HICE -->
+      <section class="kpi-grid" aria-label="Resumen de ventas">
+        <div class="kpi-card kpi-money">
+          <div class="kpi-label">Plata hecha</div>
+          <div class="kpi-value" id="kpi-total-plata">$ 0</div>
+          <div class="kpi-sub" id="kpi-plata-sub">Total acumulado de pedidos</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pedidos</div>
+          <div class="kpi-value" id="kpi-total-pedidos">0</div>
+          <div class="kpi-sub" id="kpi-personas-sub">0 personas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Prendas</div>
+          <div class="kpi-value" id="kpi-total-prendas">0</div>
+          <div class="kpi-sub">Cantidad total</div>
+        </div>
+      </section>
+
+      <!-- FORMULARIO NUEVO / EDITAR PEDIDO -->
       <section class="card">
         <div class="card-head">
           <div>
@@ -523,7 +653,7 @@
               <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               <span id="form-title">Nuevo pedido</span>
             </h2>
-            <span class="card-desc">Anotá quién te pidió y qué prenda te pidió.</span>
+            <span class="card-desc">Cargá cliente, producto, talle, cantidad, precio y entrega.</span>
           </div>
         </div>
 
@@ -535,12 +665,56 @@
               <span class="field-err" id="err-cliente" hidden></span>
             </label>
             <label>
-              <span>Qué pidió</span>
-              <input type="text" id="arg-pedido" class="input" placeholder="Ej: Remera oversize negra talle L" autocomplete="off" required />
+              <span>Producto</span>
+              <input type="text" id="arg-pedido" class="input" placeholder="Ej: Remera oversize negra" autocomplete="off" required />
               <span class="field-err" id="err-pedido" hidden></span>
             </label>
           </div>
+
+          <div class="form-grid-3">
+            <label>
+              <span>Talle</span>
+              <input type="text" id="arg-talle" class="input" list="arg-talles-list" placeholder="Ej: M, L, XL, 42" autocomplete="off" />
+            </label>
+            <label>
+              <span>Cantidad</span>
+              <input type="number" id="arg-cantidad" class="input" min="1" step="1" value="1" required />
+              <span class="field-err" id="err-cantidad" hidden></span>
+            </label>
+            <label>
+              <span>Precio unitario ($)</span>
+              <input type="number" id="arg-precio" class="input" min="0" step="any" inputmode="decimal" placeholder="Ej: 25000" />
+              <span class="field-err" id="err-precio" hidden></span>
+            </label>
+          </div>
+
+          <div class="form-grid" style="margin-top:12px">
+            <label>
+              <span>Fecha de entrega</span>
+              <input type="date" id="arg-fecha-entrega" class="input" />
+            </label>
+            <label>
+              <span>Horario</span>
+              <input type="text" id="arg-horario" class="input" placeholder="Ej: 18:00 o 15 a 18 hs" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="subtotal-preview" id="arg-subtotal-preview" hidden>
+            <span>Total del pedido:</span>
+            <strong id="arg-subtotal-val">$ 0</strong>
+          </div>
+
           <datalist id="arg-clientes-list"></datalist>
+          <datalist id="arg-talles-list">
+            <option value="XS"></option>
+            <option value="S"></option>
+            <option value="M"></option>
+            <option value="L"></option>
+            <option value="XL"></option>
+            <option value="XXL"></option>
+            <option value="Único"></option>
+          </datalist>
+
           <div class="btn-group">
             <button type="submit" class="btn btn-primary" id="btn-submit">Agregar pedido</button>
             <button type="button" class="btn" id="btn-cancel-edit" hidden>Cancelar edición</button>
@@ -548,6 +722,7 @@
         </form>
       </section>
 
+      <!-- LISTADO DE PEDIDOS -->
       <section class="card">
         <div class="card-head">
           <h2 class="head-ico">
@@ -558,7 +733,7 @@
         </div>
 
         <div class="filters-bar">
-          <input type="search" id="arg-search" class="input" placeholder="Buscar por quién pidió o qué pidió..." />
+          <input type="search" id="arg-search" class="input" placeholder="Buscar por persona, producto, talle, fecha u horario..." />
         </div>
         <div class="summary-strip" id="arg-summary"></div>
         <div id="arg-list"></div>
@@ -581,7 +756,7 @@
   <div class="toast-wrap" id="toast-wrap"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=82"></script>
-  <script src="argentinad.js?v=82"></script>
+  <script src="supabase-config.js?v=86"></script>
+  <script src="argentinad.js?v=86"></script>
 </body>
 </html>
