@@ -5024,6 +5024,11 @@
 
   // Expose hooks for Supabase multi-user auth & sync
   window.SYNAUX_GET_STATE = () => state;
+  window.SYNAUX_ON_SB_LOGOUT = () => {
+    state = clone(window.FINANZAS_BASELINE);
+    populateFilters();
+    renderAll();
+  };
   window.SYNAUX_ON_SB_LOGIN = async (silent = false) => {
     if (!window.SYNAUX_SB || !window.SYNAUX_SB.isSignedIn()) return;
     try {

@@ -471,6 +471,17 @@
     if (landingHeroSignup) landingHeroSignup.addEventListener("click", () => showForm("signup"));
     if (backBtn) backBtn.addEventListener("click", () => showLanding());
 
+    const appShell = document.getElementById("app-shell");
+    const bottomNav = document.getElementById("bottom-nav");
+
+    const clearLocalFinanceCache = () => {
+      try {
+        localStorage.removeItem("finanzas_richard_v2_state");
+        localStorage.removeItem(SB_QUEUE_KEY);
+      } catch (_) {}
+      if (window.SYNAUX_ON_SB_LOGOUT) window.SYNAUX_ON_SB_LOGOUT();
+    };
+
     const checkSynauxAccess = async (user) => {
       if (!user) return false;
       const { data, error } = await client
@@ -483,6 +494,7 @@
 
     const denySynauxAccess = async () => {
       await client.auth.signOut();
+      clearLocalFinanceCache();
       refreshUserUI(null);
       if (screen) screen.hidden = false;
       showForm("login");
@@ -497,10 +509,14 @@
       currentUser = user || null;
       if (user) {
         if (screen) screen.hidden = true;
+        if (appShell) appShell.hidden = false;
+        if (bottomNav) bottomNav.hidden = false;
         if (userBox) { userBox.textContent = user.email; userBox.hidden = false; }
         if (btnLogout) btnLogout.hidden = false;
         if (sbChip) { sbChip.textContent = `Conectado · ${user.email}`; sbChip.className = "chip"; }
       } else {
+        if (appShell) appShell.hidden = true;
+        if (bottomNav) bottomNav.hidden = true;
         openAuthView();
         if (userBox) userBox.hidden = true;
         if (btnLogout) btnLogout.hidden = true;
@@ -585,6 +601,7 @@
     if (btnLogout) {
       btnLogout.addEventListener("click", async () => {
         await client.auth.signOut();
+        clearLocalFinanceCache();
         refreshUserUI(null);
       });
     }

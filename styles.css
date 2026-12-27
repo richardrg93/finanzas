@@ -102,6 +102,8 @@ body.privacy .money:hover {
 }
 
 .app-shell { display: flex; min-height: 100vh; }
+.app-shell[hidden],
+.bottom-nav[hidden] { display: none !important; }
 
 /* Sidebar */
 .sidebar {
