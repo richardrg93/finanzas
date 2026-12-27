@@ -784,7 +784,11 @@ body.dark .kv-row.subtotal.out { background: rgba(248, 113, 113, 0.16); color: #
   display: flex;
   flex-direction: column;
 }
-.landing-page[hidden] { display: none; }
+.landing-page[hidden] { display: none !important; }
+@media (max-width: 780px) {
+  .landing-page { display: none !important; }
+  .auth-back-landing { display: none !important; }
+}
 .lp-container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 28px; }
 .lp-nav {
   background: #153B64;

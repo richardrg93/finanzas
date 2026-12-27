@@ -639,6 +639,9 @@
       });
     }
 
+    // Set initial auth view immediately (direct login form on mobile, landing on desktop)
+    openAuthView();
+
     // Check existing session on load
     client.auth.getSession().then(async ({ data }) => {
       if (data?.session?.user) {
