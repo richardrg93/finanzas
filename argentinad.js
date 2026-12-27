@@ -20,7 +20,7 @@
 
   const THEME_KEY = "argentinad_theme";
   const REMEMBER_KEY = "argentinad_remember_email";
-  const SELECT_COLS = "id, fecha, cliente, pedido, talle, cantidad, precio, fecha_entrega, horario, items, created_at";
+  const SELECT_COLS = "id, fecha, cliente, pedido, talle, cantidad, precio, fecha_entrega, horario, items, pagado, created_at";
 
   let currentUser = null;
   let authMode = "login"; // "login" | "signup"
@@ -52,8 +52,10 @@
   const modalPedido = document.getElementById("modal-pedido");
   const btnClosePedido = document.getElementById("btn-close-pedido");
 
-  const kpiTotalPlata = document.getElementById("kpi-total-plata");
-  const kpiPlataSub = document.getElementById("kpi-plata-sub");
+  const kpiCajaActual = document.getElementById("kpi-caja-actual");
+  const kpiCajaSub = document.getElementById("kpi-caja-sub");
+  const kpiMeDeben = document.getElementById("kpi-me-deben");
+  const kpiDebenSub = document.getElementById("kpi-deben-sub");
   const kpiTotalPedidos = document.getElementById("kpi-total-pedidos");
   const kpiPersonasSub = document.getElementById("kpi-personas-sub");
   const kpiTotalPrendas = document.getElementById("kpi-total-prendas");
@@ -63,6 +65,7 @@
   const inputCliente = document.getElementById("arg-cliente");
   const inputFechaEntrega = document.getElementById("arg-fecha-entrega");
   const inputHorario = document.getElementById("arg-horario");
+  const inputPagado = document.getElementById("arg-pagado");
   const errCliente = document.getElementById("err-cliente");
   const errItems = document.getElementById("err-items");
   const itemsContainer = document.getElementById("arg-items-container");
@@ -75,6 +78,7 @@
   const btnCancelEdit = document.getElementById("btn-cancel-edit");
 
   const searchInput = document.getElementById("arg-search");
+  const filterEstado = document.getElementById("arg-filter-estado");
   const summaryEl = document.getElementById("arg-summary");
   const listEl = document.getElementById("arg-list");
 
@@ -377,18 +381,20 @@
   };
 
   const renderList = () => {
-    // KPI totales globales (plata que hice)
-    const totalPlata = pedidos.reduce((sum, p) => sum + calcOrderTotal(p), 0);
+    // KPI globales: Caja actual (pagados) vs Me deben (pendientes)
+    const pagadosList = pedidos.filter((p) => Boolean(p.pagado));
+    const pendientesList = pedidos.filter((p) => !p.pagado);
+    const cajaActual = pagadosList.reduce((sum, p) => sum + calcOrderTotal(p), 0);
+    const meDeben = pendientesList.reduce((sum, p) => sum + calcOrderTotal(p), 0);
     const totalPrendas = pedidos.reduce((sum, p) => sum + calcOrderQty(p), 0);
     const totalPersonas = new Set(
       pedidos.map((p) => (p.cliente || "").trim().toLowerCase()).filter(Boolean)
     ).size;
 
-    kpiTotalPlata.textContent = fmtARS(totalPlata);
-    kpiPlataSub.textContent =
-      pedidos.length === 0
-        ? "Sumá tu primer pedido con precio"
-        : `Acumulado en ${pedidos.length} ${pedidos.length === 1 ? "pedido" : "pedidos"}`;
+    kpiCajaActual.textContent = fmtARS(cajaActual);
+    kpiCajaSub.textContent = `${pagadosList.length} ${pagadosList.length === 1 ? "pagado" : "pagados"}`;
+    kpiMeDeben.textContent = fmtARS(meDeben);
+    kpiDebenSub.textContent = `${pendientesList.length} ${pendientesList.length === 1 ? "pendiente" : "pendientes"}`;
     kpiTotalPedidos.textContent = String(pedidos.length);
     kpiPersonasSub.textContent = `${totalPersonas} ${totalPersonas === 1 ? "persona" : "personas"}`;
     kpiTotalPrendas.textContent = String(totalPrendas);
@@ -400,30 +406,36 @@
     clientesList.innerHTML = uniqueClients.map((c) => `<option value="${escapeHtml(c)}"></option>`).join("");
 
     const q = (searchInput.value || "").trim().toLowerCase();
+    const estadoVal = filterEstado.value;
     const filtered = pedidos.filter((p) => {
+      if (estadoVal === "pagado" && !p.pagado) return false;
+      if (estadoVal === "pendiente" && p.pagado) return false;
       if (!q) return true;
       const itemsText = getOrderItems(p)
         .map((it) => `${it.producto} ${it.talle}`)
         .join(" ");
-      return `${p.cliente || ""} ${itemsText} ${isoToDmy(p.fecha_entrega)} ${p.horario || ""} ${isoToDmy(p.fecha)}`
+      const estadoTxt = p.pagado ? "pagado entregado" : "pendiente debe";
+      return `${p.cliente || ""} ${itemsText} ${isoToDmy(p.fecha_entrega)} ${p.horario || ""} ${isoToDmy(p.fecha)} ${estadoTxt}`
         .toLowerCase()
         .includes(q);
     });
 
-    const filteredPlata = filtered.reduce((sum, p) => sum + calcOrderTotal(p), 0);
+    const filteredCaja = filtered.filter((p) => p.pagado).reduce((sum, p) => sum + calcOrderTotal(p), 0);
+    const filteredDeben = filtered.filter((p) => !p.pagado).reduce((sum, p) => sum + calcOrderTotal(p), 0);
     const filteredPrendas = filtered.reduce((sum, p) => sum + calcOrderQty(p), 0);
 
     summaryEl.innerHTML = `
-      <span><strong>${filtered.length}</strong> ${filtered.length === 1 ? "pedido" : "pedidos"}${q ? ` (de ${pedidos.length})` : ""}</span>
+      <span><strong>${filtered.length}</strong> ${filtered.length === 1 ? "pedido" : "pedidos"}${q || estadoVal ? ` (de ${pedidos.length})` : ""}</span>
       <span><strong>${filteredPrendas}</strong> ${filteredPrendas === 1 ? "prenda" : "prendas"}</span>
-      <span>Total${q ? " filtrado" : ""}: <strong class="money-ok">${fmtARS(filteredPlata)}</strong></span>
+      <span>Caja: <strong class="money-ok">${fmtARS(filteredCaja)}</strong></span>
+      <span>Me deben: <strong class="money-warn">${fmtARS(filteredDeben)}</strong></span>
     `;
 
     if (!filtered.length) {
       listEl.innerHTML = `<div class="empty-state">${
         pedidos.length
-          ? "No hay pedidos que coincidan con la búsqueda."
-          : "Todavía no cargaste pedidos. Completá los datos arriba para empezar."
+          ? "No hay pedidos que coincidan con el filtro."
+          : "Todavía no cargaste pedidos. Tocá «Nuevo pedido» para empezar."
       }</div>`;
       return;
     }
@@ -445,6 +457,7 @@
               <th>Quién pidió</th>
               <th>Productos</th>
               <th>Entrega / Horario</th>
+              <th>Estado</th>
               <th class="right">Total</th>
               <th class="right">Acciones</th>
             </tr>
@@ -455,6 +468,7 @@
                 const items = getOrderItems(p);
                 const total = calcOrderTotal(p);
                 const qty = calcOrderQty(p);
+                const isPaid = Boolean(p.pagado);
                 return `
               <tr>
                 <td>
@@ -465,11 +479,15 @@
                   <div class="prod-lines">${items.map(renderItemLineHtml).join("")}</div>
                 </td>
                 <td class="muted">${escapeHtml(fmtEntrega(p))}</td>
+                <td>
+                  <span class="status-badge ${isPaid ? "pagado" : "pendiente"}">${isPaid ? "✓ Pagado" : "Pendiente"}</span>
+                </td>
                 <td class="right">
-                  ${total > 0 ? `<div class="money">${fmtARS(total)}</div>` : `<span class="muted">—</span>`}
+                  ${total > 0 ? `<div class="money" style="color:${isPaid ? "var(--ok)" : "var(--warn)"}">${fmtARS(total)}</div>` : `<span class="muted">—</span>`}
                 </td>
                 <td>
                   <div class="actions-cell">
+                    <button type="button" class="btn btn-sm ${isPaid ? "btn-warn" : "btn-ok"}" data-toggle-paid="${escapeHtml(p.id)}" title="${isPaid ? "Volver a pendiente" : "Marcar entregado y pagado"}">${isPaid ? "Pendiente" : "✓ Pagado"}</button>
                     <button type="button" class="btn btn-sm btn-soft" data-add-prod="${escapeHtml(p.id)}" title="Sumar otro producto a este pedido">+ Producto</button>
                     <button type="button" class="btn btn-sm" data-edit="${escapeHtml(p.id)}">Editar</button>
                     <button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(p.id)}">Eliminar</button>
@@ -491,19 +509,24 @@
             const total = calcOrderTotal(p);
             const qty = calcOrderQty(p);
             const entrega = fmtEntrega(p);
+            const isPaid = Boolean(p.pagado);
             return `
           <article class="order-card">
             <div class="order-card-top">
               <div>
-                <div class="order-card-client">${escapeHtml(p.cliente)}</div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div class="order-card-client">${escapeHtml(p.cliente)}</div>
+                  <span class="status-badge ${isPaid ? "pagado" : "pendiente"}">${isPaid ? "✓ Pagado" : "Pendiente"}</span>
+                </div>
                 <div class="muted">${qty} ${qty === 1 ? "prenda" : "prendas"}${entrega !== "—" ? ` · Entrega: ${escapeHtml(entrega)}` : ""}</div>
               </div>
-              <div class="order-card-price">${total > 0 ? fmtARS(total) : "Sin precio"}</div>
+              <div class="order-card-price" style="color:${isPaid ? "var(--ok)" : "var(--warn)"}">${total > 0 ? fmtARS(total) : "Sin precio"}</div>
             </div>
             <div class="order-card-items">
               ${items.map(renderItemLineHtml).join("")}
             </div>
             <div class="order-card-actions">
+              <button type="button" class="btn btn-sm ${isPaid ? "btn-warn" : "btn-ok"}" data-toggle-paid="${escapeHtml(p.id)}">${isPaid ? "Volver a pendiente" : "✓ Entregado / Pagado"}</button>
               <button type="button" class="btn btn-sm btn-soft" data-add-prod="${escapeHtml(p.id)}">+ Producto</button>
               <button type="button" class="btn btn-sm" data-edit="${escapeHtml(p.id)}">Editar</button>
               <button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(p.id)}">Eliminar</button>
@@ -527,6 +550,7 @@
   const resetForm = () => {
     editingId = null;
     formPedido.reset();
+    inputPagado.checked = false;
     itemsContainer.innerHTML = "";
     addItemRow({}, false);
     clearErrors();
@@ -552,6 +576,7 @@
     inputCliente.value = item.cliente || "";
     inputFechaEntrega.value = item.fecha_entrega ? String(item.fecha_entrega).slice(0, 10) : "";
     inputHorario.value = item.horario || "";
+    inputPagado.checked = Boolean(item.pagado);
     itemsContainer.innerHTML = "";
     const existingItems = getOrderItems(item);
     existingItems.forEach((it) => addItemRow(it, false));
@@ -589,6 +614,7 @@
     }
   });
   searchInput.addEventListener("input", renderList);
+  filterEstado.addEventListener("change", renderList);
   btnRefresh.addEventListener("click", () => loadPedidos(false));
 
   formPedido.addEventListener("submit", async (e) => {
@@ -598,6 +624,7 @@
     const cliente = inputCliente.value.trim();
     const fecha_entrega = inputFechaEntrega.value.trim() || null;
     const horario = inputHorario.value.trim();
+    const pagado = Boolean(inputPagado.checked);
 
     let firstBad = null;
     if (!cliente) {
@@ -668,6 +695,7 @@
             fecha_entrega,
             horario,
             items,
+            pagado,
           })
           .eq("id", editingId)
           .select(SELECT_COLS)
@@ -692,6 +720,7 @@
             fecha_entrega,
             horario,
             items,
+            pagado,
           })
           .select(SELECT_COLS)
           .single();
@@ -709,7 +738,31 @@
   });
 
   // Table & card actions
-  listEl.addEventListener("click", (e) => {
+  listEl.addEventListener("click", async (e) => {
+    const paidBtn = e.target.closest("[data-toggle-paid]");
+    if (paidBtn) {
+      const target = pedidos.find((x) => x.id === paidBtn.dataset.togglePaid);
+      if (!target) return;
+      const nextPaid = !Boolean(target.pagado);
+      paidBtn.disabled = true;
+      const { error } = await client
+        .from("argentinad_pedidos")
+        .update({ pagado: nextPaid })
+        .eq("id", target.id);
+      if (error) {
+        paidBtn.disabled = false;
+        showToast(`Error: ${error.message}`);
+        return;
+      }
+      target.pagado = nextPaid;
+      renderList();
+      showToast(
+        nextPaid
+          ? `Pedido de ${target.cliente} marcado como Pagado (sumado a Caja actual)`
+          : `Pedido de ${target.cliente} vuelto a Pendiente (Me deben)`
+      );
+      return;
+    }
     const addProdBtn = e.target.closest("[data-add-prod]");
     if (addProdBtn) {
       const target = pedidos.find((x) => x.id === addProdBtn.dataset.addProd);

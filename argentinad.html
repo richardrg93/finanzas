@@ -26,6 +26,8 @@
       --danger-bg: #fef2f2;
       --ok: #15803d;
       --ok-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
       --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
       --radius: 14px;
     }
@@ -43,6 +45,8 @@
       --danger-bg: rgba(248, 113, 113, 0.12);
       --ok: #4ade80;
       --ok-bg: rgba(74, 222, 128, 0.12);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.12);
       --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
     }
     * { box-sizing: border-box; }
@@ -97,6 +101,18 @@
     }
     [data-theme="dark"] .btn-soft { color: var(--accent); }
     .btn-sm { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
+    .btn-ok {
+      color: var(--ok);
+      border-color: rgba(21, 128, 61, 0.3);
+      background: var(--ok-bg);
+    }
+    .btn-ok:hover { border-color: var(--ok); }
+    .btn-warn {
+      color: var(--warn);
+      border-color: rgba(180, 83, 9, 0.3);
+      background: var(--warn-bg);
+    }
+    .btn-warn:hover { border-color: var(--warn); }
     .btn-danger {
       color: var(--danger);
       border-color: rgba(220, 38, 38, 0.25);
@@ -294,14 +310,14 @@
     /* KPI Counter Strip */
     .kpi-grid {
       display: grid;
-      grid-template-columns: 1.5fr 1fr 1fr;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
     .kpi-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px 18px;
+      padding: 15px 16px;
       box-shadow: var(--shadow);
       border-top: 3px solid var(--primary);
     }
@@ -309,8 +325,12 @@
       border-top-color: var(--ok);
       background: linear-gradient(135deg, var(--surface) 0%, var(--ok-bg) 100%);
     }
+    .kpi-card.kpi-owed {
+      border-top-color: var(--warn);
+      background: linear-gradient(135deg, var(--surface) 0%, var(--warn-bg) 100%);
+    }
     .kpi-label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -318,14 +338,15 @@
       margin-bottom: 4px;
     }
     .kpi-value {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       color: var(--text);
       line-height: 1.15;
     }
     .kpi-card.kpi-money .kpi-value { color: var(--ok); }
+    .kpi-card.kpi-owed .kpi-value { color: var(--warn); }
     .kpi-sub {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
       margin-top: 3px;
     }
@@ -448,7 +469,22 @@
       display: flex;
       gap: 10px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
+    .filters-bar input[type="search"] { flex: 1; min-width: 200px; }
+    .filters-bar select { width: auto; min-width: 150px; }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .status-badge.pagado { color: var(--ok); background: var(--ok-bg); border: 1px solid rgba(21, 128, 61, 0.25); }
+    .status-badge.pendiente { color: var(--warn); background: var(--warn-bg); border: 1px solid rgba(180, 83, 9, 0.25); }
     .summary-strip {
       display: flex;
       gap: 16px;
@@ -463,6 +499,7 @@
     }
     .summary-strip strong { color: var(--text); }
     .summary-strip .money-ok { color: var(--ok); }
+    .summary-strip .money-warn { color: var(--warn); }
 
     .table-wrap {
       width: 100%;
@@ -651,7 +688,7 @@
 
     @media (max-width: 760px) {
       .kpi-grid { grid-template-columns: 1fr 1fr; }
-      .kpi-card.kpi-money { grid-column: 1 / -1; }
+      .kpi-value { font-size: 21px; }
       .form-grid-3 { grid-template-columns: 1fr; }
       .item-row { grid-template-columns: 1fr 1fr; }
       .item-row .col-prod { grid-column: 1 / -1; }
@@ -738,12 +775,17 @@
     </header>
 
     <main class="container">
-      <!-- CONTADOR DE PLATA QUE HICE -->
+      <!-- CAJA ACTUAL Y LO QUE ME DEBEN -->
       <section class="kpi-grid" aria-label="Resumen de ventas">
         <div class="kpi-card kpi-money">
-          <div class="kpi-label">Plata hecha</div>
-          <div class="kpi-value" id="kpi-total-plata">$ 0</div>
-          <div class="kpi-sub" id="kpi-plata-sub">Total acumulado de pedidos</div>
+          <div class="kpi-label">Caja actual</div>
+          <div class="kpi-value" id="kpi-caja-actual">$ 0</div>
+          <div class="kpi-sub" id="kpi-caja-sub">0 pedidos pagados</div>
+        </div>
+        <div class="kpi-card kpi-owed">
+          <div class="kpi-label">Me deben</div>
+          <div class="kpi-value" id="kpi-me-deben">$ 0</div>
+          <div class="kpi-sub" id="kpi-deben-sub">0 pendientes</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Pedidos</div>
@@ -775,6 +817,11 @@
 
         <div class="filters-bar">
           <input type="search" id="arg-search" class="input" placeholder="Buscar por persona, producto, talle, fecha u horario..." />
+          <select id="arg-filter-estado" class="input" aria-label="Filtrar por estado">
+            <option value="">Todos los estados</option>
+            <option value="pendiente">Pendientes (me deben)</option>
+            <option value="pagado">Pagados (en caja)</option>
+          </select>
         </div>
         <div class="summary-strip" id="arg-summary"></div>
         <div id="arg-list"></div>
@@ -830,6 +877,11 @@
           <strong id="arg-subtotal-val">$ 0</strong>
         </div>
 
+        <label class="check-row" style="margin-top:12px">
+          <input type="checkbox" id="arg-pagado" />
+          <span>Ya entregado y pagado (sumar a Caja actual)</span>
+        </label>
+
         <datalist id="arg-clientes-list"></datalist>
         <datalist id="arg-talles-list">
           <option value="XS"></option>
@@ -864,7 +916,7 @@
   <div class="toast-wrap" id="toast-wrap"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=87"></script>
-  <script src="argentinad.js?v=87"></script>
+  <script src="supabase-config.js?v=88"></script>
+  <script src="argentinad.js?v=88"></script>
 </body>
 </html>
