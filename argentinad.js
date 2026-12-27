@@ -20,7 +20,7 @@
 
   const THEME_KEY = "argentinad_theme";
   const REMEMBER_KEY = "argentinad_remember_email";
-  const SELECT_COLS = "id, fecha, cliente, pedido, talle, cantidad, precio, fecha_entrega, horario, created_at";
+  const SELECT_COLS = "id, fecha, cliente, pedido, talle, cantidad, precio, fecha_entrega, horario, items, created_at";
 
   let currentUser = null;
   let authMode = "login"; // "login" | "signup"
@@ -47,6 +47,10 @@
   const btnTheme = document.getElementById("btn-theme");
   const btnLogout = document.getElementById("btn-logout");
   const btnRefresh = document.getElementById("btn-refresh");
+  const btnNewPedido = document.getElementById("btn-new-pedido");
+  const btnNewPedidoTop = document.getElementById("btn-new-pedido-top");
+  const modalPedido = document.getElementById("modal-pedido");
+  const btnClosePedido = document.getElementById("btn-close-pedido");
 
   const kpiTotalPlata = document.getElementById("kpi-total-plata");
   const kpiPlataSub = document.getElementById("kpi-plata-sub");
@@ -57,17 +61,14 @@
   const formPedido = document.getElementById("form-pedido");
   const formTitle = document.getElementById("form-title");
   const inputCliente = document.getElementById("arg-cliente");
-  const inputPedido = document.getElementById("arg-pedido");
-  const inputTalle = document.getElementById("arg-talle");
-  const inputCantidad = document.getElementById("arg-cantidad");
-  const inputPrecio = document.getElementById("arg-precio");
   const inputFechaEntrega = document.getElementById("arg-fecha-entrega");
   const inputHorario = document.getElementById("arg-horario");
   const errCliente = document.getElementById("err-cliente");
-  const errPedido = document.getElementById("err-pedido");
-  const errCantidad = document.getElementById("err-cantidad");
-  const errPrecio = document.getElementById("err-precio");
+  const errItems = document.getElementById("err-items");
+  const itemsContainer = document.getElementById("arg-items-container");
+  const btnAddItem = document.getElementById("btn-add-item");
   const subtotalPreview = document.getElementById("arg-subtotal-preview");
+  const subtotalLabel = document.getElementById("arg-subtotal-label");
   const subtotalVal = document.getElementById("arg-subtotal-val");
   const clientesList = document.getElementById("arg-clientes-list");
   const btnSubmit = document.getElementById("btn-submit");
@@ -118,11 +119,31 @@
     return `${y}-${m}-${day}`;
   };
 
-  const calcSubtotal = (item) => {
-    const cant = Math.max(1, Number(item.cantidad || 1));
-    const precio = Math.max(0, Number(item.precio || 0));
-    return cant * precio;
+  // Normaliza pedidos viejos (1 producto) y nuevos (múltiples productos en items[])
+  const getOrderItems = (order) => {
+    if (Array.isArray(order.items) && order.items.length > 0) {
+      return order.items.map((it) => ({
+        producto: String(it.producto || "").trim(),
+        talle: String(it.talle || "").trim(),
+        cantidad: Math.max(1, parseInt(it.cantidad, 10) || 1),
+        precio: Math.max(0, Number(it.precio || 0)),
+      }));
+    }
+    return [
+      {
+        producto: String(order.pedido || "").trim(),
+        talle: String(order.talle || "").trim(),
+        cantidad: Math.max(1, parseInt(order.cantidad, 10) || 1),
+        precio: Math.max(0, Number(order.precio || 0)),
+      },
+    ];
   };
+
+  const calcOrderTotal = (order) =>
+    getOrderItems(order).reduce((sum, it) => sum + it.cantidad * it.precio, 0);
+
+  const calcOrderQty = (order) =>
+    getOrderItems(order).reduce((sum, it) => sum + it.cantidad, 0);
 
   const showToast = (msg) => {
     const el = document.createElement("div");
@@ -138,18 +159,83 @@
     authMsg.hidden = !text;
   };
 
+  // Multi-product form row builder
+  const refreshRemoveButtons = () => {
+    const rows = itemsContainer.querySelectorAll(".item-row");
+    rows.forEach((row) => {
+      const btn = row.querySelector("[data-remove-item]");
+      if (btn) btn.hidden = rows.length <= 1;
+    });
+  };
+
   const updateSubtotalPreview = () => {
-    const cant = Math.max(1, parseInt(inputCantidad.value, 10) || 1);
-    const precio = Math.max(0, parseFloat(inputPrecio.value) || 0);
-    if (precio > 0) {
-      subtotalVal.textContent = `${fmtARS(cant * precio)}${cant > 1 ? ` (${cant} × ${fmtARS(precio)})` : ""}`;
+    const rows = itemsContainer.querySelectorAll(".item-row");
+    let total = 0;
+    let totalQty = 0;
+    rows.forEach((row) => {
+      const cant = Math.max(1, parseInt(row.querySelector(".item-cantidad").value, 10) || 1);
+      const precio = Math.max(0, parseFloat(row.querySelector(".item-precio").value) || 0);
+      total += cant * precio;
+      totalQty += cant;
+    });
+    if (total > 0 || rows.length > 1) {
+      subtotalLabel.textContent = `Total del pedido (${totalQty} ${totalQty === 1 ? "prenda" : "prendas"})`;
+      subtotalVal.textContent = fmtARS(total);
       subtotalPreview.hidden = false;
     } else {
       subtotalPreview.hidden = true;
     }
   };
-  inputCantidad.addEventListener("input", updateSubtotalPreview);
-  inputPrecio.addEventListener("input", updateSubtotalPreview);
+
+  const addItemRow = (item = {}, shouldFocus = false) => {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    row.innerHTML = `
+      <label class="col-prod">
+        <span>Producto</span>
+        <input type="text" class="input item-producto" placeholder="Ej: Remera oversize negra" autocomplete="off" value="${escapeHtml(item.producto || "")}" required />
+      </label>
+      <label>
+        <span>Talle</span>
+        <input type="text" class="input item-talle" list="arg-talles-list" placeholder="M, L, XL..." autocomplete="off" value="${escapeHtml(item.talle || "")}" />
+      </label>
+      <label>
+        <span>Cant.</span>
+        <input type="number" class="input item-cantidad" min="1" step="1" value="${Math.max(1, parseInt(item.cantidad, 10) || 1)}" required />
+      </label>
+      <label>
+        <span>Precio unit. ($)</span>
+        <input type="number" class="input item-precio" min="0" step="any" inputmode="decimal" placeholder="0" value="${Number(item.precio || 0) > 0 ? escapeHtml(String(item.precio)) : ""}" />
+      </label>
+      <div class="col-remove">
+        <button type="button" class="btn btn-sm btn-danger btn-remove-item" data-remove-item title="Quitar producto">✕</button>
+      </div>
+    `;
+    itemsContainer.appendChild(row);
+    refreshRemoveButtons();
+    updateSubtotalPreview();
+    if (shouldFocus) {
+      setTimeout(() => row.querySelector(".item-producto")?.focus(), 30);
+    }
+  };
+
+  btnAddItem.addEventListener("click", () => addItemRow({}, true));
+
+  itemsContainer.addEventListener("input", (e) => {
+    if (e.target.classList.contains("item-cantidad") || e.target.classList.contains("item-precio")) {
+      updateSubtotalPreview();
+    }
+  });
+
+  itemsContainer.addEventListener("click", (e) => {
+    const rmBtn = e.target.closest("[data-remove-item]");
+    if (!rmBtn) return;
+    const rows = itemsContainer.querySelectorAll(".item-row");
+    if (rows.length <= 1) return;
+    rmBtn.closest(".item-row")?.remove();
+    refreshRemoveButtons();
+    updateSubtotalPreview();
+  });
 
   // Theme
   const applyTheme = (theme) => {
@@ -274,10 +360,26 @@
     renderList();
   };
 
+  const renderItemLineHtml = (it) => {
+    const sub = it.cantidad * it.precio;
+    const pricePart =
+      it.precio > 0
+        ? `<span class="muted">${fmtARS(sub)}${it.cantidad > 1 ? ` (${it.cantidad} × ${fmtARS(it.precio)})` : ""}</span>`
+        : "";
+    return `
+      <div class="prod-line">
+        <strong>${escapeHtml(it.producto)}</strong>
+        ${it.talle ? `<span class="pill-tag">Talle ${escapeHtml(it.talle)}</span>` : ""}
+        <span class="pill-tag">×${it.cantidad}</span>
+        ${pricePart}
+      </div>
+    `;
+  };
+
   const renderList = () => {
     // KPI totales globales (plata que hice)
-    const totalPlata = pedidos.reduce((sum, p) => sum + calcSubtotal(p), 0);
-    const totalPrendas = pedidos.reduce((sum, p) => sum + Math.max(1, Number(p.cantidad || 1)), 0);
+    const totalPlata = pedidos.reduce((sum, p) => sum + calcOrderTotal(p), 0);
+    const totalPrendas = pedidos.reduce((sum, p) => sum + calcOrderQty(p), 0);
     const totalPersonas = new Set(
       pedidos.map((p) => (p.cliente || "").trim().toLowerCase()).filter(Boolean)
     ).size;
@@ -300,13 +402,16 @@
     const q = (searchInput.value || "").trim().toLowerCase();
     const filtered = pedidos.filter((p) => {
       if (!q) return true;
-      return `${p.cliente || ""} ${p.pedido || ""} ${p.talle || ""} ${isoToDmy(p.fecha_entrega)} ${p.horario || ""} ${isoToDmy(p.fecha)}`
+      const itemsText = getOrderItems(p)
+        .map((it) => `${it.producto} ${it.talle}`)
+        .join(" ");
+      return `${p.cliente || ""} ${itemsText} ${isoToDmy(p.fecha_entrega)} ${p.horario || ""} ${isoToDmy(p.fecha)}`
         .toLowerCase()
         .includes(q);
     });
 
-    const filteredPlata = filtered.reduce((sum, p) => sum + calcSubtotal(p), 0);
-    const filteredPrendas = filtered.reduce((sum, p) => sum + Math.max(1, Number(p.cantidad || 1)), 0);
+    const filteredPlata = filtered.reduce((sum, p) => sum + calcOrderTotal(p), 0);
+    const filteredPrendas = filtered.reduce((sum, p) => sum + calcOrderQty(p), 0);
 
     summaryEl.innerHTML = `
       <span><strong>${filtered.length}</strong> ${filtered.length === 1 ? "pedido" : "pedidos"}${q ? ` (de ${pedidos.length})` : ""}</span>
@@ -338,36 +443,34 @@
           <thead>
             <tr>
               <th>Quién pidió</th>
-              <th>Producto</th>
-              <th>Talle</th>
-              <th>Cant.</th>
+              <th>Productos</th>
               <th>Entrega / Horario</th>
-              <th class="right">Precio / Total</th>
+              <th class="right">Total</th>
               <th class="right">Acciones</th>
             </tr>
           </thead>
           <tbody>
             ${filtered
               .map((p) => {
-                const cant = Math.max(1, Number(p.cantidad || 1));
-                const precio = Number(p.precio || 0);
-                const sub = cant * precio;
-                const priceDetail =
-                  precio > 0
-                    ? `<div class="money">${fmtARS(sub)}</div>${
-                        cant > 1 ? `<div class="muted">${cant} × ${fmtARS(precio)}</div>` : ""
-                      }`
-                    : `<span class="muted">—</span>`;
+                const items = getOrderItems(p);
+                const total = calcOrderTotal(p);
+                const qty = calcOrderQty(p);
                 return `
               <tr>
-                <td><strong>${escapeHtml(p.cliente)}</strong></td>
-                <td>${escapeHtml(p.pedido)}</td>
-                <td>${p.talle ? `<span class="pill-tag">${escapeHtml(p.talle)}</span>` : `<span class="muted">—</span>`}</td>
-                <td><strong>${cant}</strong></td>
+                <td>
+                  <strong>${escapeHtml(p.cliente)}</strong>
+                  <div class="muted">${qty} ${qty === 1 ? "prenda" : "prendas"}</div>
+                </td>
+                <td>
+                  <div class="prod-lines">${items.map(renderItemLineHtml).join("")}</div>
+                </td>
                 <td class="muted">${escapeHtml(fmtEntrega(p))}</td>
-                <td class="right">${priceDetail}</td>
+                <td class="right">
+                  ${total > 0 ? `<div class="money">${fmtARS(total)}</div>` : `<span class="muted">—</span>`}
+                </td>
                 <td>
                   <div class="actions-cell">
+                    <button type="button" class="btn btn-sm btn-soft" data-add-prod="${escapeHtml(p.id)}" title="Sumar otro producto a este pedido">+ Producto</button>
                     <button type="button" class="btn btn-sm" data-edit="${escapeHtml(p.id)}">Editar</button>
                     <button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(p.id)}">Eliminar</button>
                   </div>
@@ -384,24 +487,24 @@
       <div class="mobile-cards">
         ${filtered
           .map((p) => {
-            const cant = Math.max(1, Number(p.cantidad || 1));
-            const precio = Number(p.precio || 0);
-            const sub = cant * precio;
+            const items = getOrderItems(p);
+            const total = calcOrderTotal(p);
+            const qty = calcOrderQty(p);
             const entrega = fmtEntrega(p);
             return `
           <article class="order-card">
             <div class="order-card-top">
-              <div class="order-card-client">${escapeHtml(p.cliente)}</div>
-              <div class="order-card-price">${precio > 0 ? fmtARS(sub) : "Sin precio"}</div>
+              <div>
+                <div class="order-card-client">${escapeHtml(p.cliente)}</div>
+                <div class="muted">${qty} ${qty === 1 ? "prenda" : "prendas"}${entrega !== "—" ? ` · Entrega: ${escapeHtml(entrega)}` : ""}</div>
+              </div>
+              <div class="order-card-price">${total > 0 ? fmtARS(total) : "Sin precio"}</div>
             </div>
-            <div class="order-card-prod">${escapeHtml(p.pedido)}</div>
-            <div class="order-card-meta">
-              ${p.talle ? `<span class="pill-tag">Talle ${escapeHtml(p.talle)}</span>` : ""}
-              <span class="pill-tag">Cant: ${cant}</span>
-              ${cant > 1 && precio > 0 ? `<span>(${fmtARS(precio)} c/u)</span>` : ""}
-              ${entrega !== "—" ? `<span>Entrega: ${escapeHtml(entrega)}</span>` : ""}
+            <div class="order-card-items">
+              ${items.map(renderItemLineHtml).join("")}
             </div>
             <div class="order-card-actions">
+              <button type="button" class="btn btn-sm btn-soft" data-add-prod="${escapeHtml(p.id)}">+ Producto</button>
               <button type="button" class="btn btn-sm" data-edit="${escapeHtml(p.id)}">Editar</button>
               <button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(p.id)}">Eliminar</button>
             </div>
@@ -415,52 +518,84 @@
   };
 
   const clearErrors = () => {
-    [inputCliente, inputPedido, inputCantidad, inputPrecio].forEach((el) => el.classList.remove("is-error"));
-    [errCliente, errPedido, errCantidad, errPrecio].forEach((el) => (el.hidden = true));
+    inputCliente.classList.remove("is-error");
+    errCliente.hidden = true;
+    errItems.hidden = true;
+    itemsContainer.querySelectorAll(".is-error").forEach((el) => el.classList.remove("is-error"));
   };
 
   const resetForm = () => {
     editingId = null;
     formPedido.reset();
-    inputCantidad.value = "1";
+    itemsContainer.innerHTML = "";
+    addItemRow({}, false);
     clearErrors();
     updateSubtotalPreview();
     formTitle.textContent = "Nuevo pedido";
-    btnSubmit.textContent = "Agregar pedido";
-    btnCancelEdit.hidden = true;
+    btnSubmit.textContent = "Guardar pedido";
   };
 
-  const startEdit = (item) => {
+  const openNewPedidoModal = () => {
+    resetForm();
+    modalPedido.hidden = false;
+    setTimeout(() => inputCliente.focus(), 40);
+  };
+
+  const closePedidoModal = () => {
+    modalPedido.hidden = true;
+    resetForm();
+  };
+
+  const startEdit = (item, appendEmptyProduct = false) => {
     editingId = item.id;
     clearErrors();
     inputCliente.value = item.cliente || "";
-    inputPedido.value = item.pedido || "";
-    inputTalle.value = item.talle || "";
-    inputCantidad.value = String(Math.max(1, Number(item.cantidad || 1)));
-    inputPrecio.value = Number(item.precio || 0) > 0 ? String(item.precio) : "";
     inputFechaEntrega.value = item.fecha_entrega ? String(item.fecha_entrega).slice(0, 10) : "";
     inputHorario.value = item.horario || "";
+    itemsContainer.innerHTML = "";
+    const existingItems = getOrderItems(item);
+    existingItems.forEach((it) => addItemRow(it, false));
+    if (appendEmptyProduct) {
+      addItemRow({}, false);
+    }
     updateSubtotalPreview();
-    formTitle.textContent = "Editar pedido";
+    formTitle.textContent = appendEmptyProduct
+      ? `Agregar producto a ${item.cliente}`
+      : `Editar pedido de ${item.cliente}`;
     btnSubmit.textContent = "Guardar cambios";
-    btnCancelEdit.hidden = false;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setTimeout(() => inputCliente.focus(), 50);
+    modalPedido.hidden = false;
+    if (appendEmptyProduct) {
+      const lastInput = itemsContainer.querySelector(".item-row:last-child .item-producto");
+      setTimeout(() => {
+        lastInput?.scrollIntoView({ behavior: "smooth", block: "center" });
+        lastInput?.focus();
+      }, 50);
+    } else {
+      setTimeout(() => inputCliente.focus(), 50);
+    }
   };
 
-  btnCancelEdit.addEventListener("click", resetForm);
+  btnNewPedido.addEventListener("click", openNewPedidoModal);
+  btnNewPedidoTop.addEventListener("click", openNewPedidoModal);
+  btnClosePedido.addEventListener("click", closePedidoModal);
+  btnCancelEdit.addEventListener("click", closePedidoModal);
+  modalPedido.addEventListener("click", (e) => {
+    if (e.target === modalPedido) closePedidoModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!modalConfirm.hidden) closeConfirm();
+      else if (!modalPedido.hidden) closePedidoModal();
+    }
+  });
   searchInput.addEventListener("input", renderList);
   btnRefresh.addEventListener("click", () => loadPedidos(false));
 
   formPedido.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearErrors();
+
     const cliente = inputCliente.value.trim();
-    const pedido = inputPedido.value.trim();
-    const talle = inputTalle.value.trim();
-    const cantidad = parseInt(inputCantidad.value, 10);
-    const precioRaw = inputPrecio.value.trim();
-    const precio = precioRaw === "" ? 0 : Number(precioRaw);
     const fecha_entrega = inputFechaEntrega.value.trim() || null;
     const horario = inputHorario.value.trim();
 
@@ -469,44 +604,78 @@
       inputCliente.classList.add("is-error");
       errCliente.textContent = "Ingresá quién hizo el pedido";
       errCliente.hidden = false;
-      firstBad = firstBad || inputCliente;
+      firstBad = inputCliente;
     }
-    if (!pedido) {
-      inputPedido.classList.add("is-error");
-      errPedido.textContent = "Ingresá el producto";
-      errPedido.hidden = false;
-      firstBad = firstBad || inputPedido;
+
+    const rows = [...itemsContainer.querySelectorAll(".item-row")];
+    const items = [];
+    for (const row of rows) {
+      const prodEl = row.querySelector(".item-producto");
+      const talleEl = row.querySelector(".item-talle");
+      const cantEl = row.querySelector(".item-cantidad");
+      const precioEl = row.querySelector(".item-precio");
+
+      const producto = prodEl.value.trim();
+      const talle = talleEl.value.trim();
+      const cantidad = parseInt(cantEl.value, 10);
+      const precioRaw = precioEl.value.trim();
+      const precio = precioRaw === "" ? 0 : Number(precioRaw);
+
+      if (!producto) {
+        prodEl.classList.add("is-error");
+        errItems.textContent = "Completá el nombre de todos los productos (o quitá las filas vacías).";
+        errItems.hidden = false;
+        firstBad = firstBad || prodEl;
+      }
+      if (!Number.isInteger(cantidad) || cantidad < 1) {
+        cantEl.classList.add("is-error");
+        errItems.textContent = "La cantidad mínima es 1.";
+        errItems.hidden = false;
+        firstBad = firstBad || cantEl;
+      }
+      if (!Number.isFinite(precio) || precio < 0) {
+        precioEl.classList.add("is-error");
+        errItems.textContent = "El precio no puede ser negativo.";
+        errItems.hidden = false;
+        firstBad = firstBad || precioEl;
+      }
+
+      items.push({ producto, talle, cantidad, precio });
     }
-    if (!Number.isInteger(cantidad) || cantidad < 1) {
-      inputCantidad.classList.add("is-error");
-      errCantidad.textContent = "Mínimo 1";
-      errCantidad.hidden = false;
-      firstBad = firstBad || inputCantidad;
-    }
-    if (!Number.isFinite(precio) || precio < 0) {
-      inputPrecio.classList.add("is-error");
-      errPrecio.textContent = "Precio inválido";
-      errPrecio.hidden = false;
-      firstBad = firstBad || inputPrecio;
-    }
-    if (firstBad) {
-      firstBad.focus();
+
+    if (firstBad || items.length === 0) {
+      firstBad?.focus();
       return;
     }
+
+    const totalQty = items.reduce((s, it) => s + it.cantidad, 0);
+    const totalMoney = items.reduce((s, it) => s + it.cantidad * it.precio, 0);
+    const summaryPedido = items.map((it) => it.producto).join(", ");
+    const summaryTalle = [...new Set(items.map((it) => it.talle).filter(Boolean))].join(", ");
+    const avgUnitPrice = totalQty > 0 ? Math.round((totalMoney / totalQty) * 100) / 100 : 0;
 
     btnSubmit.disabled = true;
     try {
       if (editingId) {
         const { data, error } = await client
           .from("argentinad_pedidos")
-          .update({ cliente, pedido, talle, cantidad, precio, fecha_entrega, horario })
+          .update({
+            cliente,
+            pedido: summaryPedido,
+            talle: summaryTalle,
+            cantidad: totalQty,
+            precio: avgUnitPrice,
+            fecha_entrega,
+            horario,
+            items,
+          })
           .eq("id", editingId)
           .select(SELECT_COLS)
           .single();
         if (error) throw error;
         const idx = pedidos.findIndex((x) => x.id === editingId);
         if (idx >= 0 && data) pedidos[idx] = data;
-        resetForm();
+        closePedidoModal();
         renderList();
         showToast(`Pedido de ${cliente} actualizado`);
       } else {
@@ -516,21 +685,21 @@
             user_id: currentUser.id,
             fecha: localTodayIso(),
             cliente,
-            pedido,
-            talle,
-            cantidad,
-            precio,
+            pedido: summaryPedido,
+            talle: summaryTalle,
+            cantidad: totalQty,
+            precio: avgUnitPrice,
             fecha_entrega,
             horario,
+            items,
           })
           .select(SELECT_COLS)
           .single();
         if (error) throw error;
         pedidos.unshift(data);
-        resetForm();
+        closePedidoModal();
         renderList();
         showToast(`Pedido de ${cliente} agregado`);
-        inputCliente.focus();
       }
     } catch (err) {
       showToast(`Error: ${err.message}`);
@@ -541,17 +710,24 @@
 
   // Table & card actions
   listEl.addEventListener("click", (e) => {
+    const addProdBtn = e.target.closest("[data-add-prod]");
+    if (addProdBtn) {
+      const target = pedidos.find((x) => x.id === addProdBtn.dataset.addProd);
+      if (target) startEdit(target, true);
+      return;
+    }
     const editBtn = e.target.closest("[data-edit]");
     if (editBtn) {
       const target = pedidos.find((x) => x.id === editBtn.dataset.edit);
-      if (target) startEdit(target);
+      if (target) startEdit(target, false);
       return;
     }
     const delBtn = e.target.closest("[data-del]");
     if (delBtn) {
       const target = pedidos.find((x) => x.id === delBtn.dataset.del);
       if (!target) return;
-      confirmText.textContent = `¿Querés eliminar el pedido de ${target.cliente} (${target.pedido})?`;
+      const qty = calcOrderQty(target);
+      confirmText.textContent = `¿Querés eliminar el pedido de ${target.cliente} (${qty} ${qty === 1 ? "prenda" : "prendas"})?`;
       pendingConfirmFn = async () => {
         const { error } = await client
           .from("argentinad_pedidos")
@@ -591,12 +767,13 @@
       authScreen.hidden = true;
       appShell.hidden = false;
       userEmailPill.textContent = currentUser.email || "";
+      closePedidoModal();
       loadPedidos(false);
     } else {
       appShell.hidden = true;
       authScreen.hidden = false;
       pedidos = [];
-      resetForm();
+      closePedidoModal();
     }
   };
 
