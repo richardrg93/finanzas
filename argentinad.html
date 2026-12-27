@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#153B64" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Argentinad" />
+  <title>Argentinad · Pedidos de ropa</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #153b64;
+      --primary-hover: #0f2c4c;
+      --accent: #0ea5e9;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1220;
+      --surface: #111b2e;
+      --surface-2: #16233b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #23324d;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --accent: #38bdf8;
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.12);
+      --ok: #4ade80;
+      --ok-bg: rgba(74, 222, 128, 0.12);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      font-family: "Nunito", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+    h1, h2, h3, .brand-title {
+      font-family: "Space Grotesk", "Nunito", sans-serif;
+      margin: 0;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .btn-primary { color: #081221; }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-sm { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
+    .btn-danger {
+      color: var(--danger);
+      border-color: rgba(220, 38, 38, 0.25);
+      background: var(--danger-bg);
+    }
+    .btn-danger:hover { border-color: var(--danger); }
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14.5px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+      background: var(--surface);
+    }
+    .input.is-error { border-color: var(--danger); }
+    .field-err {
+      font-size: 12px;
+      color: var(--danger);
+      margin-top: 4px;
+      display: block;
+    }
+    .ico-sm {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(145deg, #0f2c4c 0%, #153b64 55%, #0c4a6e 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 28px 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #153b64, #0ea5e9);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 13px; color: var(--muted); }
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .auth-form label > span {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .pw-wrap { position: relative; }
+    .pw-wrap .input { padding-right: 40px; }
+    .btn-pw-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .auth-msg {
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      text-align: center;
+    }
+    .auth-msg.error { color: var(--danger); background: var(--danger-bg); }
+    .auth-msg.ok { color: var(--ok); background: var(--ok-bg); }
+    .auth-links {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Main App Layout */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .user-pill {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .head-ico {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .card-desc {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .form-grid label > span {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .filters-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .summary-strip {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .summary-strip strong { color: var(--text); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    tbody tr:hover { background: var(--surface-2); }
+    .right { text-align: right; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .actions-cell {
+      white-space: nowrap;
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--muted);
+      font-size: 14px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+
+    /* Confirm Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+    .modal-box h3 { font-size: 17px; margin-bottom: 8px; }
+    .modal-box p { margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 11px 15px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    [data-theme="dark"] .toast {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .user-pill { display: none; }
+      .card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- AUTH SCREEN (cuenta independiente de Argentinad) -->
+  <section class="auth-screen" id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">Argentinad</div>
+          <div class="brand-sub" id="auth-subtitle">Iniciá sesión en la cuenta de pedidos</div>
+        </div>
+      </div>
+
+      <form class="auth-form" id="form-auth">
+        <label>
+          <span>Email</span>
+          <input type="email" id="auth-email" class="input" placeholder="argentinad@ejemplo.com" required autocomplete="username" />
+        </label>
+        <label>
+          <span>Contraseña</span>
+          <div class="pw-wrap">
+            <input type="password" id="auth-pass" class="input" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="current-password" />
+            <button type="button" class="btn-pw-toggle" id="btn-pw-toggle" aria-label="Mostrar u ocultar contraseña">
+              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </label>
+        <label class="check-row" id="auth-remember-row">
+          <input type="checkbox" id="auth-remember" checked />
+          <span>Recordar email en este navegador</span>
+        </label>
+        <div class="auth-msg error" id="auth-msg" hidden></div>
+        <button type="submit" class="btn btn-primary" id="auth-submit" style="width:100%">Iniciar sesión</button>
+      </form>
+
+      <div class="auth-links">
+        <button type="button" class="btn-link" id="auth-forgot">¿Olvidaste tu contraseña?</button>
+        <button type="button" class="btn-link" id="auth-toggle-mode">¿No tenés cuenta? Crear cuenta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <div id="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <div class="brand-mark" style="width:36px;height:36px;border-radius:10px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          </div>
+          <div>
+            <div class="brand-title" style="font-size:18px">Argentinad</div>
+            <div class="brand-sub">Pedidos de ropa</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="user-pill" id="user-email-pill"></span>
+          <button type="button" class="btn btn-sm" id="btn-theme" title="Cambiar tema">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>Tema</span>
+          </button>
+          <button type="button" class="btn btn-sm" id="btn-logout">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="head-ico">
+              <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span id="form-title">Nuevo pedido</span>
+            </h2>
+            <span class="card-desc">Anotá quién te pidió y qué prenda te pidió.</span>
+          </div>
+        </div>
+
+        <form id="form-pedido" novalidate>
+          <div class="form-grid">
+            <label>
+              <span>Quién pidió</span>
+              <input type="text" id="arg-cliente" class="input" list="arg-clientes-list" placeholder="Ej: Juan Pérez" autocomplete="off" required />
+              <span class="field-err" id="err-cliente" hidden></span>
+            </label>
+            <label>
+              <span>Qué pidió</span>
+              <input type="text" id="arg-pedido" class="input" placeholder="Ej: Remera oversize negra talle L" autocomplete="off" required />
+              <span class="field-err" id="err-pedido" hidden></span>
+            </label>
+          </div>
+          <datalist id="arg-clientes-list"></datalist>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary" id="btn-submit">Agregar pedido</button>
+            <button type="button" class="btn" id="btn-cancel-edit" hidden>Cancelar edición</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="head-ico">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Pedidos registrados</span>
+          </h2>
+          <button type="button" class="btn btn-sm" id="btn-refresh" title="Actualizar lista">Actualizar</button>
+        </div>
+
+        <div class="filters-bar">
+          <input type="search" id="arg-search" class="input" placeholder="Buscar por quién pidió o qué pidió..." />
+        </div>
+        <div class="summary-strip" id="arg-summary"></div>
+        <div id="arg-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-backdrop" id="modal-confirm" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <h3 id="confirm-title">Eliminar pedido</h3>
+      <p id="confirm-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" id="confirm-cancel">Cancelar</button>
+        <button type="button" class="btn btn-sm btn-danger" id="confirm-ok">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js?v=82"></script>
+  <script src="argentinad.js?v=82"></script>
+</body>
+</html>
