@@ -449,61 +449,28 @@
       return "—";
     };
 
-    const tableHtml = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Quién pidió</th>
-              <th>Productos</th>
-              <th>Entrega / Horario</th>
-              <th>Estado</th>
-              <th class="right">Total</th>
-              <th class="right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${filtered
-              .map((p) => {
-                const items = getOrderItems(p);
-                const total = calcOrderTotal(p);
-                const qty = calcOrderQty(p);
-                const isPaid = Boolean(p.pagado);
-                return `
-              <tr>
-                <td>
-                  <strong>${escapeHtml(p.cliente)}</strong>
-                  <div class="muted">${qty} ${qty === 1 ? "prenda" : "prendas"}</div>
-                </td>
-                <td>
-                  <div class="prod-lines">${items.map(renderItemLineHtml).join("")}</div>
-                </td>
-                <td class="muted">${escapeHtml(fmtEntrega(p))}</td>
-                <td>
-                  <span class="status-badge ${isPaid ? "pagado" : "pendiente"}">${isPaid ? "✓ Pagado" : "Pendiente"}</span>
-                </td>
-                <td class="right">
-                  ${total > 0 ? `<div class="money" style="color:${isPaid ? "var(--ok)" : "var(--warn)"}">${fmtARS(total)}</div>` : `<span class="muted">—</span>`}
-                </td>
-                <td>
-                  <div class="actions-cell">
-                    <button type="button" class="btn btn-sm ${isPaid ? "btn-warn" : "btn-ok"}" data-toggle-paid="${escapeHtml(p.id)}" title="${isPaid ? "Volver a pendiente" : "Marcar entregado y pagado"}">${isPaid ? "Pendiente" : "✓ Pagado"}</button>
-                    <button type="button" class="btn btn-sm btn-soft" data-add-prod="${escapeHtml(p.id)}" title="Sumar otro producto a este pedido">+ Producto</button>
-                    <button type="button" class="btn btn-sm" data-edit="${escapeHtml(p.id)}">Editar</button>
-                    <button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(p.id)}">Eliminar</button>
-                  </div>
-                </td>
-              </tr>`;
-              })
-              .join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
+    // Agrupar pedidos por cliente (manteniendo orden de aparición más reciente)
+    const groupsMap = new Map();
+    filtered.forEach((p) => {
+      const rawName = (p.cliente || "Sin nombre").trim() || "Sin nombre";
+      const key = rawName.toLowerCase();
+      if (!groupsMap.has(key)) {
+        groupsMap.set(key, { name: rawName, orders: [] });
+      }
+      groupsMap.get(key).orders.push(p);
+    });
 
-    const mobileCardsHtml = `
-      <div class="mobile-cards">
-        ${filtered
+    const groupsHtml = [...groupsMap.values()]
+      .map((grp) => {
+        const grpTotal = grp.orders.reduce((s, p) => s + calcOrderTotal(p), 0);
+        const grpPending = grp.orders.filter((p) => !p.pagado).reduce((s, p) => s + calcOrderTotal(p), 0);
+        const grpQty = grp.orders.reduce((s, p) => s + calcOrderQty(p), 0);
+        const allPaid = grp.orders.every((p) => Boolean(p.pagado));
+        const statusPill = allPaid
+          ? `<span class="client-status-pill ok">✓ Al día</span>`
+          : `<span class="client-status-pill warn">Debe ${fmtARS(grpPending)}</span>`;
+
+        const ordersHtml = grp.orders
           .map((p) => {
             const items = getOrderItems(p);
             const total = calcOrderTotal(p);
@@ -513,12 +480,9 @@
             return `
           <article class="order-card">
             <div class="order-card-top">
-              <div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <div class="order-card-client">${escapeHtml(p.cliente)}</div>
-                  <span class="status-badge ${isPaid ? "pagado" : "pendiente"}">${isPaid ? "✓ Pagado" : "Pendiente"}</span>
-                </div>
-                <div class="muted">${qty} ${qty === 1 ? "prenda" : "prendas"}${entrega !== "—" ? ` · Entrega: ${escapeHtml(entrega)}` : ""}</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="status-badge ${isPaid ? "pagado" : "pendiente"}">${isPaid ? "✓ Pagado" : "Pendiente"}</span>
+                <span class="muted">${qty} ${qty === 1 ? "prenda" : "prendas"}${entrega !== "—" ? ` · Entrega: ${escapeHtml(entrega)}` : ""}</span>
               </div>
               <div class="order-card-price" style="color:${isPaid ? "var(--ok)" : "var(--warn)"}">${total > 0 ? fmtARS(total) : "Sin precio"}</div>
             </div>
@@ -533,11 +497,29 @@
             </div>
           </article>`;
           })
-          .join("")}
-      </div>
-    `;
+          .join("");
 
-    listEl.innerHTML = tableHtml + mobileCardsHtml;
+        return `
+        <details class="client-group" open>
+          <summary class="client-group-head">
+            <div class="client-head-left">
+              <svg class="client-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              <span class="client-name">${escapeHtml(grp.name)}</span>
+              <span class="client-count-pill">${grp.orders.length} ${grp.orders.length === 1 ? "pedido" : "pedidos"} · ${grpQty} ${grpQty === 1 ? "prenda" : "prendas"}</span>
+            </div>
+            <div class="client-head-right">
+              ${statusPill}
+              <span class="client-total">${fmtARS(grpTotal)}</span>
+            </div>
+          </summary>
+          <div class="client-group-body">
+            ${ordersHtml}
+          </div>
+        </details>`;
+      })
+      .join("");
+
+    listEl.innerHTML = `<div class="clients-list">${groupsHtml}</div>`;
   };
 
   const clearErrors = () => {
