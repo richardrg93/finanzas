@@ -25,8 +25,11 @@
   let currentUser = null;
   let authMode = "login"; // "login" | "signup"
   let pedidos = [];
+  let activeTab = "pendiente"; // "pendiente" | "pagado" | ""
   let editingId = null;
-  let modalMode = "new"; // "new" | "edit" | "add-product"
+  let modalMode = "new"; // "new" | "edit"
+  let draftItems = [];
+  let itemModalTarget = null; // { kind: "draft", idx: number|null } | { kind: "order", orderId: string }
   let editingPersonKey = null;
   let pendingConfirmFn = null;
 
@@ -93,8 +96,26 @@
   const btnCancelPersona = document.getElementById("btn-cancel-persona");
   const btnSavePersona = document.getElementById("btn-save-persona");
 
+  const modalItem = document.getElementById("modal-item");
+  const formItem = document.getElementById("form-item");
+  const itemModalTitle = document.getElementById("item-modal-title");
+  const itemModalSub = document.getElementById("item-modal-sub");
+  const inputItemProducto = document.getElementById("modal-item-producto");
+  const inputItemTalle = document.getElementById("modal-item-talle");
+  const inputItemCantidad = document.getElementById("modal-item-cantidad");
+  const inputItemPrecio = document.getElementById("modal-item-precio");
+  const errItemProducto = document.getElementById("err-item-producto");
+  const itemModalSubtotal = document.getElementById("modal-item-subtotal");
+  const itemModalSubtotalVal = document.getElementById("modal-item-subtotal-val");
+  const btnCloseItem = document.getElementById("btn-close-item");
+  const btnCancelItem = document.getElementById("btn-cancel-item");
+  const btnSaveItem = document.getElementById("btn-save-item");
+
   const searchInput = document.getElementById("arg-search");
-  const filterEstado = document.getElementById("arg-filter-estado");
+  const tabsWrap = document.getElementById("arg-tabs");
+  const tabCntPendiente = document.getElementById("tab-cnt-pendiente");
+  const tabCntPagado = document.getElementById("tab-cnt-pagado");
+  const tabCntTodos = document.getElementById("tab-cnt-todos");
   const summaryEl = document.getElementById("arg-summary");
   const listEl = document.getElementById("arg-list");
 
@@ -179,26 +200,11 @@
     authMsg.hidden = !text;
   };
 
-  // Multi-product form row builder
-  const refreshRemoveButtons = () => {
-    const rows = itemsContainer.querySelectorAll(".item-row");
-    rows.forEach((row) => {
-      const btn = row.querySelector("[data-remove-item]");
-      if (btn) btn.hidden = rows.length <= 1;
-    });
-  };
-
+  // Renderiza la lista compacta de productos en el Modal 1 (se agregan de a uno con el Modal 2)
   const updateSubtotalPreview = () => {
-    const rows = itemsContainer.querySelectorAll(".item-row");
-    let total = 0;
-    let totalQty = 0;
-    rows.forEach((row) => {
-      const cant = Math.max(1, parseInt(row.querySelector(".item-cantidad").value, 10) || 1);
-      const precio = Math.max(0, parseFloat(row.querySelector(".item-precio").value) || 0);
-      total += cant * precio;
-      totalQty += cant;
-    });
-    if (total > 0 || rows.length > 1) {
+    const total = draftItems.reduce((sum, it) => sum + it.cantidad * it.precio, 0);
+    const totalQty = draftItems.reduce((sum, it) => sum + it.cantidad, 0);
+    if (draftItems.length > 0 && (total > 0 || draftItems.length > 0)) {
       subtotalLabel.textContent = `Total del pedido (${totalQty} ${totalQty === 1 ? "prenda" : "prendas"})`;
       subtotalVal.textContent = fmtARS(total);
       subtotalPreview.hidden = false;
@@ -207,54 +213,199 @@
     }
   };
 
-  const addItemRow = (item = {}, shouldFocus = false) => {
-    const row = document.createElement("div");
-    row.className = "item-row";
-    row.innerHTML = `
-      <label class="col-prod">
-        <span>Producto</span>
-        <input type="text" class="input item-producto" placeholder="Ej: Remera oversize negra" autocomplete="off" value="${escapeHtml(item.producto || "")}" required />
-      </label>
-      <label>
-        <span>Talle</span>
-        <input type="text" class="input item-talle" list="arg-talles-list" placeholder="M, L, XL..." autocomplete="off" value="${escapeHtml(item.talle || "")}" />
-      </label>
-      <label>
-        <span>Cant.</span>
-        <input type="number" class="input item-cantidad" min="1" step="1" value="${Math.max(1, parseInt(item.cantidad, 10) || 1)}" required />
-      </label>
-      <label>
-        <span>Precio unit. ($)</span>
-        <input type="number" class="input item-precio" min="0" step="any" inputmode="decimal" placeholder="0" value="${Number(item.precio || 0) > 0 ? escapeHtml(String(item.precio)) : ""}" />
-      </label>
-      <div class="col-remove">
-        <button type="button" class="btn btn-sm btn-danger btn-remove-item" data-remove-item title="Quitar producto">✕</button>
-      </div>
-    `;
-    itemsContainer.appendChild(row);
-    refreshRemoveButtons();
+  const renderDraftItems = () => {
+    if (!draftItems.length) {
+      itemsContainer.innerHTML = `<div class="draft-items-empty">Todavía no agregaste productos.<br>Tocá <strong>«+ Agregar producto»</strong> para sumar el primero.</div>`;
+      updateSubtotalPreview();
+      return;
+    }
+    itemsContainer.innerHTML = draftItems
+      .map((it, idx) => {
+        const sub = it.cantidad * it.precio;
+        const priceTxt = it.precio > 0 ? `<strong>${fmtARS(sub)}</strong>${it.cantidad > 1 ? ` (${it.cantidad} × ${fmtARS(it.precio)})` : ""}` : "Sin precio";
+        return `
+        <div class="draft-item-card">
+          <div class="draft-item-info">
+            <div class="draft-item-name">${escapeHtml(it.producto)}</div>
+            <div class="draft-item-meta">
+              ${it.talle ? `<span class="pill-tag">Talle ${escapeHtml(it.talle)}</span>` : ""}
+              <span class="pill-tag">×${it.cantidad}</span>
+              <span>${priceTxt}</span>
+            </div>
+          </div>
+          <div class="draft-item-acts">
+            <button type="button" class="btn btn-sm" data-edit-draft="${idx}" title="Editar producto" style="padding:4px 8px;font-size:0.76rem">Editar</button>
+            <button type="button" class="btn btn-sm btn-danger" data-remove-draft="${idx}" title="Quitar producto" style="padding:4px 8px;font-size:0.76rem">✕</button>
+          </div>
+        </div>`;
+      })
+      .join("");
     updateSubtotalPreview();
-    if (shouldFocus) {
-      setTimeout(() => row.querySelector(".item-producto")?.focus(), 30);
+  };
+
+  const updateItemModalSubtotal = () => {
+    const cant = Math.max(1, parseInt(inputItemCantidad.value, 10) || 1);
+    const precio = Math.max(0, parseFloat(inputItemPrecio.value) || 0);
+    if (precio > 0) {
+      itemModalSubtotalVal.textContent = fmtARS(cant * precio);
+      itemModalSubtotal.hidden = false;
+    } else {
+      itemModalSubtotal.hidden = true;
     }
   };
 
-  btnAddItem.addEventListener("click", () => addItemRow({}, true));
+  const openItemModal = (target, item = null) => {
+    itemModalTarget = target;
+    inputItemProducto.classList.remove("is-error");
+    inputItemCantidad.classList.remove("is-error");
+    inputItemPrecio.classList.remove("is-error");
+    errItemProducto.hidden = true;
+    inputItemProducto.value = item?.producto || "";
+    inputItemTalle.value = item?.talle || "";
+    inputItemCantidad.value = String(Math.max(1, parseInt(item?.cantidad, 10) || 1));
+    inputItemPrecio.value = Number(item?.precio || 0) > 0 ? String(item.precio) : "";
+    const isEditingDraft = target.kind === "draft" && target.idx !== null;
+    if (target.kind === "order") {
+      const ord = pedidos.find((p) => p.id === target.orderId);
+      itemModalTitle.textContent = "Agregar producto";
+      itemModalSub.textContent = ord ? `Sumar al pedido de ${ord.cliente}` : "Cargá un solo producto a la vez.";
+      btnSaveItem.textContent = "Agregar al pedido";
+    } else if (isEditingDraft) {
+      itemModalTitle.textContent = "Editar producto";
+      itemModalSub.textContent = "Actualizá los datos de este producto.";
+      btnSaveItem.textContent = "Guardar";
+    } else {
+      itemModalTitle.textContent = "Agregar producto";
+      itemModalSub.textContent = "Cargá un solo producto a la vez.";
+      btnSaveItem.textContent = "Agregar";
+    }
+    updateItemModalSubtotal();
+    modalItem.hidden = false;
+    setTimeout(() => inputItemProducto.focus(), 40);
+  };
 
-  itemsContainer.addEventListener("input", (e) => {
-    if (e.target.classList.contains("item-cantidad") || e.target.classList.contains("item-precio")) {
-      updateSubtotalPreview();
+  const closeItemModal = () => {
+    modalItem.hidden = true;
+    itemModalTarget = null;
+  };
+
+  btnAddItem.addEventListener("click", () => {
+    errItems.hidden = true;
+    openItemModal({ kind: "draft", idx: null }, null);
+  });
+
+  btnCloseItem.addEventListener("click", closeItemModal);
+  btnCancelItem.addEventListener("click", closeItemModal);
+  modalItem.addEventListener("click", (e) => {
+    if (e.target === modalItem) closeItemModal();
+  });
+  inputItemCantidad.addEventListener("input", updateItemModalSubtotal);
+  inputItemPrecio.addEventListener("input", updateItemModalSubtotal);
+
+  formItem.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    inputItemProducto.classList.remove("is-error");
+    inputItemCantidad.classList.remove("is-error");
+    inputItemPrecio.classList.remove("is-error");
+    errItemProducto.hidden = true;
+
+    const producto = inputItemProducto.value.trim();
+    const talle = inputItemTalle.value.trim();
+    const cantidad = parseInt(inputItemCantidad.value, 10);
+    const precioRaw = inputItemPrecio.value.trim();
+    const precio = precioRaw === "" ? 0 : Number(precioRaw);
+
+    if (!producto) {
+      inputItemProducto.classList.add("is-error");
+      errItemProducto.textContent = "Ingresá el nombre del producto";
+      errItemProducto.hidden = false;
+      inputItemProducto.focus();
+      return;
+    }
+    if (!Number.isInteger(cantidad) || cantidad < 1) {
+      inputItemCantidad.classList.add("is-error");
+      errItemProducto.textContent = "La cantidad mínima es 1";
+      errItemProducto.hidden = false;
+      inputItemCantidad.focus();
+      return;
+    }
+    if (!Number.isFinite(precio) || precio < 0) {
+      inputItemPrecio.classList.add("is-error");
+      errItemProducto.textContent = "El precio no puede ser negativo";
+      errItemProducto.hidden = false;
+      inputItemPrecio.focus();
+      return;
+    }
+
+    const newItem = { producto, talle, cantidad, precio };
+    if (!itemModalTarget) return;
+
+    if (itemModalTarget.kind === "draft") {
+      if (itemModalTarget.idx !== null) {
+        draftItems[itemModalTarget.idx] = newItem;
+      } else {
+        draftItems.push(newItem);
+      }
+      errItems.hidden = true;
+      renderDraftItems();
+      closeItemModal();
+      return;
+    }
+
+    // Agregar directo a un pedido ya existente
+    const target = pedidos.find((x) => x.id === itemModalTarget.orderId);
+    if (!target) {
+      closeItemModal();
+      return;
+    }
+    btnSaveItem.disabled = true;
+    try {
+      const combinedItems = [...getOrderItems(target), newItem];
+      const totalQty = combinedItems.reduce((s, it) => s + it.cantidad, 0);
+      const totalMoney = combinedItems.reduce((s, it) => s + it.cantidad * it.precio, 0);
+      const summaryPedido = combinedItems.map((it) => it.producto).join(", ");
+      const summaryTalle = [...new Set(combinedItems.map((it) => it.talle).filter(Boolean))].join(", ");
+      const avgUnitPrice = totalQty > 0 ? Math.round((totalMoney / totalQty) * 100) / 100 : 0;
+
+      const { data, error } = await client
+        .from("argentinad_pedidos")
+        .update({
+          pedido: summaryPedido,
+          talle: summaryTalle,
+          cantidad: totalQty,
+          precio: avgUnitPrice,
+          items: combinedItems,
+        })
+        .eq("id", target.id)
+        .select(SELECT_COLS)
+        .single();
+      if (error) throw error;
+      const idx = pedidos.findIndex((x) => x.id === target.id);
+      if (idx >= 0 && data) pedidos[idx] = data;
+      closeItemModal();
+      renderList();
+      showToast(`Producto agregado a ${target.cliente}`);
+    } catch (err) {
+      showToast(`Error: ${err.message}`);
+    } finally {
+      btnSaveItem.disabled = false;
     }
   });
 
   itemsContainer.addEventListener("click", (e) => {
-    const rmBtn = e.target.closest("[data-remove-item]");
+    const editBtn = e.target.closest("[data-edit-draft]");
+    if (editBtn) {
+      const idx = parseInt(editBtn.dataset.editDraft, 10);
+      if (draftItems[idx]) openItemModal({ kind: "draft", idx }, draftItems[idx]);
+      return;
+    }
+    const rmBtn = e.target.closest("[data-remove-draft]");
     if (!rmBtn) return;
-    const rows = itemsContainer.querySelectorAll(".item-row");
-    if (rows.length <= 1) return;
-    rmBtn.closest(".item-row")?.remove();
-    refreshRemoveButtons();
-    updateSubtotalPreview();
+    const idx = parseInt(rmBtn.dataset.removeDraft, 10);
+    if (!Number.isNaN(idx)) {
+      draftItems.splice(idx, 1);
+      renderDraftItems();
+    }
   });
 
   // Theme
@@ -421,8 +572,20 @@
     );
     clientesList.innerHTML = uniqueClients.map((c) => `<option value="${escapeHtml(c)}"></option>`).join("");
 
+    // Contadores de pestañas
+    if (tabCntPendiente) tabCntPendiente.textContent = String(pendientesList.length);
+    if (tabCntPagado) tabCntPagado.textContent = String(pagadosList.length);
+    if (tabCntTodos) tabCntTodos.textContent = String(pedidos.length);
+    if (tabsWrap) {
+      tabsWrap.querySelectorAll("[data-arg-tab]").forEach((btn) => {
+        const isAct = btn.dataset.argTab === activeTab;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", isAct ? "true" : "false");
+      });
+    }
+
     const q = (searchInput.value || "").trim().toLowerCase();
-    const estadoVal = filterEstado.value;
+    const estadoVal = activeTab;
     const filtered = pedidos.filter((p) => {
       if (estadoVal === "pagado" && !p.pagado) return false;
       if (estadoVal === "pendiente" && p.pagado) return false;
@@ -448,11 +611,16 @@
     `;
 
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="empty-state">${
-        pedidos.length
-          ? "No hay pedidos que coincidan con el filtro."
-          : "Todavía no cargaste pedidos. Tocá «Nuevo pedido» para empezar."
-      }</div>`;
+      const emptyMsg = !pedidos.length
+        ? "Todavía no cargaste pedidos. Tocá «Nuevo pedido» para empezar."
+        : q
+          ? "No hay pedidos que coincidan con tu búsqueda."
+          : activeTab === "pendiente"
+            ? "¡Al día! No hay pedidos pendientes."
+            : activeTab === "pagado"
+              ? "Todavía no hay pedidos entregados."
+              : "No hay pedidos para mostrar.";
+      listEl.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
       return;
     }
 
@@ -549,6 +717,7 @@
   const resetForm = () => {
     editingId = null;
     modalMode = "new";
+    draftItems = [];
     formPedido.reset();
     inputPagado.checked = false;
     personFields.hidden = false;
@@ -557,10 +726,8 @@
     itemsSection.style.paddingTop = "";
     itemsSection.style.borderTop = "";
     itemsTitle.textContent = "Productos del pedido";
-    itemsContainer.innerHTML = "";
-    addItemRow({}, false);
+    renderDraftItems();
     clearErrors();
-    updateSubtotalPreview();
     formTitle.textContent = "Nuevo pedido";
     btnSubmit.textContent = "Guardar pedido";
   };
@@ -572,27 +739,13 @@
   };
 
   const closePedidoModal = () => {
+    closeItemModal();
     modalPedido.hidden = true;
     resetForm();
   };
 
   const startAddProduct = (item) => {
-    resetForm();
-    editingId = item.id;
-    modalMode = "add-product";
-    personFields.hidden = true;
-    pagadoRow.hidden = true;
-    itemsSection.style.marginTop = "0";
-    itemsSection.style.paddingTop = "0";
-    itemsSection.style.borderTop = "none";
-    itemsTitle.textContent = "Nuevo producto";
-    itemsContainer.innerHTML = "";
-    addItemRow({}, false);
-    updateSubtotalPreview();
-    formTitle.textContent = `Agregar producto · ${item.cliente}`;
-    btnSubmit.textContent = "Agregar producto";
-    modalPedido.hidden = false;
-    setTimeout(() => itemsContainer.querySelector(".item-producto")?.focus(), 40);
+    openItemModal({ kind: "order", orderId: item.id }, null);
   };
 
   const startEdit = (item) => {
@@ -603,10 +756,8 @@
     inputFechaEntrega.value = item.fecha_entrega ? String(item.fecha_entrega).slice(0, 10) : "";
     inputHorario.value = item.horario || "";
     inputPagado.checked = Boolean(item.pagado);
-    itemsContainer.innerHTML = "";
-    const existingItems = getOrderItems(item);
-    existingItems.forEach((it) => addItemRow(it, false));
-    updateSubtotalPreview();
+    draftItems = getOrderItems(item);
+    renderDraftItems();
     formTitle.textContent = `Editar pedido · ${item.cliente}`;
     btnSubmit.textContent = "Guardar cambios";
     modalPedido.hidden = false;
@@ -690,111 +841,51 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!modalConfirm.hidden) closeConfirm();
+      else if (!modalItem.hidden) closeItemModal();
       else if (!modalPersona.hidden) closeEditPersonModal();
       else if (!modalPedido.hidden) closePedidoModal();
     }
   });
   searchInput.addEventListener("input", renderList);
-  filterEstado.addEventListener("change", renderList);
+  tabsWrap?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-arg-tab]");
+    if (!btn) return;
+    activeTab = btn.dataset.argTab;
+    renderList();
+  });
   btnRefresh.addEventListener("click", () => loadPedidos(false));
 
   formPedido.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearErrors();
 
-    const isAddProductMode = modalMode === "add-product" && Boolean(editingId);
     const cliente = inputCliente.value.trim();
     const fecha_entrega = inputFechaEntrega.value.trim() || null;
     const horario = inputHorario.value.trim();
     const pagado = Boolean(inputPagado.checked);
 
     let firstBad = null;
-    if (!isAddProductMode && !cliente) {
+    if (!cliente) {
       inputCliente.classList.add("is-error");
       errCliente.textContent = "Ingresá quién hizo el pedido";
       errCliente.hidden = false;
       firstBad = inputCliente;
     }
 
-    const rows = [...itemsContainer.querySelectorAll(".item-row")];
-    const newItems = [];
-    for (const row of rows) {
-      const prodEl = row.querySelector(".item-producto");
-      const talleEl = row.querySelector(".item-talle");
-      const cantEl = row.querySelector(".item-cantidad");
-      const precioEl = row.querySelector(".item-precio");
-
-      const producto = prodEl.value.trim();
-      const talle = talleEl.value.trim();
-      const cantidad = parseInt(cantEl.value, 10);
-      const precioRaw = precioEl.value.trim();
-      const precio = precioRaw === "" ? 0 : Number(precioRaw);
-
-      if (!producto) {
-        prodEl.classList.add("is-error");
-        errItems.textContent = "Completá el nombre de todos los productos (o quitá las filas vacías).";
-        errItems.hidden = false;
-        firstBad = firstBad || prodEl;
-      }
-      if (!Number.isInteger(cantidad) || cantidad < 1) {
-        cantEl.classList.add("is-error");
-        errItems.textContent = "La cantidad mínima es 1.";
-        errItems.hidden = false;
-        firstBad = firstBad || cantEl;
-      }
-      if (!Number.isFinite(precio) || precio < 0) {
-        precioEl.classList.add("is-error");
-        errItems.textContent = "El precio no puede ser negativo.";
-        errItems.hidden = false;
-        firstBad = firstBad || precioEl;
-      }
-
-      newItems.push({ producto, talle, cantidad, precio });
+    if (!draftItems.length) {
+      errItems.textContent = "Agregá al menos un producto tocando «+ Agregar producto».";
+      errItems.hidden = false;
+      firstBad = firstBad || btnAddItem;
     }
 
-    if (firstBad || newItems.length === 0) {
-      firstBad?.focus();
+    if (firstBad) {
+      firstBad.focus();
       return;
     }
 
     btnSubmit.disabled = true;
     try {
-      if (isAddProductMode) {
-        const target = pedidos.find((x) => x.id === editingId);
-        if (!target) throw new Error("Pedido no encontrado");
-        const combinedItems = [...getOrderItems(target), ...newItems];
-        const totalQty = combinedItems.reduce((s, it) => s + it.cantidad, 0);
-        const totalMoney = combinedItems.reduce((s, it) => s + it.cantidad * it.precio, 0);
-        const summaryPedido = combinedItems.map((it) => it.producto).join(", ");
-        const summaryTalle = [...new Set(combinedItems.map((it) => it.talle).filter(Boolean))].join(", ");
-        const avgUnitPrice = totalQty > 0 ? Math.round((totalMoney / totalQty) * 100) / 100 : 0;
-
-        const { data, error } = await client
-          .from("argentinad_pedidos")
-          .update({
-            pedido: summaryPedido,
-            talle: summaryTalle,
-            cantidad: totalQty,
-            precio: avgUnitPrice,
-            items: combinedItems,
-          })
-          .eq("id", editingId)
-          .select(SELECT_COLS)
-          .single();
-        if (error) throw error;
-        const idx = pedidos.findIndex((x) => x.id === editingId);
-        if (idx >= 0 && data) pedidos[idx] = data;
-        closePedidoModal();
-        renderList();
-        showToast(
-          newItems.length === 1
-            ? `Producto agregado a ${target.cliente}`
-            : `${newItems.length} productos agregados a ${target.cliente}`
-        );
-        return;
-      }
-
-      const items = newItems;
+      const items = draftItems.map((it) => ({ ...it }));
       const totalQty = items.reduce((s, it) => s + it.cantidad, 0);
       const totalMoney = items.reduce((s, it) => s + it.cantidad * it.precio, 0);
       const summaryPedido = items.map((it) => it.producto).join(", ");
