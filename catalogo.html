@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0E0E0E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ARGENTIDAD" />
+  <title>ARGENTIDAD · Catálogo</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f2eb;
+      --surface: #ffffff;
+      --surface-2: #f8f6f0;
+      --text: #141414;
+      --muted: #666159;
+      --brand-black: #0e0e0e;
+      --brand-cream: #f4efe6;
+      --brand-gold: #c8a97e;
+      --brand-gold-dark: #9c7b4f;
+      --brand-sky: #9ad1e5;
+      --wa: #16a34a;
+      --wa-hover: #15803d;
+      --shadow: 0 8px 26px rgba(14, 14, 14, 0.08), 0 1px 3px rgba(14, 14, 14, 0.04);
+      --shadow-sm: 0 4px 14px rgba(14, 14, 14, 0.06);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      font-family: "Nunito", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding-bottom: 92px;
+    }
+    h1, h2, h3 { font-family: "Space Grotesk", "Nunito", sans-serif; margin: 0; }
+    .brand-wordmark {
+      font-family: "Oswald", "Space Grotesk", sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    /* Hero Header */
+    .hero-header {
+      background: radial-gradient(circle at top, #211f1b 0%, #0e0e0e 70%);
+      color: var(--brand-cream);
+      padding: 26px 18px 24px;
+      text-align: center;
+      border-bottom: 2px solid rgba(154, 209, 229, 0.4);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+    .hero-top-sub {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.26em;
+      color: var(--brand-gold);
+      text-transform: uppercase;
+    }
+    .hero-title {
+      font-size: 40px;
+      color: var(--brand-cream);
+      line-height: 1.02;
+      margin: 4px 0 6px;
+    }
+    .hero-divider {
+      width: 140px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--brand-sky), transparent);
+      margin: 0 auto 6px;
+    }
+    .hero-bot-sub {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      color: var(--brand-gold);
+      text-transform: uppercase;
+    }
+    .hero-desc {
+      margin: 12px auto 0;
+      max-width: 460px;
+      font-size: 13.5px;
+      color: rgba(244, 239, 230, 0.78);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px 16px 24px;
+    }
+
+    /* Search & Category Pills */
+    .controls-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 12px;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14.5px;
+      box-shadow: var(--shadow-sm);
+      outline: none;
+    }
+    .search-input:focus {
+      box-shadow: 0 0 0 3px rgba(200, 169, 126, 0.28), var(--shadow-sm);
+    }
+    .cat-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .cat-pills::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      transition: background 0.15s, color 0.15s;
+    }
+    .cat-pill.active {
+      background: #141414;
+      color: var(--brand-gold);
+    }
+
+    /* Product Grid */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .prod-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s;
+    }
+    .prod-card:hover { transform: translateY(-2px); }
+    .prod-img-wrap {
+      aspect-ratio: 4 / 4;
+      background: #141414;
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .prod-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .prod-img-empty {
+      color: var(--brand-gold);
+      font-family: "Oswald", sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.1em;
+      opacity: 0.7;
+    }
+    .prod-cat-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(14, 14, 14, 0.78);
+      color: var(--brand-cream);
+      backdrop-filter: blur(4px);
+    }
+    .prod-body {
+      padding: 14px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+    .prod-name {
+      font-weight: 800;
+      font-size: 15.5px;
+      cursor: pointer;
+    }
+    .prod-price {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 19px;
+      color: var(--text);
+    }
+    .prod-desc {
+      font-size: 13px;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .talles-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .talle-chip {
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .prod-actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.15s, transform 0.08s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-dark {
+      background: #141414;
+      color: var(--brand-cream);
+    }
+    .btn-dark:hover { opacity: 0.92; }
+    .btn-wa {
+      background: var(--wa);
+      color: #ffffff;
+    }
+    .btn-wa:hover { background: var(--wa-hover); }
+    .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 9px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 46px 18px;
+      color: var(--muted);
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      font-size: 15px;
+    }
+
+    /* Floating Cart Bar */
+    .cart-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 560px;
+      background: #141414;
+      color: var(--brand-cream);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 40;
+      border: 1px solid rgba(200, 169, 126, 0.35);
+    }
+    .cart-bar-info { display: flex; flex-direction: column; }
+    .cart-bar-count { font-size: 12px; color: var(--brand-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cart-bar-total { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 14, 14, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .btn-close {
+      border: none;
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .detail-img {
+      width: 100%;
+      aspect-ratio: 4 / 4;
+      border-radius: 14px;
+      object-fit: cover;
+      background: #141414;
+      margin-bottom: 14px;
+      display: block;
+    }
+    .size-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+    .size-opt {
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .size-opt.active {
+      background: #141414;
+      color: var(--brand-gold);
+    }
+    .cart-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .cart-qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+    .toast-wrap {
+      position: fixed;
+      right: 16px;
+      top: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #141414;
+      color: var(--brand-cream);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      border-left: 3px solid var(--brand-gold);
+    }
+
+    @media (max-width: 560px) {
+      .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+      .prod-body { padding: 11px 11px 12px; }
+      .prod-name { font-size: 14px; }
+      .prod-price { font-size: 16px; }
+      .prod-actions { grid-template-columns: 1fr; }
+      .hero-title { font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero-header">
+    <div class="hero-top-sub">Esencia de acá</div>
+    <svg width="36" height="36" viewBox="0 0 48 48" fill="none" style="margin:4px auto 2px;display:block">
+      <circle cx="24" cy="24" r="7.5" fill="#C8A97E" stroke="#F4EFE6" stroke-width="1"/>
+      <circle cx="24" cy="24" r="2" fill="#0E0E0E"/>
+      <g stroke="#C8A97E" stroke-width="1.6" stroke-linecap="round">
+        <line x1="24" y1="3" x2="24" y2="11"/><line x1="24" y1="37" x2="24" y2="45"/>
+        <line x1="3" y1="24" x2="11" y2="24"/><line x1="37" y1="24" x2="45" y2="24"/>
+        <line x1="9" y1="9" x2="15" y2="15"/><line x1="33" y1="33" x2="39" y2="39"/>
+        <line x1="39" y1="9" x2="33" y2="15"/><line x1="15" y1="33" x2="9" y2="39"/>
+        <line x1="16" y1="5" x2="19" y2="12"/><line x1="29" y1="36" x2="32" y2="43"/>
+        <line x1="32" y1="5" x2="29" y2="12"/><line x1="19" y1="36" x2="16" y2="43"/>
+        <line x1="5" y1="16" x2="12" y2="19"/><line x1="36" y1="29" x2="43" y2="32"/>
+        <line x1="5" y1="32" x2="12" y2="29"/><line x1="36" y1="19" x2="43" y2="16"/>
+      </g>
+    </svg>
+    <h1 class="brand-wordmark hero-title">ARGENTIDAD</h1>
+    <div class="hero-divider"></div>
+    <div class="hero-bot-sub">Orgullo Argentino</div>
+    <p class="hero-desc">Elegí tus prendas, sumalas a tu pedido y envialo directo por WhatsApp.</p>
+  </header>
+
+  <main class="container">
+    <div class="controls-wrap">
+      <input type="search" id="store-search" class="search-input" placeholder="Buscar remera, buzo, jean, talle..." />
+      <div class="cat-pills" id="store-cats"></div>
+    </div>
+    <div id="store-grid"></div>
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div class="cart-bar" id="cart-bar" hidden>
+    <div class="cart-bar-info">
+      <span class="cart-bar-count" id="cart-bar-count">0 prendas</span>
+      <span class="cart-bar-total" id="cart-bar-total">$ 0</span>
+    </div>
+    <button type="button" class="btn btn-wa" id="btn-open-cart">Ver pedido · WhatsApp</button>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div class="modal-backdrop" id="modal-detail" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <h2 id="detail-name" style="font-size:19px"></h2>
+          <div id="detail-cat" style="font-size:12.5px;color:var(--muted);font-weight:700"></div>
+        </div>
+        <button type="button" class="btn-close" id="btn-close-detail" aria-label="Cerrar">✕</button>
+      </div>
+      <img id="detail-img" class="detail-img" alt="" hidden />
+      <div id="detail-price" style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;margin-bottom:8px"></div>
+      <p id="detail-desc" style="margin:0 0 14px;font-size:14px;color:var(--muted)"></p>
+      <div id="detail-sizes-wrap" hidden>
+        <div style="font-size:13px;font-weight:800">Elegí tu talle:</div>
+        <div class="size-picker" id="detail-sizes"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button type="button" class="btn btn-dark" id="btn-detail-add" style="flex:1">+ Sumar al pedido</button>
+        <button type="button" class="btn btn-wa" id="btn-detail-wa" style="flex:1">Pedir por WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart Modal -->
+  <div class="modal-backdrop" id="modal-cart" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <h2 style="font-size:19px">Tu pedido</h2>
+          <div style="font-size:12.5px;color:var(--muted)">Revisá tus prendas y envialo por WhatsApp.</div>
+        </div>
+        <button type="button" class="btn-close" id="btn-close-cart" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="cart-items-list"></div>
+      <div style="margin:12px 0">
+        <label style="display:block;font-size:13px;font-weight:800;margin-bottom:5px">Tu nombre (opcional)</label>
+        <input type="text" id="cart-customer-name" class="search-input" placeholder="Ej: Juan Pérez" style="box-shadow:none;background:var(--surface-2)" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--surface-2);border-radius:12px;margin-bottom:14px">
+        <span style="font-weight:800">Total estimado</span>
+        <strong id="cart-modal-total" style="font-family:'Space Grotesk',sans-serif;font-size:20px">$ 0</strong>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" id="btn-clear-cart">Vaciar</button>
+        <button type="button" class="btn btn-wa" id="btn-send-wa" style="flex:1">Enviar pedido por WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js?v=91"></script>
+  <script src="catalogo.js?v=91"></script>
+</body>
+</html>

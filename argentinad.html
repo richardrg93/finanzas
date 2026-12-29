@@ -3,53 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#153B64" />
+  <meta name="theme-color" content="#0E0E0E" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Argentinad" />
-  <title>Argentinad · Pedidos de ropa</title>
+  <meta name="apple-mobile-web-app-title" content="ARGENTIDAD" />
+  <title>ARGENTIDAD · Panel de Pedidos y Catálogo</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f4f7fb;
+      --bg: #f5f2eb;
       --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #153b64;
-      --primary-hover: #0f2c4c;
-      --accent: #0ea5e9;
+      --surface-2: #f8f6f0;
+      --text: #141414;
+      --muted: #666159;
+      --border: #e6e0d4;
+      --brand-black: #0e0e0e;
+      --brand-charcoal: #1c1b19;
+      --brand-cream: #f4efe6;
+      --brand-gold: #c8a97e;
+      --brand-gold-dark: #9c7b4f;
+      --brand-sky: #9ad1e5;
+      --primary: #141414;
+      --primary-hover: #292724;
+      --accent: #c8a97e;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
       --ok: #15803d;
-      --ok-bg: #f0fdf4;
-      --warn: #b45309;
-      --warn-bg: #fffbeb;
-      --shadow: 0 6px 24px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
-      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --ok-bg: #eefaf2;
+      --warn: #a16207;
+      --warn-bg: #fdf6e3;
+      --shadow: 0 6px 24px rgba(14, 14, 14, 0.07), 0 1px 3px rgba(14, 14, 14, 0.04);
+      --shadow-sm: 0 4px 14px rgba(14, 14, 14, 0.06), 0 1px 2px rgba(14, 14, 14, 0.03);
       --radius: 16px;
     }
     [data-theme="dark"] {
-      --bg: #0b1220;
-      --surface: #111b2e;
-      --surface-2: #16233b;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #23324d;
-      --primary: #38bdf8;
-      --primary-hover: #0ea5e9;
-      --accent: #38bdf8;
+      --bg: #0c0c0b;
+      --surface: #171614;
+      --surface-2: #201f1c;
+      --text: #f4efe6;
+      --muted: #a8a196;
+      --border: #2e2c27;
+      --primary: #c8a97e;
+      --primary-hover: #d8bc95;
+      --accent: #c8a97e;
       --danger: #f87171;
-      --danger-bg: rgba(248, 113, 113, 0.12);
+      --danger-bg: rgba(248, 113, 113, 0.14);
       --ok: #4ade80;
       --ok-bg: rgba(74, 222, 128, 0.12);
       --warn: #fbbf24;
       --warn-bg: rgba(251, 191, 36, 0.12);
-      --shadow: 0 8px 28px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24);
-      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.34);
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
+      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.38);
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -61,9 +67,15 @@
       min-height: 100vh;
       line-height: 1.45;
     }
-    h1, h2, h3, .brand-title, .kpi-value {
+    h1, h2, h3, .kpi-value {
       font-family: "Space Grotesk", "Nunito", sans-serif;
       margin: 0;
+    }
+    .brand-wordmark {
+      font-family: "Oswald", "Space Grotesk", sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 700;
     }
 
     /* Buttons & Inputs */
@@ -81,6 +93,7 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
+      text-decoration: none;
       transition: background 0.15s, border-color 0.15s, transform 0.08s;
     }
     .btn:hover { background: var(--surface-2); }
@@ -89,29 +102,29 @@
     .btn-primary {
       background: var(--primary);
       border-color: var(--primary);
-      color: #ffffff;
+      color: var(--brand-cream);
     }
-    [data-theme="dark"] .btn-primary { color: #081221; }
+    [data-theme="dark"] .btn-primary { color: #12110f; }
     .btn-primary:hover {
       background: var(--primary-hover);
       border-color: var(--primary-hover);
     }
     .btn-soft {
-      background: var(--surface-2);
-      border-color: var(--accent);
-      color: var(--primary);
+      background: rgba(200, 169, 126, 0.15);
+      border-color: rgba(200, 169, 126, 0.45);
+      color: var(--brand-gold-dark);
     }
-    [data-theme="dark"] .btn-soft { color: var(--accent); }
+    [data-theme="dark"] .btn-soft { color: var(--brand-gold); }
     .btn-sm { padding: 6px 10px; font-size: 12.5px; border-radius: 8px; }
     .btn-ok {
       color: var(--ok);
-      border-color: rgba(21, 128, 61, 0.3);
+      border-color: rgba(21, 128, 61, 0.28);
       background: var(--ok-bg);
     }
     .btn-ok:hover { border-color: var(--ok); }
     .btn-warn {
       color: var(--warn);
-      border-color: rgba(180, 83, 9, 0.3);
+      border-color: rgba(161, 98, 7, 0.28);
       background: var(--warn-bg);
     }
     .btn-warn:hover { border-color: var(--warn); }
@@ -124,13 +137,14 @@
     .btn-link {
       background: none;
       border: none;
-      color: var(--primary);
+      color: var(--brand-gold-dark);
       font-family: inherit;
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       padding: 4px 6px;
     }
+    [data-theme="dark"] .btn-link { color: var(--brand-gold); }
     .btn-link:hover { text-decoration: underline; }
 
     .input {
@@ -146,10 +160,11 @@
       transition: border-color 0.15s, box-shadow 0.15s;
     }
     .input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+      border-color: var(--brand-gold);
+      box-shadow: 0 0 0 3px rgba(200, 169, 126, 0.2);
       background: var(--surface);
     }
+    textarea.input { resize: vertical; min-height: 70px; }
     .input.is-error { border-color: var(--danger); }
     .field-err {
       font-size: 12px;
@@ -168,6 +183,21 @@
       flex-shrink: 0;
     }
 
+    /* Brand SVG Emblem */
+    .brand-emblem {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+    }
+    .brand-bar {
+      width: 96px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, var(--brand-sky), transparent);
+      margin-top: 3px;
+    }
+
     /* Auth Screen */
     .auth-screen {
       min-height: 100vh;
@@ -175,7 +205,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: linear-gradient(145deg, #0f2c4c 0%, #153b64 55%, #0c4a6e 100%);
+      background: radial-gradient(circle at top, #1f1e1b 0%, #0e0e0e 65%);
     }
     .auth-card {
       width: 100%;
@@ -184,28 +214,44 @@
       color: var(--text);
       border-radius: 18px;
       padding: 28px 26px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
-      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      border: none;
     }
-    .auth-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+    .auth-logo-box {
+      background: #0e0e0e;
+      border-radius: 14px;
+      padding: 18px 16px;
+      text-align: center;
       margin-bottom: 18px;
+      color: var(--brand-cream);
     }
-    .brand-mark {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #153b64, #0ea5e9);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+    .auth-logo-sub-top {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      color: var(--brand-gold);
+      text-transform: uppercase;
+      margin-bottom: 4px;
     }
-    .brand-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-    .brand-sub { font-size: 13px; color: var(--muted); }
+    .auth-logo-title {
+      font-size: 32px;
+      color: var(--brand-cream);
+      line-height: 1.05;
+    }
+    .auth-logo-sub-bot {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: var(--brand-gold);
+      text-transform: uppercase;
+      margin-top: 5px;
+    }
+    .auth-subtitle {
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
     .auth-form {
       display: flex;
       flex-direction: column;
@@ -257,24 +303,20 @@
       gap: 6px;
     }
 
-    /* Main App Layout */
+    /* Topbar (ARGENTIDAD negro carbón + crema + dorado + celeste) */
     .topbar {
-      background: linear-gradient(135deg, #153b64 0%, #1b567c 55%, #2496a7 100%);
-      color: #ffffff;
-      border-bottom: none;
-      box-shadow: 0 6px 22px rgba(21, 59, 100, 0.22);
+      background: linear-gradient(135deg, #0e0e0e 0%, #1b1917 65%, #14171a 100%);
+      color: var(--brand-cream);
+      border-bottom: 2px solid rgba(154, 209, 229, 0.35);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
       position: sticky;
       top: 0;
       z-index: 20;
     }
-    [data-theme="dark"] .topbar {
-      background: linear-gradient(135deg, #0f2540 0%, #153b64 60%, #175c73 100%);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
-    }
     .topbar-inner {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 13px 18px;
+      padding: 12px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -286,13 +328,29 @@
       align-items: center;
       gap: 11px;
     }
-    .topbar .brand-mark {
-      background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      color: #ffffff;
+    .brand-sun-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(200, 169, 126, 0.14);
+      border: 1px solid rgba(200, 169, 126, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
-    .topbar .brand-title { color: #ffffff; }
-    .topbar .brand-sub { color: rgba(255, 255, 255, 0.78); }
+    .topbar .brand-title {
+      font-size: 22px;
+      color: var(--brand-cream);
+      line-height: 1.05;
+    }
+    .topbar .brand-sub {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brand-gold);
+      font-weight: 700;
+    }
     .topbar-actions {
       display: flex;
       align-items: center;
@@ -300,34 +358,80 @@
       flex-wrap: wrap;
     }
     .topbar .btn {
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(244, 239, 230, 0.11);
       border: none;
-      color: #ffffff;
-      backdrop-filter: blur(6px);
+      color: var(--brand-cream);
     }
-    .topbar .btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .topbar .btn:hover { background: rgba(244, 239, 230, 0.2); }
     .topbar .btn-primary {
-      background: #ffffff;
-      color: #153b64;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+      background: var(--brand-gold);
+      color: #0e0e0e;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
     }
-    .topbar .btn-primary:hover { background: #f1f5f9; }
+    .topbar .btn-primary:hover { background: #d6ba93; }
     .user-pill {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.92);
-      background: rgba(255, 255, 255, 0.14);
-      border: none;
+      color: rgba(244, 239, 230, 0.85);
+      background: rgba(244, 239, 230, 0.1);
       padding: 6px 11px;
       border-radius: 999px;
-      max-width: 220px;
+      max-width: 210px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
+    /* Navigation Tabs */
+    .tabs-bar {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 18px 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tabs-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 11px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: rgba(244, 239, 230, 0.72);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--brand-cream);
+      color: #0e0e0e;
+    }
+    .catalog-link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--brand-sky);
+      text-decoration: none;
+      padding: 6px 11px;
+      border-radius: 9px;
+      background: rgba(154, 209, 229, 0.12);
+    }
+    .catalog-link-pill:hover { background: rgba(154, 209, 229, 0.22); }
+
     .container {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
       padding: 18px 16px 48px;
       display: flex;
@@ -405,11 +509,17 @@
       margin-top: 3px;
     }
 
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
     .form-grid-3 {
       display: grid;
       grid-template-columns: 1.3fr 1fr 1fr;
       gap: 12px;
     }
+    .form-grid-2 label > span,
     .form-grid-3 label > span {
       display: block;
       font-size: 13px;
@@ -449,14 +559,11 @@
       gap: 10px;
       align-items: end;
       background: var(--surface-2);
-      border: 1px solid var(--border);
+      border: none;
       border-radius: 12px;
       padding: 11px 12px;
     }
-    .item-row label {
-      display: block;
-      min-width: 0;
-    }
+    .item-row label { display: block; min-width: 0; }
     .item-row label > span {
       display: block;
       font-size: 12px;
@@ -464,10 +571,7 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-    .btn-remove-item {
-      height: 38px;
-      padding: 0 10px;
-    }
+    .btn-remove-item { height: 38px; padding: 0 10px; }
 
     .subtotal-preview {
       margin-top: 12px;
@@ -508,8 +612,8 @@
       font-weight: 800;
       white-space: nowrap;
     }
-    .status-badge.pagado { color: var(--ok); background: var(--ok-bg); border: 1px solid rgba(21, 128, 61, 0.25); }
-    .status-badge.pendiente { color: var(--warn); background: var(--warn-bg); border: 1px solid rgba(180, 83, 9, 0.25); }
+    .status-badge.pagado { color: var(--ok); background: var(--ok-bg); }
+    .status-badge.pendiente { color: var(--warn); background: var(--warn-bg); }
     .summary-strip {
       display: flex;
       gap: 16px;
@@ -526,47 +630,15 @@
     .summary-strip .money-ok { color: var(--ok); }
     .summary-strip .money-warn { color: var(--warn); }
 
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-    }
-    th, td {
-      text-align: left;
-      padding: 11px 10px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th {
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    tbody tr:hover { background: var(--surface-2); }
-    .right { text-align: right; }
     .muted { color: var(--muted); font-size: 12.5px; }
-    .money { font-family: "Space Grotesk", "Nunito", sans-serif; font-weight: 700; white-space: nowrap; }
     .pill-tag {
       display: inline-block;
-      padding: 1px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 700;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: var(--surface);
       color: var(--text);
-    }
-    .prod-lines {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
     }
     .prod-line {
       display: flex;
@@ -575,22 +647,16 @@
       gap: 6px;
       font-size: 13.5px;
     }
-    .actions-cell {
-      white-space: nowrap;
-      display: flex;
-      justify-content: flex-end;
-      gap: 6px;
-    }
     .empty-state {
       text-align: center;
       padding: 32px 16px;
       color: var(--muted);
       font-size: 14px;
-      border: 1px dashed var(--border);
+      background: var(--surface-2);
       border-radius: 12px;
     }
 
-    /* Client Collapsible Groups */
+    /* Client Collapsible Groups (Negro carbón + Dorado + Celeste) */
     .clients-list {
       display: flex;
       flex-direction: column;
@@ -607,8 +673,8 @@
       list-style: none;
       cursor: pointer;
       user-select: none;
-      background: linear-gradient(135deg, #153b64 0%, #1d5d82 100%);
-      color: #ffffff;
+      background: linear-gradient(135deg, #141414 0%, #24221f 100%);
+      color: var(--brand-cream);
       padding: 13px 16px;
       display: flex;
       align-items: center;
@@ -627,37 +693,36 @@
       width: 18px;
       height: 18px;
       flex-shrink: 0;
+      color: var(--brand-gold);
       transition: transform 0.18s ease;
     }
-    .client-group:not([open]) .client-chev {
-      transform: rotate(-90deg);
-    }
+    .client-group:not([open]) .client-chev { transform: rotate(-90deg); }
     .client-name {
       font-family: "Space Grotesk", "Nunito", sans-serif;
       font-size: 16px;
       font-weight: 700;
-      color: #ffffff;
+      color: var(--brand-cream);
     }
     .client-count-pill {
       font-size: 11.5px;
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18);
-      color: rgba(255, 255, 255, 0.95);
+      background: rgba(244, 239, 230, 0.12);
+      color: rgba(244, 239, 230, 0.9);
       white-space: nowrap;
     }
     .client-head-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       flex-wrap: wrap;
     }
     .client-total {
       font-family: "Space Grotesk", sans-serif;
       font-size: 16px;
       font-weight: 700;
-      color: #ffffff;
+      color: var(--brand-gold);
       white-space: nowrap;
     }
     .client-status-pill {
@@ -668,17 +733,17 @@
       white-space: nowrap;
     }
     .client-status-pill.ok {
-      background: rgba(74, 222, 128, 0.24);
-      color: #dcfce7;
+      background: rgba(74, 222, 128, 0.2);
+      color: #bbf7d0;
     }
     .client-status-pill.warn {
-      background: rgba(251, 191, 36, 0.25);
+      background: rgba(251, 191, 36, 0.22);
       color: #fef3c7;
     }
     .btn-head-edit {
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(154, 209, 229, 0.16);
       border: none;
-      color: #ffffff;
+      color: var(--brand-sky);
       border-radius: 8px;
       padding: 4px 9px;
       font-family: inherit;
@@ -687,7 +752,7 @@
       cursor: pointer;
       white-space: nowrap;
     }
-    .btn-head-edit:hover { background: rgba(255, 255, 255, 0.28); }
+    .btn-head-edit:hover { background: rgba(154, 209, 229, 0.28); }
     .client-group-body {
       padding: 12px;
       background: var(--surface-2);
@@ -719,7 +784,6 @@
       gap: 6px;
       padding: 9px 11px;
       background: var(--surface-2);
-      border: none;
       border-radius: 10px;
     }
     .order-card-actions {
@@ -730,11 +794,112 @@
       margin-top: 2px;
     }
 
+    /* Catalog Admin Grid */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .cat-card {
+      background: var(--surface);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+    .cat-card.is-hidden { opacity: 0.62; }
+    .cat-img-wrap {
+      aspect-ratio: 4 / 4;
+      background: #141414;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cat-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .cat-img-placeholder {
+      color: var(--brand-gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+    .cat-badge-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(14, 14, 14, 0.78);
+      color: var(--brand-cream);
+      backdrop-filter: blur(4px);
+    }
+    .cat-body {
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .cat-title { font-weight: 800; font-size: 15px; }
+    .cat-price {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--brand-gold-dark);
+    }
+    [data-theme="dark"] .cat-price { color: var(--brand-gold); }
+    .cat-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    /* Photo upload preview */
+    .photo-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      background: var(--surface-2);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .photo-thumb {
+      width: 78px;
+      height: 78px;
+      border-radius: 10px;
+      background: #141414;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--brand-gold);
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.58);
+      background: rgba(14, 14, 14, 0.65);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -743,18 +908,16 @@
     }
     .modal-box {
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       background: var(--surface);
-      border: 1px solid var(--border);
+      border: none;
       border-radius: 16px;
       padding: 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-    }
-    .modal-box.modal-lg {
-      max-width: 720px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
       max-height: 90vh;
       overflow-y: auto;
     }
+    .modal-box.modal-lg { max-width: 720px; }
     .modal-head {
       display: flex;
       align-items: flex-start;
@@ -763,7 +926,7 @@
       margin-bottom: 14px;
     }
     .btn-close-modal {
-      border: 1px solid var(--border);
+      border: none;
       background: var(--surface-2);
       color: var(--muted);
       border-radius: 8px;
@@ -792,146 +955,58 @@
       gap: 8px;
     }
     .toast {
-      background: #0f172a;
-      color: #f8fafc;
+      background: #141414;
+      color: var(--brand-cream);
       padding: 11px 15px;
       border-radius: 10px;
       font-size: 13.5px;
       font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
-    [data-theme="dark"] .toast {
-      background: #f8fafc;
-      color: #0f172a;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      border-left: 3px solid var(--brand-gold);
     }
 
     @media (max-width: 760px) {
       .kpi-grid { grid-template-columns: 1fr 1fr; }
       .kpi-value { font-size: 21px; }
-      .form-grid-3 { grid-template-columns: 1fr; }
+      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
       .item-row { grid-template-columns: 1fr 1fr; }
       .item-row .col-prod { grid-column: 1 / -1; }
       .item-row .col-remove { grid-column: 1 / -1; justify-self: end; }
       .user-pill { display: none; }
       .card { padding: 16px; }
-      .table-wrap { display: none; }
-      .mobile-cards { display: flex; }
-    }
-    .arg-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-      padding: 4px;
-      border-radius: 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      margin-bottom: 12px;
-    }
-    .arg-tab {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font: inherit;
-      font-size: 0.84rem;
-      font-weight: 800;
-      padding: 8px 6px;
-      border-radius: 9px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .arg-tab.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
-    }
-    .arg-tab-cnt {
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: var(--border);
-      color: var(--text);
-    }
-    .arg-tab.active .arg-tab-cnt {
-      background: var(--primary, #153B64);
-      color: #FFFFFF;
-    }
-    .arg-tab.active[data-arg-tab="pagado"] .arg-tab-cnt {
-      background: var(--ok, #16A34A);
-      color: #FFFFFF;
-    }
-    .arg-tab.active[data-arg-tab="pendiente"] .arg-tab-cnt {
-      background: var(--warn, #D97706);
-      color: #FFFFFF;
-    }
-    .draft-items-empty {
-      padding: 14px 12px;
-      text-align: center;
-      font-size: 0.84rem;
-      color: var(--muted);
-      background: var(--bg);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-    }
-    .draft-item-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--bg);
-    }
-    .draft-item-info { min-width: 0; flex: 1; }
-    .draft-item-name {
-      font-size: 0.9rem;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.25;
-      word-break: break-word;
-    }
-    .draft-item-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-    .draft-item-acts { display: flex; gap: 6px; flex-shrink: 0; }
-    #modal-item { z-index: 120; }
-    .item-modal-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
     }
   </style>
 </head>
 <body>
-  <!-- AUTH SCREEN (cuenta independiente de Argentinad) -->
+  <!-- AUTH SCREEN (cuenta independiente de ARGENTIDAD) -->
   <section class="auth-screen" id="auth-screen">
     <div class="auth-card">
-      <div class="auth-brand">
-        <div class="brand-mark">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        </div>
-        <div>
-          <div class="brand-title">Argentinad</div>
-          <div class="brand-sub" id="auth-subtitle">Iniciá sesión en la cuenta de pedidos</div>
-        </div>
+      <div class="auth-logo-box">
+        <div class="auth-logo-sub-top">Esencia de acá</div>
+        <svg width="34" height="34" viewBox="0 0 48 48" fill="none" style="margin:2px auto 4px;display:block">
+          <circle cx="24" cy="24" r="7.5" fill="#C8A97E" stroke="#F4EFE6" stroke-width="1"/>
+          <circle cx="24" cy="24" r="2" fill="#0E0E0E"/>
+          <g stroke="#C8A97E" stroke-width="1.6" stroke-linecap="round">
+            <line x1="24" y1="3" x2="24" y2="11"/><line x1="24" y1="37" x2="24" y2="45"/>
+            <line x1="3" y1="24" x2="11" y2="24"/><line x1="37" y1="24" x2="45" y2="24"/>
+            <line x1="9" y1="9" x2="15" y2="15"/><line x1="33" y1="33" x2="39" y2="39"/>
+            <line x1="39" y1="9" x2="33" y2="15"/><line x1="15" y1="33" x2="9" y2="39"/>
+            <line x1="16" y1="5" x2="19" y2="12"/><line x1="29" y1="36" x2="32" y2="43"/>
+            <line x1="32" y1="5" x2="29" y2="12"/><line x1="19" y1="36" x2="16" y2="43"/>
+            <line x1="5" y1="16" x2="12" y2="19"/><line x1="36" y1="29" x2="43" y2="32"/>
+            <line x1="5" y1="32" x2="12" y2="29"/><line x1="36" y1="19" x2="43" y2="16"/>
+          </g>
+        </svg>
+        <div class="brand-wordmark auth-logo-title">ARGENTIDAD</div>
+        <div class="brand-bar" style="margin:6px auto"></div>
+        <div class="auth-logo-sub-bot">Orgullo Argentino</div>
       </div>
+      <div class="auth-subtitle" id="auth-subtitle">Iniciá sesión en el panel privado</div>
 
       <form class="auth-form" id="form-auth">
         <label>
           <span>Email</span>
-          <input type="email" id="auth-email" class="input" placeholder="argentinad@ejemplo.com" required autocomplete="username" />
+          <input type="email" id="auth-email" class="input" placeholder="tu@email.com" required autocomplete="username" />
         </label>
         <label>
           <span>Contraseña</span>
@@ -962,12 +1037,21 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="topbar-brand">
-          <div class="brand-mark" style="width:36px;height:36px;border-radius:10px">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <div class="brand-sun-badge">
+            <svg width="24" height="24" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="7.5" fill="#C8A97E"/>
+              <circle cx="24" cy="24" r="2" fill="#0E0E0E"/>
+              <g stroke="#C8A97E" stroke-width="2" stroke-linecap="round">
+                <line x1="24" y1="4" x2="24" y2="12"/><line x1="24" y1="36" x2="24" y2="44"/>
+                <line x1="4" y1="24" x2="12" y2="24"/><line x1="36" y1="24" x2="44" y2="24"/>
+                <line x1="10" y1="10" x2="15" y2="15"/><line x1="33" y1="33" x2="38" y2="38"/>
+                <line x1="38" y1="10" x2="33" y2="15"/><line x1="15" y1="33" x2="10" y2="38"/>
+              </g>
+            </svg>
           </div>
           <div>
-            <div class="brand-title" style="font-size:18px">Argentinad</div>
-            <div class="brand-sub">Pedidos de ropa</div>
+            <div class="brand-wordmark brand-title">ARGENTIDAD</div>
+            <div class="brand-sub">Esencia de acá · Panel</div>
           </div>
         </div>
         <div class="topbar-actions">
@@ -986,74 +1070,106 @@
           </button>
         </div>
       </div>
+
+      <div class="tabs-bar">
+        <div class="tabs-group" role="tablist">
+          <button type="button" class="tab-btn active" id="tab-btn-pedidos" data-tab="pedidos">Pedidos</button>
+          <button type="button" class="tab-btn" id="tab-btn-catalogo" data-tab="catalogo">Mi Catálogo</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <a href="/catalogo" target="_blank" rel="noopener" class="catalog-link-pill">
+            <span>Ver catálogo público ↗</span>
+          </a>
+          <button type="button" class="btn btn-sm" id="btn-copy-cat-link" style="padding:5px 10px;font-size:12px">Copiar link</button>
+        </div>
+      </div>
     </header>
 
     <main class="container">
-      <!-- CAJA ACTUAL Y LO QUE ME DEBEN -->
-      <section class="kpi-grid" aria-label="Resumen de ventas">
-        <div class="kpi-card kpi-money">
-          <div class="kpi-label">Caja actual</div>
-          <div class="kpi-value" id="kpi-caja-actual">$ 0</div>
-          <div class="kpi-sub" id="kpi-caja-sub">0 pedidos pagados</div>
-        </div>
-        <div class="kpi-card kpi-owed">
-          <div class="kpi-label">Me deben</div>
-          <div class="kpi-value" id="kpi-me-deben">$ 0</div>
-          <div class="kpi-sub" id="kpi-deben-sub">0 pendientes</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Pedidos</div>
-          <div class="kpi-value" id="kpi-total-pedidos">0</div>
-          <div class="kpi-sub" id="kpi-personas-sub">0 personas</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Prendas</div>
-          <div class="kpi-value" id="kpi-total-prendas">0</div>
-          <div class="kpi-sub">Cantidad total</div>
-        </div>
-      </section>
-
-      <!-- LISTADO DE PEDIDOS -->
-      <section class="card">
-        <div class="card-head">
-          <h2 class="head-ico">
-            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            <span>Pedidos registrados</span>
-          </h2>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-primary btn-sm" id="btn-new-pedido">
-              <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span>Agregar pedido</span>
-            </button>
-            <button type="button" class="btn btn-sm" id="btn-refresh" title="Actualizar lista">Actualizar</button>
+      <!-- ==================== TAB PEDIDOS ==================== -->
+      <div id="panel-pedidos" style="display:flex;flex-direction:column;gap:16px">
+        <section class="kpi-grid" aria-label="Resumen de ventas">
+          <div class="kpi-card kpi-money">
+            <div class="kpi-label">Caja actual</div>
+            <div class="kpi-value" id="kpi-caja-actual">$ 0</div>
+            <div class="kpi-sub" id="kpi-caja-sub">0 pedidos pagados</div>
           </div>
-        </div>
+          <div class="kpi-card kpi-owed">
+            <div class="kpi-label">Me deben</div>
+            <div class="kpi-value" id="kpi-me-deben">$ 0</div>
+            <div class="kpi-sub" id="kpi-deben-sub">0 pendientes</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pedidos</div>
+            <div class="kpi-value" id="kpi-total-pedidos">0</div>
+            <div class="kpi-sub" id="kpi-personas-sub">0 personas</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Prendas</div>
+            <div class="kpi-value" id="kpi-total-prendas">0</div>
+            <div class="kpi-sub">Cantidad total</div>
+          </div>
+        </section>
 
-        <div class="arg-tabs" id="arg-tabs" role="tablist" aria-label="Separar pedidos">
-          <button type="button" class="arg-tab active" data-arg-tab="pendiente" role="tab" aria-selected="true">
-            <span>Pendientes</span>
-            <span class="arg-tab-cnt" id="tab-cnt-pendiente">0</span>
-          </button>
-          <button type="button" class="arg-tab" data-arg-tab="pagado" role="tab" aria-selected="false">
-            <span>Entregados</span>
-            <span class="arg-tab-cnt" id="tab-cnt-pagado">0</span>
-          </button>
-          <button type="button" class="arg-tab" data-arg-tab="" role="tab" aria-selected="false">
-            <span>Todos</span>
-            <span class="arg-tab-cnt" id="tab-cnt-todos">0</span>
-          </button>
-        </div>
+        <section class="card">
+          <div class="card-head">
+            <h2 class="head-ico">
+              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Pedidos registrados</span>
+            </h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-pedido">
+                <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Agregar pedido</span>
+              </button>
+              <button type="button" class="btn btn-sm" id="btn-refresh" title="Actualizar lista">Actualizar</button>
+            </div>
+          </div>
 
-        <div class="filters-bar" style="grid-template-columns:1fr">
-          <input type="search" id="arg-search" class="input" placeholder="Buscar por persona, producto, talle, fecha u horario..." />
-        </div>
-        <div class="summary-strip" id="arg-summary"></div>
-        <div id="arg-list"></div>
-      </section>
+          <div class="filters-bar">
+            <input type="search" id="arg-search" class="input" placeholder="Buscar por persona, producto, talle, fecha u horario..." />
+            <select id="arg-filter-estado" class="input" aria-label="Filtrar por estado">
+              <option value="">Todos los estados</option>
+              <option value="pendiente">Pendientes (me deben)</option>
+              <option value="pagado">Pagados (en caja)</option>
+            </select>
+          </div>
+          <div class="summary-strip" id="arg-summary"></div>
+          <div id="arg-list"></div>
+        </section>
+      </div>
+
+      <!-- ==================== TAB MI CATÁLOGO (ADMIN) ==================== -->
+      <div id="panel-catalogo" style="display:flex;flex-direction:column;gap:16px" hidden>
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="head-ico">
+                <svg class="ico-sm" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                <span>Mi Catálogo público</span>
+              </h2>
+              <span class="card-desc">Lo que marques como <strong>Disponible</strong> se ve al instante en el catálogo para tus clientes.</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-cat-item">
+                <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Agregar prenda</span>
+              </button>
+              <button type="button" class="btn btn-sm" id="btn-refresh-cat">Actualizar</button>
+            </div>
+          </div>
+
+          <div class="filters-bar">
+            <input type="search" id="cat-search" class="input" placeholder="Buscar prenda, categoría o talle..." />
+          </div>
+          <div class="summary-strip" id="cat-summary"></div>
+          <div id="cat-list"></div>
+        </section>
+      </div>
     </main>
   </div>
 
-  <!-- MODAL NUEVO / EDITAR PEDIDO -->
+  <!-- MODAL NUEVO / EDITAR PEDIDO / AGREGAR PRODUCTO -->
   <div class="modal-backdrop" id="modal-pedido" hidden>
     <div class="modal-box modal-lg" role="dialog" aria-modal="true" aria-labelledby="form-title">
       <div class="modal-head">
@@ -1062,7 +1178,7 @@
             <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span id="form-title">Nuevo pedido</span>
           </h2>
-          <span class="card-desc">Primero completá los datos y después sumá cada producto uno por uno.</span>
+          <span class="card-desc" id="form-desc">Podés cargar uno o varios productos para la misma persona.</span>
         </div>
         <button type="button" class="btn-close-modal" id="btn-close-pedido" aria-label="Cerrar">✕</button>
       </div>
@@ -1087,9 +1203,9 @@
         <div class="items-section" id="arg-items-section">
           <div class="items-section-head">
             <span class="items-section-title" id="arg-items-title">Productos del pedido</span>
-            <button type="button" class="btn btn-sm btn-primary" id="btn-add-item">
+            <button type="button" class="btn btn-sm btn-soft" id="btn-add-item">
               <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              <span>Agregar producto</span>
+              <span>Agregar otro producto</span>
             </button>
           </div>
           <div class="items-list" id="arg-items-container"></div>
@@ -1120,48 +1236,6 @@
         <div class="btn-group" style="justify-content:flex-end">
           <button type="button" class="btn" id="btn-cancel-edit">Cancelar</button>
           <button type="submit" class="btn btn-primary" id="btn-submit">Guardar pedido</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL AGREGAR / EDITAR UN PRODUCTO -->
-  <div class="modal-backdrop" id="modal-item" hidden>
-    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
-      <div class="modal-head">
-        <div>
-          <h3 id="item-modal-title" style="margin:0">Agregar producto</h3>
-          <span class="card-desc" id="item-modal-sub">Cargá un solo producto a la vez.</span>
-        </div>
-        <button type="button" class="btn-close-modal" id="btn-close-item" aria-label="Cerrar">✕</button>
-      </div>
-      <form id="form-item" class="auth-form" novalidate>
-        <label>
-          <span>Producto</span>
-          <input type="text" id="modal-item-producto" class="input" placeholder="Ej: Remera oversize negra" autocomplete="off" required />
-          <span class="field-err" id="err-item-producto" hidden></span>
-        </label>
-        <div class="item-modal-grid">
-          <label>
-            <span>Talle</span>
-            <input type="text" id="modal-item-talle" class="input" list="arg-talles-list" placeholder="M, L, XL..." autocomplete="off" />
-          </label>
-          <label>
-            <span>Cantidad</span>
-            <input type="number" id="modal-item-cantidad" class="input" min="1" step="1" value="1" required />
-          </label>
-        </div>
-        <label>
-          <span>Precio unitario ($)</span>
-          <input type="number" id="modal-item-precio" class="input" min="0" step="any" inputmode="decimal" placeholder="0" />
-        </label>
-        <div class="subtotal-preview" id="modal-item-subtotal" hidden style="margin-top:2px">
-          <span>Subtotal</span>
-          <strong id="modal-item-subtotal-val">$ 0</strong>
-        </div>
-        <div class="modal-actions" style="margin-top:6px">
-          <button type="button" class="btn btn-sm" id="btn-cancel-item">Cancelar</button>
-          <button type="submit" class="btn btn-primary btn-sm" id="btn-save-item">Agregar</button>
         </div>
       </form>
     </div>
@@ -1199,10 +1273,89 @@
     </div>
   </div>
 
+  <!-- MODAL AGREGAR / EDITAR PRENDA DEL CATÁLOGO -->
+  <div class="modal-backdrop" id="modal-catalogo" hidden>
+    <div class="modal-box modal-lg" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+      <div class="modal-head">
+        <div>
+          <h2 class="head-ico">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span id="cat-modal-title">Agregar prenda al catálogo</span>
+          </h2>
+          <span class="card-desc">Subí la foto y los datos para mostrarla en el catálogo público.</span>
+        </div>
+        <button type="button" class="btn-close-modal" id="btn-close-cat" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="form-catalogo" novalidate>
+        <div class="photo-upload-box">
+          <div class="photo-thumb" id="cat-photo-preview">Sin foto</div>
+          <div style="flex:1;min-width:200px">
+            <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px">Foto de la prenda</label>
+            <input type="file" id="cat-foto" accept="image/*" class="input" style="padding:7px" />
+            <span class="muted" id="cat-foto-hint">Opcional · Se comprime automáticamente para cargar rápido.</span>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <label>
+            <span>Nombre del producto</span>
+            <input type="text" id="cat-nombre" class="input" placeholder="Ej: Remera oversize negra" required autocomplete="off" />
+            <span class="field-err" id="err-cat-nombre" hidden></span>
+          </label>
+          <label>
+            <span>Categoría</span>
+            <input type="text" id="cat-categoria" class="input" list="cat-categorias-list" placeholder="Ej: Remeras, Buzos, Jeans..." autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="form-grid-2" style="margin-top:12px">
+          <label>
+            <span>Talles disponibles</span>
+            <input type="text" id="cat-talles" class="input" placeholder="Ej: S, M, L, XL" autocomplete="off" />
+          </label>
+          <label>
+            <span>Precio ($)</span>
+            <input type="number" id="cat-precio" class="input" min="0" step="any" inputmode="decimal" placeholder="Ej: 25000" />
+            <span class="field-err" id="err-cat-precio" hidden></span>
+          </label>
+        </div>
+
+        <div style="margin-top:12px">
+          <label style="display:block">
+            <span style="display:block;font-size:13px;font-weight:700;margin-bottom:5px">Descripción corta (opcional)</span>
+            <textarea id="cat-descripcion" class="input" placeholder="Ej: Algodón peinado 24/1, corte boxy..."></textarea>
+          </label>
+        </div>
+
+        <label class="check-row" style="margin-top:12px">
+          <input type="checkbox" id="cat-disponible" checked />
+          <span>Disponible (mostrar en el catálogo público)</span>
+        </label>
+
+        <datalist id="cat-categorias-list">
+          <option value="Remeras"></option>
+          <option value="Buzos"></option>
+          <option value="Jeans"></option>
+          <option value="Pantalones"></option>
+          <option value="Camperas"></option>
+          <option value="Shorts"></option>
+          <option value="Gorras"></option>
+          <option value="Accesorios"></option>
+        </datalist>
+
+        <div class="btn-group" style="justify-content:flex-end">
+          <button type="button" class="btn" id="btn-cancel-cat">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-cat">Guardar prenda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal-box" role="dialog" aria-modal="true">
-      <h3 id="confirm-title">Eliminar pedido</h3>
+      <h3 id="confirm-title">Eliminar</h3>
       <p id="confirm-text"></p>
       <div class="modal-actions">
         <button type="button" class="btn btn-sm" id="confirm-cancel">Cancelar</button>
@@ -1214,7 +1367,7 @@
   <div class="toast-wrap" id="toast-wrap"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=90"></script>
+  <script src="supabase-config.js?v=91"></script>
   <script src="argentinad.js?v=91"></script>
 </body>
 </html>
