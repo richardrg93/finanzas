@@ -55,7 +55,6 @@
   const userEmailPill = document.getElementById("user-email-pill");
   const btnTheme = document.getElementById("btn-theme");
   const btnLogout = document.getElementById("btn-logout");
-  const btnNewPedidoTop = document.getElementById("btn-new-pedido-top");
   const btnCopyCatLink = document.getElementById("btn-copy-cat-link");
   const tabBtnPedidos = document.getElementById("tab-btn-pedidos");
   const tabBtnCatalogo = document.getElementById("tab-btn-catalogo");
@@ -63,7 +62,6 @@
   const panelCatalogo = document.getElementById("panel-catalogo");
 
   // DOM — Pedidos
-  const btnRefresh = document.getElementById("btn-refresh");
   const btnNewPedido = document.getElementById("btn-new-pedido");
   const modalPedido = document.getElementById("modal-pedido");
   const btnClosePedido = document.getElementById("btn-close-pedido");
@@ -113,7 +111,6 @@
 
   // DOM — Catálogo Admin
   const btnNewCatItem = document.getElementById("btn-new-cat-item");
-  const btnRefreshCat = document.getElementById("btn-refresh-cat");
   const catSearch = document.getElementById("cat-search");
   const catSummary = document.getElementById("cat-summary");
   const catList = document.getElementById("cat-list");
@@ -263,7 +260,6 @@
     tabBtnCatalogo.classList.toggle("active", !isPedidos);
     panelPedidos.hidden = !isPedidos;
     panelCatalogo.hidden = isPedidos;
-    btnNewPedidoTop.querySelector("span").textContent = isPedidos ? "Nuevo pedido" : "Nueva prenda";
   };
   tabBtnPedidos.addEventListener("click", () => switchTab("pedidos"));
   tabBtnCatalogo.addEventListener("click", () => switchTab("catalogo"));
@@ -752,10 +748,6 @@
   });
 
   btnNewPedido.addEventListener("click", openNewPedidoModal);
-  btnNewPedidoTop.addEventListener("click", () => {
-    if (activeTab === "catalogo") openCatModal();
-    else openNewPedidoModal();
-  });
   btnClosePedido.addEventListener("click", closePedidoModal);
   btnCancelEdit.addEventListener("click", closePedidoModal);
   modalPedido.addEventListener("click", (e) => {
@@ -763,7 +755,6 @@
   });
   searchInput.addEventListener("input", renderList);
   filterEstado.addEventListener("change", renderList);
-  btnRefresh.addEventListener("click", () => loadPedidos(false));
 
   formPedido.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -990,9 +981,9 @@
     });
     const activos = catalogo.filter((it) => it.disponible).length;
     catSummary.innerHTML = `
-      <span><strong>${catalogo.length}</strong> ${catalogo.length === 1 ? "prenda" : "prendas"} cargadas</span>
-      <span><strong class="money-ok">${activos}</strong> visibles en catálogo público</span>
-      <span><strong>${catalogo.length - activos}</strong> sin stock / ocultas</span>
+      <span><strong>${catalogo.length}</strong> prendas</span>
+      <span><strong class="money-ok">${activos}</strong> visibles</span>
+      <span><strong>${catalogo.length - activos}</strong> ocultas</span>
     `;
 
     if (!filtered.length) {
@@ -1021,8 +1012,8 @@
               <span class="status-badge ${it.disponible ? "pagado" : "pendiente"}">${it.disponible ? "Disponible" : "Sin stock"}</span>
             </div>
             <div class="cat-price">${Number(it.precio || 0) > 0 ? fmtARS(it.precio) : "Consultar"}</div>
-            ${it.talles ? `<div class="muted">Talles: <strong>${escapeHtml(it.talles)}</strong></div>` : ""}
-            ${it.descripcion ? `<div class="muted">${escapeHtml(it.descripcion)}</div>` : ""}
+            ${it.talles ? `<div class="muted">${escapeHtml(it.categoria || "General")} · Talles: <strong>${escapeHtml(it.talles)}</strong></div>` : `<div class="muted">${escapeHtml(it.categoria || "General")}</div>`}
+            ${it.descripcion ? `<div class="muted cat-desc-line">${escapeHtml(it.descripcion)}</div>` : ""}
             <div class="cat-actions">
               <button type="button" class="btn btn-sm ${it.disponible ? "btn-warn" : "btn-ok"}" data-cat-toggle="${escapeHtml(it.id)}">${it.disponible ? "Sin stock" : "Disponible"}</button>
               <button type="button" class="btn btn-sm" data-cat-edit="${escapeHtml(it.id)}">Editar</button>
@@ -1082,7 +1073,6 @@
   });
 
   btnNewCatItem.addEventListener("click", () => openCatModal(null));
-  btnRefreshCat.addEventListener("click", () => loadCatalogo(false));
   catSearch.addEventListener("input", renderCatalogo);
   btnCloseCat.addEventListener("click", closeCatModal);
   btnCancelCat.addEventListener("click", closeCatModal);

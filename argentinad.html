@@ -303,12 +303,12 @@
       gap: 6px;
     }
 
-    /* Topbar (ARGENTIDAD negro carbón + crema + dorado + celeste) */
+    /* Topbar compacto (ARGENTIDAD negro carbón + crema + dorado + celeste) */
     .topbar {
-      background: linear-gradient(135deg, #0e0e0e 0%, #1b1917 65%, #14171a 100%);
+      background: linear-gradient(135deg, #0e0e0e 0%, #191816 100%);
       color: var(--brand-cream);
-      border-bottom: 2px solid rgba(154, 209, 229, 0.35);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+      border-bottom: 1.5px solid rgba(154, 209, 229, 0.32);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
       position: sticky;
       top: 0;
       z-index: 20;
@@ -316,95 +316,91 @@
     .topbar-inner {
       max-width: 1080px;
       margin: 0 auto;
-      padding: 12px 18px;
+      padding: 10px 16px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 10px;
     }
     .topbar-brand {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 9px;
+      min-width: 0;
     }
     .brand-sun-badge {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
       background: rgba(200, 169, 126, 0.14);
-      border: 1px solid rgba(200, 169, 126, 0.35);
+      border: 1px solid rgba(200, 169, 126, 0.32);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
     .topbar .brand-title {
-      font-size: 22px;
+      font-size: 20px;
       color: var(--brand-cream);
-      line-height: 1.05;
+      line-height: 1;
     }
     .topbar .brand-sub {
-      font-size: 11px;
+      font-size: 10px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--brand-gold);
       font-weight: 700;
+      margin-top: 2px;
     }
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
     }
-    .topbar .btn {
-      background: rgba(244, 239, 230, 0.11);
+    .topbar .btn-icon-only {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      background: rgba(244, 239, 230, 0.1);
       border: none;
       color: var(--brand-cream);
     }
-    .topbar .btn:hover { background: rgba(244, 239, 230, 0.2); }
-    .topbar .btn-primary {
-      background: var(--brand-gold);
-      color: #0e0e0e;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
-    }
-    .topbar .btn-primary:hover { background: #d6ba93; }
+    .topbar .btn-icon-only:hover { background: rgba(244, 239, 230, 0.2); }
     .user-pill {
       font-size: 12px;
       font-weight: 700;
-      color: rgba(244, 239, 230, 0.85);
-      background: rgba(244, 239, 230, 0.1);
-      padding: 6px 11px;
+      color: rgba(244, 239, 230, 0.8);
+      background: rgba(244, 239, 230, 0.08);
+      padding: 5px 10px;
       border-radius: 999px;
-      max-width: 210px;
+      max-width: 190px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    /* Navigation Tabs */
+    /* Segmented Tabs inside compact Topbar */
     .tabs-bar {
       max-width: 1080px;
       margin: 0 auto;
-      padding: 0 18px 10px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      padding: 0 16px 10px;
     }
     .tabs-group {
-      display: inline-flex;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      max-width: 360px;
       background: rgba(255, 255, 255, 0.08);
-      padding: 4px;
-      border-radius: 11px;
+      padding: 3px;
+      border-radius: 10px;
       gap: 4px;
     }
     .tab-btn {
       border: none;
       background: transparent;
       color: rgba(244, 239, 230, 0.72);
-      padding: 7px 14px;
+      padding: 7px 12px;
       border-radius: 8px;
       font-family: inherit;
       font-size: 13.5px;
@@ -416,19 +412,50 @@
       background: var(--brand-cream);
       color: #0e0e0e;
     }
-    .catalog-link-pill {
-      display: inline-flex;
+
+    /* Contextual public store strip inside Mi Catálogo */
+    .store-share-bar {
+      background: linear-gradient(135deg, #161513 0%, #24221e 100%);
+      color: var(--brand-cream);
+      border-radius: 14px;
+      padding: 12px 15px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: var(--brand-sky);
-      text-decoration: none;
-      padding: 6px 11px;
-      border-radius: 9px;
-      background: rgba(154, 209, 229, 0.12);
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .catalog-link-pill:hover { background: rgba(154, 209, 229, 0.22); }
+    .store-share-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .store-share-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--brand-gold);
+    }
+    .store-share-url {
+      font-size: 12px;
+      color: rgba(244, 239, 230, 0.75);
+    }
+    .store-share-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .store-share-bar .btn {
+      background: rgba(244, 239, 230, 0.13);
+      border: none;
+      color: var(--brand-cream);
+    }
+    .store-share-bar .btn:hover { background: rgba(244, 239, 230, 0.22); }
+    .store-share-bar .btn-sky {
+      background: rgba(154, 209, 229, 0.18);
+      color: var(--brand-sky);
+    }
+    .store-share-bar .btn-sky:hover { background: rgba(154, 209, 229, 0.28); }
 
     .container {
       max-width: 1080px;
@@ -616,14 +643,14 @@
     .status-badge.pendiente { color: var(--warn); background: var(--warn-bg); }
     .summary-strip {
       display: flex;
-      gap: 16px;
+      gap: 8px 14px;
       flex-wrap: wrap;
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--muted);
       margin-bottom: 14px;
-      padding: 9px 13px;
+      padding: 8px 12px;
       background: var(--surface-2);
-      border-radius: 11px;
+      border-radius: 10px;
       border: none;
     }
     .summary-strip strong { color: var(--text); }
@@ -794,10 +821,10 @@
       margin-top: 2px;
     }
 
-    /* Catalog Admin Grid */
+    /* Catalog Admin Grid (Desktop cards + Compact mobile rows) */
     .cat-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 14px;
     }
     .cat-card {
@@ -810,18 +837,20 @@
     }
     .cat-card.is-hidden { opacity: 0.62; }
     .cat-img-wrap {
-      aspect-ratio: 4 / 4;
+      aspect-ratio: 4 / 3;
       background: #141414;
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
     .cat-img-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 20%;
       display: block;
     }
     .cat-img-placeholder {
@@ -834,28 +863,29 @@
     }
     .cat-badge-top {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      padding: 3px 9px;
+      top: 8px;
+      left: 8px;
+      padding: 2px 8px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       background: rgba(14, 14, 14, 0.78);
       color: var(--brand-cream);
       backdrop-filter: blur(4px);
     }
     .cat-body {
-      padding: 13px 14px;
+      padding: 12px 13px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       flex: 1;
+      min-width: 0;
     }
-    .cat-title { font-weight: 800; font-size: 15px; }
+    .cat-title { font-weight: 800; font-size: 14.5px; line-height: 1.25; }
     .cat-price {
       font-family: "Space Grotesk", sans-serif;
       font-weight: 700;
-      font-size: 17px;
+      font-size: 16px;
       color: var(--brand-gold-dark);
     }
     [data-theme="dark"] .cat-price { color: var(--brand-gold); }
@@ -966,6 +996,7 @@
     }
 
     @media (max-width: 760px) {
+      .tabs-group { max-width: none; width: 100%; }
       .kpi-grid { grid-template-columns: 1fr 1fr; }
       .kpi-value { font-size: 21px; }
       .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
@@ -973,7 +1004,25 @@
       .item-row .col-prod { grid-column: 1 / -1; }
       .item-row .col-remove { grid-column: 1 / -1; justify-self: end; }
       .user-pill { display: none; }
-      .card { padding: 16px; }
+      .card { padding: 15px; }
+      /* Compact horizontal product rows on mobile so 3-4 items fit on screen */
+      .cat-grid { grid-template-columns: 1fr; gap: 10px; }
+      .cat-card {
+        flex-direction: row;
+        align-items: flex-start;
+        padding: 10px;
+        gap: 11px;
+      }
+      .cat-img-wrap {
+        width: 86px;
+        height: 86px;
+        aspect-ratio: 1 / 1;
+        border-radius: 10px;
+      }
+      .cat-badge-top { display: none; }
+      .cat-body { padding: 0; gap: 4px; }
+      .cat-desc-line { display: none; }
+      .cat-actions { padding-top: 6px; }
     }
   </style>
 </head>
@@ -1056,17 +1105,11 @@
         </div>
         <div class="topbar-actions">
           <span class="user-pill" id="user-email-pill"></span>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-new-pedido-top">
-            <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>Nuevo pedido</span>
-          </button>
-          <button type="button" class="btn btn-sm" id="btn-theme" title="Cambiar tema">
+          <button type="button" class="btn btn-icon-only" id="btn-theme" title="Cambiar tema" aria-label="Cambiar tema">
             <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            <span>Tema</span>
           </button>
-          <button type="button" class="btn btn-sm" id="btn-logout">
+          <button type="button" class="btn btn-icon-only" id="btn-logout" title="Cerrar sesión" aria-label="Cerrar sesión">
             <svg class="ico-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>Salir</span>
           </button>
         </div>
       </div>
@@ -1075,12 +1118,6 @@
         <div class="tabs-group" role="tablist">
           <button type="button" class="tab-btn active" id="tab-btn-pedidos" data-tab="pedidos">Pedidos</button>
           <button type="button" class="tab-btn" id="tab-btn-catalogo" data-tab="catalogo">Mi Catálogo</button>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <a href="/catalogo" target="_blank" rel="noopener" class="catalog-link-pill">
-            <span>Ver catálogo público ↗</span>
-          </a>
-          <button type="button" class="btn btn-sm" id="btn-copy-cat-link" style="padding:5px 10px;font-size:12px">Copiar link</button>
         </div>
       </div>
     </header>
@@ -1117,13 +1154,10 @@
               <svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               <span>Pedidos registrados</span>
             </h2>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-new-pedido">
-                <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Agregar pedido</span>
-              </button>
-              <button type="button" class="btn btn-sm" id="btn-refresh" title="Actualizar lista">Actualizar</button>
-            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-new-pedido">
+              <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Nuevo pedido</span>
+            </button>
           </div>
 
           <div class="filters-bar">
@@ -1140,23 +1174,31 @@
       </div>
 
       <!-- ==================== TAB MI CATÁLOGO (ADMIN) ==================== -->
-      <div id="panel-catalogo" style="display:flex;flex-direction:column;gap:16px" hidden>
+      <div id="panel-catalogo" style="display:flex;flex-direction:column;gap:14px" hidden>
+        <div class="store-share-bar">
+          <div class="store-share-info">
+            <span class="store-share-title">Tienda pública para clientes</span>
+            <span class="store-share-url">finanzas-gamma-pied-51.vercel.app/catalogo</span>
+          </div>
+          <div class="store-share-actions">
+            <a href="/catalogo" target="_blank" rel="noopener" class="btn btn-sm btn-sky">Abrir ↗</a>
+            <button type="button" class="btn btn-sm" id="btn-copy-cat-link">Copiar link</button>
+          </div>
+        </div>
+
         <section class="card">
           <div class="card-head">
             <div>
               <h2 class="head-ico">
                 <svg class="ico-sm" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                <span>Mi Catálogo público</span>
+                <span>Mis prendas</span>
               </h2>
-              <span class="card-desc">Lo que marques como <strong>Disponible</strong> se ve al instante en el catálogo para tus clientes.</span>
+              <span class="card-desc">Tocá Disponible / Sin stock para mostrar u ocultar en el catálogo.</span>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-new-cat-item">
-                <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>Agregar prenda</span>
-              </button>
-              <button type="button" class="btn btn-sm" id="btn-refresh-cat">Actualizar</button>
-            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-new-cat-item">
+              <svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Nueva prenda</span>
+            </button>
           </div>
 
           <div class="filters-bar">
@@ -1368,7 +1410,7 @@
   <div class="toast-wrap" id="toast-wrap"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
-  <script src="supabase-config.js?v=91"></script>
-  <script src="argentinad.js?v=91"></script>
+  <script src="supabase-config.js?v=92"></script>
+  <script src="argentinad.js?v=92"></script>
 </body>
 </html>
